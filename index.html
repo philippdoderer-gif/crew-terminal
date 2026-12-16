@@ -201,6 +201,10 @@ td b{font-weight:700}
 .dlg-h{display:flex;gap:12px;align-items:center}.dlg-h>div{display:flex;flex-direction:column}.dlg-h small{color:var(--mute)}.dlg p{line-height:1.5;margin:14px 0}.dlg-o{display:flex;flex-wrap:wrap;gap:8px}
 .tline{list-style:none;margin:0;padding:0;display:grid;gap:0}.tline li{display:grid;grid-template-columns:90px 1fr;gap:10px;padding:8px 0 8px 14px;border-left:2px solid var(--line);position:relative}.tline li:before{content:"";position:absolute;left:-6px;top:13px;width:10px;height:10px;border-radius:50%;background:var(--red)}.tline small{color:var(--mute)}
 .tlpimp{margin:4px 0 8px}.tlpimp summary{cursor:pointer;font-weight:600;color:var(--red)}#f-tlp{font:inherit}
+.map.live{aspect-ratio:16/9;min-height:320px}.map.live svg{width:100%;height:100%;display:block}
+.lvd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+tr.me td{color:var(--red);font-weight:700}
+.route .ap small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
 #sname .sw{display:block;margin-top:4px;font-size:12px;color:#fff;opacity:.7}#sname .sw:hover{opacity:1}
 .toast{border:1px solid var(--red);border-left-width:4px;background:var(--pan);border-radius:10px;padding:12px 16px;font-weight:600}
 .evr{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
@@ -1019,6 +1023,72 @@ function tlpParse(txt){const o={};txt=String(txt||"").trim();if(!txt)return o;
     if(m=t.match(/(\d+):(\d{2})\s*(?:h|hrs)?\b/))o.min=+m[1]*60+ +m[2]}
   Object.keys(o).forEach(k=>{if(isNaN(o[k]))delete o[k]});return o}
 
+/* ---------- KI-Piloten und Live-Karte ---------- */
+const FNM=["Anna","Lukas","Sofia","Jonas","Mia","Elias","Lea","Noah","Emma","Felix","Clara","Paul","Hannah","Ben","Marie","Leon","Sarah","Tom","Laura","David","Nina","Marco","Julia","Omar","Aylin","Lars","Chloé","Matteo","Ingrid","Tomasz","Hiro","Priya","Carlos","Fatima","Liam","Olivia","Mateo","Yuki","Erik","Zoe"];
+const LNM=["Müller","Schmidt","Weber","Fischer","Wagner","Becker","Hoffmann","Keller","Brandt","Vogel","Rossi","García","Dubois","Jansen","Kowalski","Nielsen","Andersson","Yilmaz","O'Brien","Smith","Tanaka","Novak","Silva","Costa","Haas","Lindqvist","Moreau","Ivanova","Berger","Kaya"];
+function hsh(str){let h=2166136261;for(const ch of String(str)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return Math.abs(h)}
+const EPOCH=Date.UTC(2026,0,1);
+function aiCrew(a,n){n=n||12;const out=[];for(let i=0;i<n;i++){const r=seeded(hsh(a.id+"#"+i)+1),fn=FNM[Math.floor(r()*FNM.length)],ln=LNM[Math.floor(r()*LNM.length)];
+  const x0=Math.floor(Math.pow(r(),1.6)*60000),rate=30+Math.floor(r()*130),days=(Date.now()-EPOCH)/DAY;const xp=Math.round(x0+rate*days);
+  let ri=0;RANKS.forEach((k,j)=>{if(xp>=k.x)ri=j});out.push({ai:true,name:fn+" "+ln,xp,rank:RANKS[ri].n,ri,i,cs:(ALICAO[a.id]||a.id)+(100+(hsh(a.id+i)%800))})}return out}
+// KI-Flüge: jeder KI-Pilot fliegt pro Zeitfenster einen Umlauf auf einer echten Strecke der Airline
+function aiFlightsOf(a,n,now){const res=[];const hubs=a.hubs.filter(h=>ALLAP[h]);if(!hubs.length)return res;
+  for(let i=0;i<n;i++){const day=Math.floor(now/DAY)-1;
+    for(let dd=0;dd<2;dd++){const d=day+dd,r=seeded(hsh(a.id+":"+i+":"+d)+3),hub=hubs[Math.floor(r()*hubs.length)];let t=d*DAY+(4+r()*4)*3600000,k=0,hit=null;
+      while(t<now&&k<8&&!hit){const rs=routesFrom(a,hub).filter(x=>ALLAP[x[0]]);if(!rs.length)break;const rt=rs[Math.floor(r()*rs.length)],km=rt[1],min=rt[2]||alMin(km),dur=min*60000;
+        if(now<t+dur){hit=[hub,rt[0],(now-t)/dur,km,min];break}t+=dur+45*60000;
+        if(now<t+dur&&now>=t){hit=[rt[0],hub,(now-t)/dur,km,min];break}t+=dur+50*60000;k++;if(t-d*DAY>22*3600000&&min<300)break}
+      if(!hit||hit[2]<0)continue;
+      const [from,to,f,km,min]=hit,A=ALLAP[from],B=ALLAP[to],lat=A[2]+(B[2]-A[2])*f,lon=A[3]+(B[3]-A[3])*f,hdg=(Math.atan2((B[3]-A[3])*Math.cos(lat*Math.PI/180),B[2]-A[2])*180/Math.PI+360)%360;
+      const alt=Math.round(Math.min(1,Math.min(f,1-f)*(min>90?8:5))*(min>90?37000:30000)/100)*100;
+      const nr=100+(hsh(a.id+i+d+from)%8900),fl=a.fleet.filter(t=>(RANGE[t]||99999)>=km*1.05).sort((x,y)=>(RANGE[x]||0)-(RANGE[y]||0)),ac=fl.length?fl[hsh(a.id+i)%Math.min(2,fl.length)]:a.fleet[0],seats=(ACT[ac]||["",0])[1],rr=seeded(hsh(a.id+i+d+to)+7);
+      res.push({ai:true,al:a.id,fn:a.id+" "+nr,cs:(ALICAO[a.id]||a.id)+nr,from:icao(from),to:icao(to),lat,lon,hdg,alt,gs:Math.round(alt>20000?420+rr()*60:alt>8000?300+rr()*60:180+rr()*40),ac,crew:i,km:Math.round(km),t0:Math.round(now-f*min*60000),dur:min*60000,pax:seats?Math.round(seats*(.65+rr()*.33)):0});break}}
+  return res}
+let LV={reg:"me",vat:false,mine:true,all:true,sel:null,vdata:null,vat_at:0,verr:"",busy:false};
+const LREG={me:"Um mich",EU:"Europa",NA:"Nordamerika",AS:"Asien",ME:"Naher Osten",OC:"Ozeanien",LA:"Lateinamerika",W:"Welt"};
+const LBOX={EU:[34,63,-13,35],NA:[14,56,-130,-58],AS:[-8,50,65,150],ME:[12,42,30,62],OC:[-48,-8,110,180],LA:[-45,25,-110,-30],W:[-58,75,-180,180]};
+function lvBox(){if(LV.reg!=="me")return LBOX[LV.reg];const p=ALLAP[S.loc]||ALLAP.FRA;return[p[2]-9,p[2]+9,p[3]-16,p[3]+16]}
+const ICAO2AL=(()=>{const m={};Object.keys(ALICAO).forEach(k=>m[ALICAO[k]]=k);return m})();
+function lvItems(){const [la0,la1,lo0,lo1]=lvBox(),inb=p=>p.lat>=la0&&p.lat<=la1&&p.lon>=lo0&&p.lon<=lo1,now=Date.now(),items=[];
+  const my=S.emp&&alOf(S.emp.al);
+  if(LV.mine&&my)aiFlightsOf(my,12,now).forEach(p=>{if(inb(p))items.push(Object.assign({k:"m"},p))});
+  if(LV.all)AL.forEach(a=>{if(my&&a.id===my.id)return;aiFlightsOf(a,stars(a)+1,now).forEach(p=>{if(inb(p))items.push(Object.assign({k:"a"},p))})});
+  return items}
+function lvSVG(items){const [la0,la1,lo0,lo1]=lvBox(),c=Math.max(.35,Math.cos((la0+la1)/2*Math.PI/180));
+  const VX=(lo0+180)*MAPK*c,VY=(90-la1)*MAPK,VW=(lo1-lo0)*MAPK*c,VH=(la1-la0)*MAPK,u=VW/160,P=(la,lo)=>[(lo+180)*MAPK*c,(90-la)*MAPK];
+  let s='<svg id="lv-svg" viewBox="'+VX.toFixed(1)+' '+VY.toFixed(1)+' '+VW.toFixed(1)+' '+VH.toFixed(1)+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Live-Karte"><rect x="'+VX+'" y="'+VY+'" width="'+VW+'" height="'+VH+'" fill="#0f1114"/>'+
+  '<g transform="scale('+c+',1)"><path d="'+(window.MAP_LAND||"")+'" fill="#23272d" stroke="#2f343b" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="'+(window.MAP_BORDERS||"")+'" fill="none" stroke="#3b4048" stroke-width=".8" vector-effect="non-scaling-stroke"/></g>';
+  if(S.cur&&ALLAP[S.cur.from]&&ALLAP[S.cur.to]){const [x1,y1]=P(ALLAP[S.cur.from][2],ALLAP[S.cur.from][3]),[x2,y2]=P(ALLAP[S.cur.to][2],ALLAP[S.cur.to][3]);s+='<path d="M'+x1+','+y1+'L'+x2+','+y2+'" stroke="#e3342f" stroke-width="2" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>'}
+  if(ALLAP[S.loc]){const [x,y]=P(ALLAP[S.loc][2],ALLAP[S.loc][3]);s+='<circle cx="'+x+'" cy="'+y+'" r="'+u*1.6+'" fill="#e3342f" opacity=".3"/><circle cx="'+x+'" cy="'+y+'" r="'+u*.7+'" fill="#e3342f" stroke="#fff" stroke-width="'+u*.2+'"/>'}
+  const col={v:"#7dd3fc",m:"#e3342f",a:"#f1f2f4"};
+  items.forEach((p,i)=>{const [x,y]=P(p.lat,p.lon),sel=LV.sel&&LV.sel.cs===p.cs;
+    s+='<g data-lv="'+i+'" transform="translate('+x.toFixed(1)+','+y.toFixed(1)+') rotate('+Math.round(p.hdg||0)+') scale('+(u*(sel?.16:.1)).toFixed(3)+')" style="cursor:pointer"><path d="M0,-10 L3,2 L10,6 L10,8 L3,6 L2,12 L5,14 L5,15 L0,14 L-5,15 L-5,14 L-2,12 L-3,6 L-10,8 L-10,6 L-3,2Z" fill="'+(sel?"#facc15":col[p.k])+'" opacity="'+(p.k==="a"?.75:1)+'"/><title>'+esc((p.fn||p.cs)+" "+(p.from||"?")+" → "+(p.to||"?"))+'</title></g>'});
+  return s+'</svg>'}
+let LVI=[];
+function lvInfo(){const p=LV.sel;if(!p)return '<p class="small muted" style="margin:0">Tippe auf ein Flugzeug für Details zum Flug.</p>';
+  const al=p.al?alOf(p.al):null,crew=al?aiCrew(al)[p.crew]:null,tm=t=>new Date(t).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}),now=Date.now();
+  const pr=p.t0?Math.max(0,Math.min(1,(now-p.t0)/p.dur)):0,left=p.t0?Math.max(0,Math.round((p.t0+p.dur-now)/60000)):0;
+  const fA=Object.keys(ALLAP).find(k=>ALLAP[k][0]===p.from),fB=Object.keys(ALLAP).find(k=>ALLAP[k][0]===p.to);
+  return '<div class="ch" style="padding:0;border:0"><b>'+esc(p.fn||p.cs)+' · '+esc(al?al.n:"")+'</b><span>'+(al?starHTML(al):"")+'</span></div>'+
+  '<div class="route" style="margin:8px 0"><div class="ap"><b>'+esc(p.from)+'</b><span>'+esc(fA?city(fA):"")+'</span><small>ab '+(p.t0?tm(p.t0):"–")+'</small></div><div class="ln"></div><div class="ap to"><b>'+esc(p.to)+'</b><span>'+esc(fB?city(fB):"")+'</span><small>an '+(p.t0?tm(p.t0+p.dur):"–")+'</small></div></div>'+
+  '<div class="bar"><div style="width:'+(pr*100).toFixed(0)+'%"></div></div><p class="small muted" style="margin:4px 0 8px">'+Math.round(pr*100)+' % geflogen · noch '+hm(left)+' h · Phase: '+(pr<.12?"Steigflug":pr>.88?"Sinkflug und Anflug":"Reiseflug")+'</p>'+
+  '<div class="facts"><div><small>Flugnummer</small><b>'+esc(p.fn||"–")+'</b></div><div><small>Rufzeichen</small><b>'+esc(p.cs)+'</b></div><div><small>Flugzeug</small><b>'+esc(p.ac||"–")+'</b></div>'+
+  '<div><small>Pilot</small><b>'+esc(crew?crew.name:"–")+'</b></div><div><small>Rang</small><b>'+esc(crew?crew.rank:"–")+'</b></div><div><small>Passagiere</small><b>'+(p.pax?num(p.pax):"–")+'</b></div><div><small>Distanz</small><b>'+num(p.km||0)+' km</b></div>'+
+  '<div><small>Höhe</small><b>'+num(p.alt||0)+' ft</b></div><div><small>Geschwindigkeit</small><b>'+num(p.gs||0)+' kt</b></div><div><small>Kurs</small><b>'+String(Math.round(p.hdg||0)).padStart(3,"0")+'°</b></div><div><small>Blockzeit</small><b>'+hm((p.dur||0)/60000)+' h</b></div></div>'}
+function lvPaint(){if(tab!=="live")return;LVI=lvItems();const m=$("lv-map");if(m)m.innerHTML=lvSVG(LVI);const n=$("lv-n");if(n)n.textContent=lvCount();const i=$("lv-info");if(i)i.innerHTML=lvInfo();const e=$("lv-err");if(e)e.textContent=LV.verr}
+function lvCount(){const c={m:0,a:0};LVI.forEach(p=>c[p.k]=(c[p.k]||0)+1);return (S.emp?c.m+" Kollegen deiner Airline · ":"")+c.a+" Piloten anderer Airlines in der Luft · Stand "+new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}
+function rankList(){const a=S.emp&&alOf(S.emp.al);if(!a)return"";const crew=aiCrew(a).concat([{name:S.name+" (du)",xp:S.xp,rank:rankName(),me:true}]).sort((x,y)=>y.xp-x.xp);
+  const pos=crew.findIndex(x=>x.me)+1;
+  return '<div class="card flush"><div class="ch"><h3>Crew-Rangliste '+esc(a.n)+'</h3><span class="small muted">Platz '+pos+' von '+crew.length+' · KI-Kollegen fliegen in Echtzeit weiter</span></div><table class="stack"><tbody>'+crew.map((x,i)=>'<tr'+(x.me?' class="me"':'')+'><td data-l="Platz">'+(i+1)+'</td><td data-l="Pilot">'+esc(x.name)+'</td><td data-l="Rang">'+esc(x.rank)+'</td><td data-l="XP" class="r">'+num(x.xp)+'</td></tr>').join("")+'</tbody></table></div>'}
+function liveHTML(){if(!S.name)return startHTML();setTimeout(()=>lvPaint(),30);
+  const tg=(k,n,cl)=>'<label class="chk sm"><input type="checkbox" data-lvt="'+k+'"'+(LV[k]?" checked":"")+'> <i class="lvd" style="background:'+cl+'"></i>'+n+'</label>';
+  return '<div class="card flush"><div class="ch"><h3>Live-Karte</h3><span class="small muted" id="lv-n">lädt …</span></div>'+
+  '<div class="row" style="padding:0 16px;margin:8px 0"><label class="f" style="flex:0 1 200px">Ausschnitt<select id="lv-reg">'+Object.keys(LREG).map(k=>'<option value="'+k+'"'+(LV.reg===k?" selected":"")+'>'+LREG[k]+'</option>').join("")+'</select></label>'+(S.emp?tg("mine","Kollegen deiner Airline","#e3342f"):"")+tg("all","Piloten anderer Airlines","#f1f2f4")+'</div>'+
+  '<div class="map live" id="lv-map"></div><p class="small muted" id="lv-err" style="margin:6px 16px"></p></div>'+
+  '<div class="grid g2"><div class="card"><h3>Ausgewählt</h3><div id="lv-info">'+lvInfo()+'</div></div>'+(S.emp?rankList():'<div class="card"><h3>KI-Kollegen</h3><p class="muted" style="margin:0">Sobald du bei einer Airline unterschreibst, siehst du hier deine Kollegen und eure Rangliste.</p></div>')+'</div>'+
+  '<p class="small muted">Jede Airline hat ihre eigenen KI-Piloten. Sie fliegen in Echtzeit auf den echten Strecken ihrer Airline und steigen im Rang auf wie du.</p>'}
+setInterval(()=>{if(tab==="live")lvPaint()},15000);
+
 /* ---------- Karte ---------- */
 const MAPK=10;
 function mapSVG(pts,lines,focus){
@@ -1048,9 +1118,9 @@ function mapCard(title,pts,lines,focus,legend){
   '<div class="legend"><span><i class="d"></i>Dein Standort</span>'+(legend||"")+'</div></div></div>'}
 
 /* ---------- Ansichten ---------- */
-const ICONS={home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',jobs:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/>',flight:'<path d="M2 16l20-6-20-6 4 6z"/><path d="M6 10h8"/>',log:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',train:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',airlines:'<path d="M4 21V6l8-3 8 3v15"/><path d="M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4"/>',shop:'<path d="M5 8h14l-1.5 12h-11z"/><path d="M9 8a3 3 0 0 1 6 0"/>',stats:'<path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/>',prof:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'};
-const TABS=[["home","Übersicht"],["jobs","Dienstplan und Jobs"],["flight","Aktueller Flug"],["log","Logbuch"],["train","Ausbildung"],["airlines","Jobmarkt"],["shop","Shop"],["stats","Statistik und Erfolge"],["prof","Profil"]];
-const SUBS={home:"Dein Weg vom Flugschüler zum Senior Captain",jobs:"Flüge ab deinem Standort, Dienstplan und Tickets",flight:"Briefing, SimBrief und Flugbericht",log:"Alle Flüge deiner Karriere",train:"Lizenzen und Musterberechtigungen",airlines:"Angebote, Bewerbungen und Verträge",shop:"Wohnen, Mobilität, Ausrüstung, Weiterbildung und Investitionen",stats:"Finanzen, Wochenabrechnungen und Erfolge",prof:"Daten, Backup und Neustart"};
+const ICONS={live:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',jobs:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/>',flight:'<path d="M2 16l20-6-20-6 4 6z"/><path d="M6 10h8"/>',log:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',train:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',airlines:'<path d="M4 21V6l8-3 8 3v15"/><path d="M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4"/>',shop:'<path d="M5 8h14l-1.5 12h-11z"/><path d="M9 8a3 3 0 0 1 6 0"/>',stats:'<path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/>',prof:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'};
+const TABS=[["home","Übersicht"],["jobs","Dienstplan und Jobs"],["flight","Aktueller Flug"],["log","Logbuch"],["train","Ausbildung"],["airlines","Jobmarkt"],["live","Live-Karte"],["shop","Shop"],["stats","Statistik und Erfolge"],["prof","Profil"]];
+const SUBS={live:"Wo die Piloten aller Airlines gerade fliegen",home:"Dein Weg vom Flugschüler zum Senior Captain",jobs:"Flüge ab deinem Standort, Dienstplan und Tickets",flight:"Briefing, SimBrief und Flugbericht",log:"Alle Flüge deiner Karriere",train:"Lizenzen und Musterberechtigungen",airlines:"Angebote, Bewerbungen und Verträge",shop:"Wohnen, Mobilität, Ausrüstung, Weiterbildung und Investitionen",stats:"Finanzen, Wochenabrechnungen und Erfolge",prof:"Daten, Backup und Neustart"};
 
 function renderNav(){
   const badge={flight:S.cur?1:0,airlines:S.offers.length+S.apps.filter(p=>p.res==='inv').length};
@@ -1332,7 +1402,7 @@ function profHTML(){
   ('<div class="card"><h3>Ausbildung überspringen</h3><p class="muted" style="margin:0">Setzt dich direkt auf ATPL mit allen Lizenzen und 40 Flugstunden, damit du den Jobmarkt ansehen kannst. Dein Konto wird auf mindestens 20.000 € aufgefüllt. Ein offener Flug wird dabei abgebrochen.</p><div class="row"><button class="btn" data-act="skip-train">Ausbildung überspringen</button></div></div>')+
   '<div class="card"><h3>Karriere neu beginnen</h3><p class="muted" style="margin:0">Löscht Lizenzen, Logbuch, XP, Geld und Vertrag.</p>'+(confirmReset?'<div class="row"><button class="btn" data-act="reset-yes">Ja, alles löschen</button><button class="btn sec" data-act="reset-no">Abbrechen</button></div>':'<div class="row"><button class="btn sec" data-act="reset">Neu beginnen</button></div>')+'</div></div>'}
 
-const VIEWS={home:homeHTML,jobs:jobsHTML,flight:flightHTML,log:logHTML,train:trainHTML,airlines:airlinesHTML,shop:shopHTML,stats:statsHTML,prof:profHTML};
+const VIEWS={home:homeHTML,jobs:jobsHTML,flight:flightHTML,log:logHTML,train:trainHTML,airlines:airlinesHTML,live:liveHTML,shop:shopHTML,stats:statsHTML,prof:profHTML};
 function render(){
   renderNav();renderSync();
   const ae=document.activeElement,id=ae&&ae.id||"";
@@ -1402,6 +1472,8 @@ function msg(t){const m=$("bk-msg");if(m){m.textContent=t;m.classList.remove("hi
 function alertMsg(t){toast=t;render()}
 
 document.addEventListener("click",e=>{
+  const lvg=e.target.closest("[data-lv]");if(lvg){LV.sel=LVI[+lvg.dataset.lv]||null;lvPaint();return}
+  const lvt=e.target.closest("[data-lvt]");if(lvt){LV[lvt.dataset.lvt]=lvt.checked;lvPaint();return}
   const nb=e.target.closest("[data-tab]");if(nb){go(nb.dataset.tab);return}
   const g=e.target.closest("[data-go]");if(g){go(g.dataset.go);return}
   const md=e.target.closest("[data-mode]");if(md){mode=md.dataset.mode;render();return}
@@ -1488,6 +1560,7 @@ document.addEventListener("click",e=>{
 document.addEventListener("input",e=>{
   const id=e.target.id;
   if(id==="fq"){fq=e.target.value;$("al-list").innerHTML=alItems()}
+  else if(id==="lv-reg"){LV.reg=e.target.value;LV.sel=null;lvPaint()}
   else if(id==="e-base"){if(S.emp&&!S.cur){S.emp.base=e.target.value;S.loc=S.emp.base;S.sch=null;tl("Basiswechsel nach "+icao(S.emp.base));commit()}}
   else if(id==="c-base"){S.cBase=e.target.value;render()}
   else if(id==="pref"){S.pref=e.target.value;frg=S.pref;S.offers=S.offers.filter(o=>o.src==="app"||!S.pref||(alOf(o.al)||{}).r===S.pref);S.offGen=0;tick();commit()}
