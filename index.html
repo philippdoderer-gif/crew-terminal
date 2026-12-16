@@ -203,6 +203,7 @@ td b{font-weight:700}
 .tlpimp{margin:4px 0 8px}.tlpimp summary{cursor:pointer;font-weight:600;color:var(--red)}#f-tlp{font:inherit}
 .map.live{aspect-ratio:16/9;min-height:320px}.map.live svg{width:100%;height:100%;display:block}
 .lvd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid #6b7280}
+.otab select{min-width:150px;width:100%}.otab td:nth-child(3) select{min-width:70px}
 .lvwrap{position:relative}.lvz{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}.lvz .btn{width:38px;height:38px;min-height:0;padding:0;font-size:22px;font-weight:700;line-height:1;justify-content:center;background:#fff;color:#0c0d10;border:1px solid #d4d7dc;box-shadow:0 2px 6px rgba(0,0,0,.35)}.lvz .btn:hover{background:#f1f2f4}
 #lv-map{touch-action:none;cursor:grab;user-select:none}#lv-map:active{cursor:grabbing}.map.live{max-height:640px}
 tr.me td{color:var(--red);font-weight:700}
@@ -619,7 +620,7 @@ const SMALL=["ATR","DH8","C208"];
 const WIDE=/A330|A340|A350|A380|B767|B777|B787|B747|MD-11/,PREM=["SQ","QR","NH","JL","CX","BR","OZ","KE","LH","EK","EY"];
 // 1 Stern: Regionalairlines und Billigflieger, die Einsteiger mit frischer Musterberechtigung nehmen
 const ONE=["EN","WA","WF","A5","OA","QLK","7H","GQ","FR","W6","U2","PC","VF","XY","AK","6E","QG","ID","AQ","NK","F9","G4","F8","Y4","VB","JA","H2","ZL","XZ","AH"];
-const stars=a=>ONE.includes(a.id)||a.t===1?1:a.t===2?(a.fleet.some(t=>WIDE.test(t))?3:2):(PREM.includes(a.id)?5:4);
+const stars=a=>a.own?ownStars():ONE.includes(a.id)||a.t===1?1:a.t===2?(a.fleet.some(t=>WIDE.test(t))?3:2):(PREM.includes(a.id)?5:4);
 const aLevel=a=>stars(a)-1;
 const starStr=n=>"★".repeat(n)+"☆".repeat(5-n);
 const starHTML=a=>'<span class="stars" title="'+stars(a)+' von 5 Sternen">'+starStr(stars(a))+'</span>';
@@ -646,7 +647,7 @@ const inProb=()=>!!(S.emp&&S.emp.prob&&Date.now()<S.emp.prob);
 const bondLeft=()=>S.emp&&S.emp.bond&&S.emp.bond>Date.now()?Math.round(BOND_C*(S.emp.bond-Date.now())/BOND/50)*50:0;
 
 /* ---------- Status ---------- */
-function stage(){
+function stage(){if(S.own)return "Chef von "+S.own.name;
   if(S.emp){const a=alOf(S.emp.al);return rankName()+" · "+(a?a.n:"")}
   if(S.lic.atpl)return "Verkehrspilot, ohne Anstellung";
   if(S.lic.cpl)return "Berufspilot";
@@ -691,7 +692,7 @@ const OPS={
 const regionOf=k=>{if(GA[k]&&GA[k][4])return GA[k][4];if(isAK(k))return"AK";const p=ALLAP[k];if(!p)return"DE";if(p[3]<-100)return"USW";if(p[2]<48.2&&p[3]>5.8&&p[3]<16.5)return"ALP";return"DE"};
 const L3=()=>Array.from({length:3},()=>"ABCDEFGHIJKLMNOPQRSTUVWXYZ"[Math.floor(Math.random()*26)]).join("");
 function mkReg(k){const r=regionOf(k);if(r==="USW"||r==="AK")return "N"+rnd(100,999)+L3().slice(0,2);if(r==="ALP")return (ALLAP[k]&&ALLAP[k][0].startsWith("LO")?"OE-K":"HB-")+L3().slice(0,r==="ALP"&&ALLAP[k]&&ALLAP[k][0].startsWith("LO")?2:3);return "D-E"+L3()}
-function flightId(c){if(!c)return null;const alid=c.al||"";
+function flightId(c){if(!c)return null;if(c.src==="own")return{op:c.title,fn:c.fn,cs:c.cs};const alid=c.al||"";
   if(alid&&c.fn){const a=alOf(alid),ic=ALICAO[alid]||"",num_=c.fn.slice(alid.length);return{op:a?a.n:alid,fn:alid+" "+num_,cs:ic?ic+num_:c.fn}}
   const op=c.src==="lesson"||c.src==="priv"?"Flugschule "+icao(S.home):(String(c.title).split(" · ")[1]||"Privat");return{op,fn:"",cs:c.reg||""}}
 const opFor=(jk,k)=>{const r=OPS[regionOf(k)]||OPS.DE,l=r[jk]||OPS.USW[jk]||OPS.AK[jk];return l?pick(l):""};
@@ -854,7 +855,7 @@ function sbURL(c){
   const mins=c.via?Math.round(c.plan/2):c.real?Math.max(20,c.plan-20):c.plan,dep=Math.ceil((now.getHours()*60+now.getMinutes())/5)*5;
   const pax=c.pax!=null&&c.pax?c.pax:t[1]?Math.min(t[1],c.k==="skyd"?t[1]:c.k==="rund"?3:c.src==="lesson"?1:Math.max(1,Math.round(t[1]*.8))):0;
   const q={type:t[0],orig:A[0],dest:B[0],date:String(now.getDate()).padStart(2,"0")+M[now.getMonth()]+String(now.getFullYear()).slice(2),deph:Math.floor(dep/60)%24,depm:dep%60,steh:Math.floor(mins/60),stem:mins%60,pax,units:"KGS",navlog:1,cpt:S.name,manualrmk:"Crew Terminal: "+(c.fn?c.fn+" ":"")+c.title};
-  if(al){q.airline=al;q.fltnum=fn;q.callsign=al+fn}else if(c.reg){q.callsign=c.reg.replace("-","");q.reg=c.reg}
+  if(c.src==="own"&&S.own){q.airline=S.own.icao;q.fltnum=String(c.fn).split(" ")[1];q.callsign=c.cs;q.reg=c.reg}else if(al){q.airline=al;q.fltnum=fn;q.callsign=al+fn}else if(c.reg){q.callsign=c.reg.replace("-","");q.reg=c.reg}
   return "https://dispatch.simbrief.com/options/custom?"+Object.entries(q).filter(([k,v])=>v!==""&&v!=null).map(([k,v])=>k+"="+encodeURIComponent(v)).join("&")}
 
 /* ---------- Speichern und Sync ---------- */
@@ -909,7 +910,7 @@ function parseMetar(raw){
 async function wxFetch(ids){ids=[...new Set(ids.filter(x=>x&&/^[A-Z0-9]{4}$/.test(x)))];if(!ids.length)return;
   const r=await fetch("https://metar.vatsim.net/"+ids.join(",")+"?format=json");if(!r.ok)throw new Error("HTTP "+r.status);
   const j=await r.json();(Array.isArray(j)?j:[]).forEach(x=>{if(x&&x.id&&x.metar)WX[x.id]=Object.assign(parseMetar(x.metar),{id:x.id,at:Date.now()})})}
-function altCands(c){const big=c.src==="airline"||c.src==="ticket"||c.src==="check";
+function altCands(c){const big=c.src==="airline"||c.src==="own"||c.src==="ticket"||c.src==="check";
   const pool=big?Object.keys(Object.assign({},RT.ap||{},AP)):Object.keys(ALLAP);
   return pool.filter(k=>k!==c.to&&k!==c.from&&ALLAP[k]&&/^[A-Z]{4}$/.test(ALLAP[k][0])&&ALLAP[k][0]!==icao(c.to)).map(k=>[k,dist(c.to,k)]).filter(x=>x[1]>=30&&x[1]<=400).sort((a,b)=>a[1]-b[1]).slice(0,8)}
 async function wxUpdate(force){const c=S.cur;if(!c||wxBusy)return;if(!force&&Date.now()-wxLast<WXT)return;wxBusy=true;
@@ -1046,7 +1047,7 @@ function aiFlightsOf(a,n,now){const res=[];const hubs=a.hubs.filter(h=>ALLAP[h])
       const nr=100+(hsh(a.id+i+d+from)%8900),fl=a.fleet.filter(t=>(RANGE[t]||99999)>=km*1.05).sort((x,y)=>(RANGE[x]||0)-(RANGE[y]||0)),ac=fl.length?fl[hsh(a.id+i)%Math.min(2,fl.length)]:a.fleet[0],seats=(ACT[ac]||["",0])[1],rr=seeded(hsh(a.id+i+d+to)+7);
       res.push({ai:true,al:a.id,fn:a.id+" "+nr,cs:(ALICAO[a.id]||a.id)+nr,from:icao(from),to:icao(to),lat,lon,hdg,alt,gs:Math.round(alt>20000?420+rr()*60:alt>8000?300+rr()*60:180+rr()*40),ac,crew:i,km:Math.round(km),t0:Math.round(now-f*min*60000),dur:min*60000,pax:seats?Math.round(seats*(.65+rr()*.33)):0});break}}
   return res}
-let LV={z:1,px:0,py:0,reg:"me",vat:false,mine:true,all:true,sel:null,vdata:null,vat_at:0,verr:"",busy:false};
+let LV={own:true,z:1,px:0,py:0,reg:"me",vat:false,mine:true,all:true,sel:null,vdata:null,vat_at:0,verr:"",busy:false};
 const LREG={me:"Um mich",EU:"Europa",NA:"Nordamerika",AS:"Asien",ME:"Naher Osten",OC:"Ozeanien",LA:"Lateinamerika",W:"Welt"};
 const LBOX={EU:[34,63,-13,35],NA:[14,56,-130,-58],AS:[-8,50,65,150],ME:[12,42,30,62],OC:[-48,-8,110,180],LA:[-45,25,-110,-30],W:[-58,75,-180,180]};
 function lvBase(){if(LV.reg!=="me")return LBOX[LV.reg];const p=ALLAP[S.loc]||ALLAP.FRA;return[p[2]-9,p[2]+9,p[3]-16,p[3]+16]}
@@ -1059,6 +1060,7 @@ const ICAO2AL=(()=>{const m={};Object.keys(ALICAO).forEach(k=>m[ALICAO[k]]=k);re
 function lvItems(){const [la0,la1,lo0,lo1]=lvBox(),inb=p=>p.lat>=la0&&p.lat<=la1&&p.lon>=lo0&&p.lon<=lo1,now=Date.now(),items=[];
   const my=S.emp&&alOf(S.emp.al);
   if(LV.mine&&my)aiFlightsOf(my,12,now).forEach(p=>{if(inb(p))items.push(Object.assign({k:"m"},p))});
+  if(LV.own&&S.own)ownFlights(now).forEach(p=>{if(inb(p))items.push(Object.assign({k:"o"},p))});
   if(LV.all)AL.forEach(a=>{if(my&&a.id===my.id)return;aiFlightsOf(a,stars(a)+1,now).forEach(p=>{if(inb(p))items.push(Object.assign({k:"a"},p))})});
   return items}
 function lvSVG(items){const [la0,la1,lo0,lo1]=lvBox(),c=Math.max(.35,Math.cos((la0+la1)/2*Math.PI/180));
@@ -1080,7 +1082,7 @@ function lvSVG(items){const [la0,la1,lo0,lo1]=lvBox(),c=Math.max(.35,Math.cos((l
   return s+'</svg>'}
 let LVI=[];
 function lvInfo(){const p=LV.sel;if(!p)return '<p class="small muted" style="margin:0">Tippe auf ein Flugzeug für Details zum Flug.</p>';
-  const al=p.al?alOf(p.al):null,crew=al?aiCrew(al)[p.crew]:null,tm=t=>new Date(t).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}),now=Date.now();
+  const al=p.al==="OWN"?ownAl():p.al?alOf(p.al):null,op=p.al==="OWN"&&S.own&&S.own.pilots.length?S.own.pilots[p.crew%S.own.pilots.length]:null,crew=op?{name:op.name,rank:op.cpt?"Captain":"First Officer"}:p.al==="OWN"?null:al?aiCrew(al)[p.crew]:null,tm=t=>new Date(t).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}),now=Date.now();
   const pr=p.t0?Math.max(0,Math.min(1,(now-p.t0)/p.dur)):0,left=p.t0?Math.max(0,Math.round((p.t0+p.dur-now)/60000)):0;
   const fA=Object.keys(ALLAP).find(k=>ALLAP[k][0]===p.from),fB=Object.keys(ALLAP).find(k=>ALLAP[k][0]===p.to);
   return '<div class="ch" style="padding:0;border:0"><b>'+esc(p.fn||p.cs)+' · '+esc(al?al.n:"")+'</b><span>'+(al?starHTML(al):"")+'</span></div>'+
@@ -1090,14 +1092,14 @@ function lvInfo(){const p=LV.sel;if(!p)return '<p class="small muted" style="mar
   '<div><small>Pilot</small><b>'+esc(crew?crew.name:"–")+'</b></div><div><small>Rang</small><b>'+esc(crew?crew.rank:"–")+'</b></div><div><small>Passagiere</small><b>'+(p.pax?num(p.pax):"–")+'</b></div><div><small>Distanz</small><b>'+num(p.km||0)+' km</b></div>'+
   '<div><small>Höhe</small><b>'+num(p.alt||0)+' ft</b></div><div><small>Geschwindigkeit</small><b>'+num(p.gs||0)+' kt</b></div><div><small>Kurs</small><b>'+String(Math.round(p.hdg||0)).padStart(3,"0")+'°</b></div><div><small>Blockzeit</small><b>'+hm((p.dur||0)/60000)+' h</b></div></div>'}
 function lvPaint(){if(tab!=="live")return;LVI=lvItems();if(LV.sel){const q=LVI.find(p=>p.cs===LV.sel.cs);if(q)LV.sel=q}const m=$("lv-map");if(m)m.innerHTML=lvSVG(LVI);const n=$("lv-n");if(n)n.textContent=lvCount();const i=$("lv-info");if(i)i.innerHTML=lvInfo();const e=$("lv-err");if(e)e.textContent=LV.verr}
-function lvCount(){const c={m:0,a:0};LVI.forEach(p=>c[p.k]=(c[p.k]||0)+1);return (S.emp?c.m+" Kollegen deiner Airline · ":"")+c.a+" Piloten anderer Airlines in der Luft · Stand "+new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}
+function lvCount(){const c={m:0,a:0,o:0};LVI.forEach(p=>c[p.k]=(c[p.k]||0)+1);return (S.own?c.o+" Flüge von "+S.own.name+" · ":"")+(S.emp?c.m+" Kollegen deiner Airline · ":"")+c.a+" Piloten anderer Airlines in der Luft · Stand "+new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}
 function rankList(){const a=S.emp&&alOf(S.emp.al);if(!a)return"";const crew=aiCrew(a).concat([{name:S.name+" (du)",xp:S.xp,rank:rankName(),me:true}]).sort((x,y)=>y.xp-x.xp);
   const pos=crew.findIndex(x=>x.me)+1;
   return '<div class="card flush"><div class="ch"><h3>Crew-Rangliste '+esc(a.n)+'</h3><span class="small muted">Platz '+pos+' von '+crew.length+' · KI-Kollegen fliegen in Echtzeit weiter</span></div><table class="stack"><tbody>'+crew.map((x,i)=>'<tr'+(x.me?' class="me"':'')+'><td data-l="Platz">'+(i+1)+'</td><td data-l="Pilot">'+esc(x.name)+'</td><td data-l="Rang">'+esc(x.rank)+'</td><td data-l="XP" class="r">'+num(x.xp)+'</td></tr>').join("")+'</tbody></table></div>'}
 function liveHTML(){if(!S.name)return startHTML();setTimeout(()=>lvPaint(),30);
   const tg=(k,n,cl)=>'<label class="chk sm"><input type="checkbox" data-lvt="'+k+'"'+(LV[k]?" checked":"")+'> <i class="lvd" style="background:'+cl+'"></i>'+n+'</label>';
   return '<div class="card flush"><div class="ch"><h3>Live-Karte</h3><span class="small muted" id="lv-n">lädt …</span></div>'+
-  '<div class="row" style="padding:0 16px;margin:8px 0"><label class="f" style="flex:0 1 200px">Ausschnitt<select id="lv-reg">'+Object.keys(LREG).map(k=>'<option value="'+k+'"'+(LV.reg===k?" selected":"")+'>'+LREG[k]+'</option>').join("")+'</select></label>'+(S.emp?tg("mine","Kollegen deiner Airline","#e3342f"):"")+tg("all","Piloten anderer Airlines","#f1f2f4")+'</div>'+
+  '<div class="row" style="padding:0 16px;margin:8px 0"><label class="f" style="flex:0 1 200px">Ausschnitt<select id="lv-reg">'+Object.keys(LREG).map(k=>'<option value="'+k+'"'+(LV.reg===k?" selected":"")+'>'+LREG[k]+'</option>').join("")+'</select></label>'+(S.own?tg("own","Meine Airline","#38bdf8"):"")+(S.emp?tg("mine","Kollegen deiner Airline","#e3342f"):"")+tg("all","Piloten anderer Airlines","#f1f2f4")+'</div>'+
   '<div class="lvwrap"><div class="map live" id="lv-map"></div><div class="lvz"><button class="btn sec sm" data-lvz="in" aria-label="Hineinzoomen">+</button><button class="btn sec sm" data-lvz="out" aria-label="Herauszoomen">−</button><button class="btn sec sm" data-lvz="reset" aria-label="Ansicht zurücksetzen">⟲</button></div></div><p class="small muted" style="margin:6px 16px 0">Mausrad oder + und − zum Zoomen, ziehen zum Verschieben, Flugzeug antippen für Details.</p><p class="small muted" id="lv-err" style="margin:6px 16px"></p></div>'+
   '<div class="grid g2"><div class="card"><h3>Ausgewählt</h3><div id="lv-info">'+lvInfo()+'</div></div>'+(S.emp?rankList():'<div class="card"><h3>KI-Kollegen</h3><p class="muted" style="margin:0">Sobald du bei einer Airline unterschreibst, siehst du hier deine Kollegen und eure Rangliste.</p></div>')+'</div>'+
   '<p class="small muted">Jede Airline hat ihre eigenen KI-Piloten. Sie fliegen in Echtzeit auf den echten Strecken ihrer Airline und steigen im Rang auf wie du.</p>'}
@@ -1107,6 +1109,160 @@ document.addEventListener("wheel",e=>{const m=e.target.closest&&e.target.closest
 document.addEventListener("pointerdown",e=>{const m=e.target.closest&&e.target.closest("#lv-map");if(!m||e.button)return;const b=lvBox(),r=m.getBoundingClientRect();LVD={x:e.clientX,y:e.clientY,px:LV.px,py:LV.py,dl:(b[3]-b[2])/r.width,dt:(b[1]-b[0])/r.height,mv:false}});
 document.addEventListener("pointermove",e=>{if(!LVD)return;const dx=e.clientX-LVD.x,dy=e.clientY-LVD.y;if(!LVD.mv&&Math.abs(dx)+Math.abs(dy)<5)return;LVD.mv=true;LV.px=LVD.px-dx*LVD.dl;LV.py=LVD.py+dy*LVD.dt;const m=$("lv-map");if(m)m.innerHTML=lvSVG(LVI)});
 document.addEventListener("pointerup",()=>{if(LVD&&LVD.mv){LVD.drag=true;setTimeout(()=>{LVD=null},0)}else LVD=null});
+
+/* ---------- Eigene Airline ---------- */
+const OT=[
+ {k:"ATR 72-600",f:"ATR",s:70,p:26e6,l:190e3,h:2400},
+ {k:"Dash 8-400",f:"DH8",s:78,p:32e6,l:220e3,h:2900},
+ {k:"Embraer E190",f:"EMB",s:100,p:45e6,l:290e3,h:4200},
+ {k:"A220-300",f:"A220",s:145,p:80e6,l:390e3,h:5000},
+ {k:"B737-800",f:"B737",s:186,p:95e6,l:330e3,h:6200},
+ {k:"A320neo",f:"A320",s:180,p:110e6,l:420e3,h:5600},
+ {k:"A321neo",f:"A320",s:210,p:129e6,l:480e3,h:6400},
+ {k:"B787-9",f:"B787",s:290,p:290e6,l:1050e3,h:11000},
+ {k:"A350-900",f:"A350",s:320,p:317e6,l:1150e3,h:11800},
+ {k:"B777-300ER",f:"B777",s:360,p:375e6,l:1250e3,h:14500}];
+const otOf=k=>OT.find(t=>t.k===k);
+const OWN_CAP={easy:8e6,norm:5e6,hard:2.5e6},OWN_MIN=250000,OWN_X=3;
+const OSAL={cpt:10500,fo:5800},OPH=18,OACH=90,OFEE=12,OVH=25000,OVA=4000,OCEO=1500,OINS=-3e6;
+const OPRICE=[[.8,"Billig (−20 %)"],[1,"Normal"],[1.2,"Gehoben (+20 %)"],[1.4,"Premium (+40 %)"]];
+const OHUBS=BIG.filter(k=>ALLAP[k]);
+const oSize=k=>BIG.includes(k)?3:AP[k]?1.6:1;
+const oTicket=km=>Math.round(25+.085*km);
+const oDem=(a,b,km)=>Math.round(900*oSize(a)*oSize(b)*(km<300?.6:km<3000?1:km<7000?.8:.6));
+const oPF=p=>p<=.8?1.3:p<=1?1:p<=1.2?.75:.55;
+const ownStars=()=>{const r=S.own?S.own.rep:40;return r<35?1:r<55?2:r<70?3:r<85?4:5};
+const oLeg=km=>alMin(km);
+function ownAl(){const A=S.own;if(!A)return null;const rs=A.routes.filter(r=>r.ac&&r.freq);
+  return{own:true,id:"OWN",n:A.name,hubs:[A.hub],dest:rs.map(r=>r.to),fleet:[...new Set(rs.map(r=>(A.fleet.find(f=>f.id===r.ac)||{}).t).filter(Boolean))],t:3}}
+function oAcHours(A,id){return A.routes.filter(r=>r.ac===id).reduce((s,r)=>s+r.freq*2*oLeg(r.km)/60,0)}
+function oPilotCap(A){const c=A.pilots.filter(p=>p.cpt).length,f=A.pilots.filter(p=>!p.cpt).length;return Math.min(c,f)*OPH}
+function oWeek(A){ // Kennzahlen einer vollen Woche
+  const need=A.routes.reduce((s,r)=>s+(r.ac?r.freq*2*oLeg(r.km)/60:0),0),cap=oPilotCap(A),crewF=need>0?Math.min(1,cap/need):1;
+  const rr=A.routes.map(r=>{const ac=A.fleet.find(f=>f.id===r.ac),t=ac&&otOf(ac.t);if(!t||!r.freq)return{r,rev:0,cost:0,pax:0,lf:0,legs:0,h:0};
+    const hAc=oAcHours(A,ac.id),acF=hAc>OACH?OACH/hAc:1,f=crewF*acF,legs=r.freq*2*f,h=legs*oLeg(r.km)/60;
+    const dem=oDem(A.hub,r.to,r.km)*2*oPF(r.price)*(.6+A.rep/100*.6),cap2=t.s*legs,pax=Math.round(Math.min(cap2*.97,dem)),lf=cap2?pax/cap2:0;
+    const rev=pax*oTicket(r.km)*r.price,cost=h*t.h+pax*OFEE+legs*400*oSize(r.to);return{r,rev,cost,pax,lf,legs,h}});
+  const fix=A.fleet.reduce((s,f)=>{const t=otOf(f.t);return s+(f.buy?t.p*.006/52:t.l*12/52)},0)+A.pilots.reduce((s,p)=>s+p.sal*12/52,0)+OVH+OVA*A.fleet.length+(A.cash>0?OCEO:0);
+  const rev=rr.reduce((s,x)=>s+x.rev,0),vc=rr.reduce((s,x)=>s+x.cost,0);
+  return{rr,rev,cost:vc+fix,fix,need,cap,crewF,pax:rr.reduce((s,x)=>s+x.pax,0),legs:rr.reduce((s,x)=>s+x.legs,0)}}
+function ownTick(){const A=S.own;if(!A)return;const now=Date.now();if(!A.last){A.last=now;return}
+  let days=Math.floor((now-A.last)/DAY);if(days<1)return;days=Math.min(days,60);A.last=Math.max(A.last+days*DAY,now-DAY);let ceo=0;
+  for(let d=0;d<days;d++){const w=oWeek(A),k=monday(A.last-(days-d-1)*DAY);
+    if(!A.wk||A.wk.k!==k){if(A.wk&&A.wk.n)ownClose(A);A.wk={k,rev:0,cost:0,pax:0,legs:0,n:0}}
+    const net=(w.rev-w.cost)/7,int=A.cash<0?A.cash*.1/365:0;A.cash+=net+int;A.wk.rev+=w.rev/7;A.wk.cost+=w.cost/7-int;A.wk.pax+=w.pax/7;A.wk.legs+=w.legs/7;A.wk.n++;
+    if(A.cash>0)ceo+=OCEO/7;
+    const avgP=A.routes.length?A.routes.reduce((s,r)=>s+r.price,0)/A.routes.length:1,sat=A.sat&&A.sat.length?A.sat.reduce((a,b)=>a+b,0)/A.sat.length:75;
+    const tgt=Math.max(5,Math.min(100,45+(1-avgP)*45+(sat-75)/2+Math.min(15,A.fleet.length*1.5)+Math.min(10,A.routes.length)-(1-w.crewF)*30));A.rep+=(tgt-A.rep)*.02;
+    if(A.cash<OINS){ownBust();break}}
+  if(ceo)addTx("Geschäftsführergehalt "+A.name+" ("+days+(days>1?" Tage)":" Tag)"),ceo)}
+function ownClose(A){A.ledger=A.ledger||[];A.ledger.unshift({k:A.wk.k,rev:Math.round(A.wk.rev),cost:Math.round(A.wk.cost),pax:Math.round(A.wk.pax),legs:Math.round(A.wk.legs),cash:Math.round(A.cash)});if(A.ledger.length>60)A.ledger.length=60;
+  if(A.cash<0&&!A.warn){A.warn=1;dlg("hr","Die Bank meldet sich: Das Konto von "+A.name+" ist im Minus. Ab "+eur(-OINS)+" Schulden ist die Airline insolvent. Spar Kosten oder verkauf Flugzeuge.")}if(A.cash>0)A.warn=0}
+function ownBust(){const A=S.own;tl("Insolvenz von "+A.name);dlg("hr","Der Insolvenzverwalter hat übernommen. "+A.name+" stellt den Flugbetrieb ein, alle Flugzeuge gehen zurück an Leasinggeber und Bank.");S.own=null;S.ownGone=(S.ownGone||0)+1}
+function oReg(A){return (A.cc||"D-A")+L3()}
+function oName(){return pick(FNM)+" "+pick(LNM)}
+
+function ownFoundHTML(){const free=S.gm==="own",okLic=!!(S.lic.atpl),cap=OWN_CAP[S.diff||"norm"];
+  const can=free||(okLic&&S.money>=OWN_MIN&&!S.emp);
+  return '<div class="grid g2"><div class="card start"><h2>Gründe deine eigene Airline</h2>'+
+  '<p class="muted">Du bist Chef und Pilot zugleich. Du least oder kaufst Flugzeuge, eröffnest Strecken ab deinem Drehkreuz, stellst KI-Piloten ein und legst die Ticketpreise fest. Abgerechnet wird in Echtzeit, Tag für Tag. Deine Flugzeuge fliegen auch, wenn die App zu ist, und du siehst sie auf der Live-Karte. Du kannst jede Strecke auch selbst fliegen.</p>'+
+  (free?'<p><b>Startkapital von Investoren: '+eur(cap)+'</b></p>':'<p class="small">Voraussetzungen: ATPL '+(okLic?"✓":"✗")+' · mindestens '+eur(OWN_MIN)+' eigenes Geld '+(S.money>=OWN_MIN?"✓":"✗")+' · kein laufender Arbeitsvertrag '+(!S.emp?"✓":"✗")+'. Investoren legen das '+OWN_X+'-Fache deiner Einlage dazu.</p>')+
+  '<div class="row"><label class="f" style="flex:2 1 220px">Name der Airline<input type="text" id="o-name" maxlength="28" autocomplete="off" placeholder="z. B. Alpenblick Air"></label>'+
+  '<label class="f" style="flex:1 1 90px">Code (2)<input type="text" id="o-code" maxlength="2" autocomplete="off" placeholder="AB"></label>'+
+  '<label class="f" style="flex:1 1 110px">Rufzeichen-Code (3)<input type="text" id="o-icao" maxlength="3" autocomplete="off" placeholder="ABX"></label></div>'+
+  '<div class="row"><label class="f" style="flex:2 1 240px">Drehkreuz<select id="o-hub">'+OHUBS.map(k=>'<option value="'+k+'"'+(k==="FRA"?" selected":"")+'>'+esc(icao(k)+" · "+city(k))+'</option>').join("")+'</select></label>'+
+  (free?'':'<label class="f" style="flex:1 1 160px">Deine Einlage (€)<input type="number" id="o-cap" min="'+OWN_MIN+'" step="50000" value="'+Math.max(OWN_MIN,Math.min(Math.floor(S.money/50000)*50000,2e6))+'"></label>')+'</div>'+
+  '<p class="small neg" id="o-err"></p><div class="row"><button class="btn" data-act="own-found"'+(can?"":" disabled")+'>Airline gründen</button></div></div>'+
+  '<div class="card"><h3>So funktioniert es</h3><ol class="small" style="margin:0;padding-left:18px;line-height:1.6"><li>Flugzeuge leasen (Anzahlung zwei Monatsraten) oder kaufen.</li><li>Pro Flugzeug brauchst du Captains und First Officers. Ein Pilot fliegt bis zu '+OPH+' Blockstunden pro Woche, ein Flugzeug bis zu '+OACH+'.</li><li>Strecke eröffnen, Flugzeug zuweisen, Flüge pro Woche und Preisniveau wählen.</li><li>Einnahmen hängen von Nachfrage, Preis und Ruf ab. Großflughäfen bringen mehr Passagiere.</li><li>Der Ruf steigt mit fairen Preisen, zufriedenen Passagieren deiner eigenen Flüge und einer wachsenden Flotte. Er ergibt 1 bis 5 Sterne.</li><li>Fällt das Konto unter '+eur(OINS)+', ist die Airline insolvent.</li></ol></div></div>'}
+
+function ownHTML(){if(!S.name)return startHTML();const A=S.own;if(!A)return ownFoundHTML();
+  const w=oWeek(A),st=ownStars(),net=w.rev-w.cost,nx=S.ownNext&&!S.cur&&A.routes.find(r=>r.id===S.ownNext&&S.loc===r.to);
+  const kpi=(l,v,c)=>'<div><small>'+l+'</small><b'+(c?' class="'+c+'"':'')+'>'+v+'</b></div>';
+  let h=(nx?'<div class="card warnc"><div class="ch" style="padding:0;border:0"><b>Rückflug '+esc(icao(nx.to)+" → "+icao(A.hub))+' wartet</b><button class="btn" data-act="own-fly" data-id="'+nx.id+'">Rückflug fliegen</button></div></div>':'')+'<div class="card"><div class="ch"><h3>'+esc(A.name)+' <span class="small muted">'+esc(A.code+" · "+A.icao+" · Drehkreuz "+icao(A.hub)+" "+city(A.hub))+'</span></h3><span class="stars">'+starStr(st)+'</span></div>'+
+   '<div class="facts">'+kpi("Konto der Airline",eur(A.cash),A.cash<0?"neg":"")+kpi("Ergebnis pro Woche (Prognose)",eur(net),net<0?"neg":"")+kpi("Umsatz pro Woche",eur(w.rev))+kpi("Kosten pro Woche",eur(w.cost))+kpi("Passagiere pro Woche",num(w.pax))+kpi("Flüge pro Woche",num(w.legs))+kpi("Ruf",Math.round(A.rep)+" / 100")+kpi("Flotte",A.fleet.length+" Flugzeuge")+kpi("Piloten",A.pilots.length+" ("+A.pilots.filter(p=>p.cpt).length+" CPT)")+kpi("Crew-Stunden",num(w.need)+" / "+num(w.cap)+" h",w.need>w.cap?"neg":"")+'</div>'+
+   (w.need>w.cap?'<p class="small neg" style="margin:8px 0 0">Zu wenige Piloten: Nur '+Math.round(w.crewF*100)+' % der geplanten Flüge finden statt. Das kostet Ruf.</p>':'')+
+   '<p class="small muted" style="margin:8px 0 0">Der Beitrag je Strecke ist Umsatz minus Flug-, Passagier- und Landekosten. Leasing, Gehälter und Verwaltung kommen danach dazu.</p>'+(A.cash<0?'<p class="small neg" style="margin:8px 0 0">Das Konto ist im Minus (10 % Zinsen im Jahr). Ab '+eur(OINS)+' ist die Airline insolvent.</p>':'')+
+   '<p class="small muted" style="margin:8px 0 0">Abgerechnet wird jeden Tag. Als Geschäftsführer bekommst du '+eur(OCEO)+' pro Woche auf dein privates Konto, solange die Airline im Plus ist.</p></div>';
+  // Strecken
+  const hubOk=a=>a&&ALLAP[a];
+  h+='<div class="card flush"><div class="ch"><h3>Strecken</h3><span class="small muted">'+A.routes.length+' ab '+esc(icao(A.hub))+'</span></div>'+
+   (A.routes.length?'<table class="stack otab"><thead><tr><th>Strecke</th><th>Flugzeug</th><th>Flüge/Woche</th><th>Preis</th><th class="r">Auslastung</th><th class="r">Beitrag/Woche</th><th></th></tr></thead><tbody>'+
+   A.routes.map((r,i)=>{const x=w.rr[i],ac=A.fleet.find(f=>f.id===r.ac),t=ac&&otOf(ac.t),res=x.rev-x.cost;
+    return '<tr><td data-l="Strecke"><b>'+esc(icao(A.hub)+" ⇄ "+icao(r.to))+'</b><br><span class="small muted">'+esc(city(r.to))+' · '+num(r.km)+' km · '+hm(oLeg(r.km))+' h</span></td>'+
+    '<td data-l="Flugzeug"><select data-oac="'+r.id+'"><option value="">– keins –</option>'+A.fleet.map(f=>{const tt=otOf(f.t),ok=(RANGE[f.t]||0)>=r.km*1.05;return '<option value="'+f.id+'"'+(f.id===r.ac?" selected":"")+(ok?"":" disabled")+'>'+esc(f.reg+" "+f.t.replace("Embraer ",""))+(ok?"":" (Reichweite)")+'</option>'}).join("")+'</select></td>'+
+    '<td data-l="Flüge/Woche"><select data-ofq="'+r.id+'">'+[0,1,2,3,4,5,7,10,14,21,28].map(n=>'<option'+(n===r.freq?" selected":"")+'>'+n+'</option>').join("")+'</select></td>'+
+    '<td data-l="Preis"><select data-opr="'+r.id+'">'+OPRICE.map(([v,n])=>'<option value="'+v+'"'+(v===r.price?" selected":"")+'>'+n.split(" ")[0]+' '+eur(oTicket(r.km)*v)+'</option>').join("")+'</select></td>'+
+    '<td data-l="Auslastung" class="r">'+(x.legs?Math.round(x.lf*100)+" %":"–")+'</td><td data-l="Ergebnis/Woche" class="r'+(res<0?" neg":"")+'">'+(x.legs?eur(res):"–")+'</td>'+
+    '<td><div class="row" style="margin:0;justify-content:flex-end">'+(t?'<button class="btn sm" data-act="own-fly" data-id="'+r.id+'"'+(S.cur?" disabled":"")+'>Selbst fliegen</button>':'')+'<button class="btn sec sm" data-act="own-rclose" data-id="'+r.id+'">Schließen</button></div></td></tr>'}).join("")+'</tbody></table>':'<p class="muted" style="margin:0 16px 12px">Noch keine Strecken. Least zuerst ein Flugzeug, dann eröffne hier eine Strecke.</p>')+
+   '<div class="row" style="padding:0 16px 14px"><label class="f" style="flex:2 1 260px">Neues Ziel (ICAO oder Stadt)<input type="text" id="o-dest" list="o-dl" autocomplete="off" placeholder="z. B. LPPT oder Lissabon"></label><datalist id="o-dl">'+oDestList(A)+'</datalist><button class="btn" data-act="own-ropen" style="align-self:flex-end">Strecke eröffnen</button></div><p class="small muted" id="o-rmsg" style="margin:-6px 16px 12px">Die Eröffnung kostet Landerechte und Werbung, je nach Größe des Ziels 15.000 bis 45.000 €.</p></div>';
+  // Flotte
+  h+='<div class="grid g2"><div class="card flush"><div class="ch"><h3>Flotte</h3><span class="small muted">'+A.fleet.length+' Flugzeuge</span></div>'+
+   (A.fleet.length?'<table class="stack"><tbody>'+A.fleet.map(f=>{const t=otOf(f.t),hh=oAcHours(A,f.id);return '<tr><td data-l="Flugzeug"><b>'+esc(f.reg)+'</b> '+esc(f.t)+'<br><span class="small muted">'+(f.buy?"gekauft":"geleast · "+eur(t.l)+"/Monat")+' · '+t.s+' Sitze · '+num(RANGE[f.t]||0)+' km</span></td><td data-l="Einsatz" class="r'+(hh>OACH?" neg":"")+'">'+num(hh)+' / '+OACH+' h</td><td class="r"><button class="btn sec sm" data-act="own-sell" data-id="'+f.id+'">'+(f.buy?"Verkaufen ("+eur(t.p*.7)+")":"Zurückgeben")+'</button></td></tr>'}).join("")+'</tbody></table>':'<p class="muted" style="margin:0 16px 12px">Noch keine Flugzeuge.</p>')+
+   '<div class="row" style="padding:0 16px 14px"><label class="f" style="flex:2 1 220px">Typ<select id="o-type">'+OT.map(t=>'<option value="'+esc(t.k)+'">'+esc(t.k+" · "+t.s+" Sitze · "+num(RANGE[t.k]||0)+" km")+'</option>').join("")+'</select></label></div>'+
+   '<div class="row" style="padding:0 16px 14px;margin-top:-8px"><button class="btn" data-act="own-buy" data-m="l">Leasen</button><button class="btn sec" data-act="own-buy" data-m="b">Kaufen</button></div><p class="small muted" id="o-tinfo" style="margin:-6px 16px 14px">'+oTypeInfo(OT[0].k)+'</p></div>';
+  // Piloten
+  const cpt=A.pilots.filter(p=>p.cpt).length,fo=A.pilots.length-cpt;
+  h+='<div class="card flush"><div class="ch"><h3>Piloten</h3><span class="small muted">'+cpt+' Captains · '+fo+' First Officers</span></div>'+
+   '<div class="row" style="padding:0 16px"><button class="btn" data-act="own-hire" data-c="1">Captain einstellen ('+eur(OSAL.cpt)+'/Monat)</button><button class="btn sec" data-act="own-hire" data-c="0">First Officer einstellen ('+eur(OSAL.fo)+'/Monat)</button></div>'+
+   (A.pilots.length?'<table class="stack"><tbody>'+A.pilots.map(p=>'<tr><td data-l="Pilot">'+esc(p.name)+'</td><td data-l="Rang">'+(p.cpt?"Captain":"First Officer")+'</td><td data-l="Gehalt" class="r">'+eur(p.sal)+'</td><td class="r"><button class="btn sec sm" data-act="own-fire" data-id="'+p.id+'">Entlassen</button></td></tr>').join("")+'</tbody></table>':'<p class="muted" style="margin:8px 16px 12px">Noch keine Piloten. Pro Flugzeug mit voller Auslastung brauchst du etwa 5 Captains und 5 First Officers.</p>')+'</div></div>';
+  // Musterberechtigung für dich
+  const fams=[...new Set(A.fleet.map(f=>otOf(f.t).f))].filter(f=>TRS[f]&&!S.tr.includes(f));
+  if(fams.length)h+='<div class="card"><h3>Musterberechtigung für dich</h3><p class="small muted" style="margin:0">Um deine eigenen Flugzeuge selbst zu fliegen, brauchst du die passende Musterberechtigung. Die Airline bezahlt sie.</p><div class="row">'+fams.map(f=>'<button class="btn sec" data-act="own-tr" data-k="'+f+'">'+esc(TRS[f].n)+' ('+eur(TRS[f].c)+')</button>').join("")+'</div></div>';
+  // Wochenbilanz
+  const L=A.ledger||[];
+  h+='<div class="card flush"><div class="ch"><h3>Wochenbilanzen</h3><span class="small muted">gegründet am '+dt(A.founded)+'</span></div>'+(L.length?'<table class="stack"><thead><tr><th>Woche</th><th class="r">Umsatz</th><th class="r">Kosten</th><th class="r">Ergebnis</th><th class="r">Passagiere</th><th class="r">Kontostand</th></tr></thead><tbody>'+L.slice(0,12).map(x=>'<tr><td data-l="Woche">KW '+kw(x.k)+'</td><td data-l="Umsatz" class="r">'+eur(x.rev)+'</td><td data-l="Kosten" class="r">'+eur(x.cost)+'</td><td data-l="Ergebnis" class="r'+(x.rev-x.cost<0?" neg":"")+'">'+eur(x.rev-x.cost)+'</td><td data-l="Passagiere" class="r">'+num(x.pax)+'</td><td data-l="Kontostand" class="r">'+eur(x.cash)+'</td></tr>').join("")+'</tbody></table>':'<p class="muted" style="margin:0 16px 12px">Die erste Wochenbilanz erscheint am nächsten Montag.</p>')+'</div>';
+  return h}
+function oTypeInfo(k){const t=otOf(k);if(!t)return"";return 'Kauf '+eur(t.p)+' · Leasing '+eur(t.l)+' im Monat (Anzahlung '+eur(t.l*2)+') · Betriebskosten etwa '+eur(t.h)+' pro Blockstunde'}
+function oDestList(A){const hub=ALLAP[A.hub];if(!hub)return"";const have=new Set(A.routes.map(r=>r.to));const keys=Object.keys(RT.ap).concat(Object.keys(AP)).filter((k,i,a)=>a.indexOf(k)===i&&k!==A.hub&&!have.has(k));
+  const mr=Math.max(0,...A.fleet.map(f=>RANGE[f.t]||0),6000);
+  return keys.map(k=>[k,dist(A.hub,k)]).filter(([k,d])=>d>150&&d<=mr/1.05).sort((x,y)=>oSize(y[0])-oSize(x[0])||x[1]-y[1]).slice(0,900).map(([k])=>'<option value="'+esc(icao(k)+" · "+city(k))+'">').join("")}
+function oFindAp(v){v=String(v||"").trim();if(!v)return"";const ic=v.split(" · ")[0].toUpperCase();
+  let k=Object.keys(ALLAP).find(x=>ALLAP[x][0]===ic&&!GA[x]);if(k)return k;if(ALLAP[ic]&&!GA[ic])return ic;
+  const lc=v.toLowerCase();return Object.keys(ALLAP).find(x=>!GA[x]&&String(ALLAP[x][1]).toLowerCase()===lc)||""}
+function ownLeg(A,r,back){const ac=A.fleet.find(f=>f.id===r.ac),t=ac&&otOf(ac.t);if(!t)return null;const nr=100+(hsh(A.code+r.to+(back?"b":"a"))%8900);
+  const from=back?r.to:A.hub,to=back?A.hub:r.to,lf=Math.min(.97,Math.max(.35,(oWeek(A).rr.find(x=>x.r.id===r.id)||{}).lf||.7));
+  return{src:"own",title:A.name,al:"OWN",fn:A.code+" "+nr,cs:A.icao+nr,from,to,km:r.km,ac:ac.t,reg:ac.reg,plan:oLeg(r.km),pax:Math.round(t.s*lf),rid:r.id,price:r.price}}
+function ownFinish(c,f,r,crash,act){const A=S.own;if(!A)return"";const t=otOf(c.ac)||{h:5000,s:150};
+  if(crash){const loss=Math.round((t.p||5e7)*.15);A.cash-=loss;A.rep=Math.max(5,A.rep-15);return " Unfall: Die Versicherung zahlt nicht alles, "+eur(loss)+" Schaden für "+A.name+". Der Ruf leidet."}
+  const rev=Math.round(c.pax*oTicket(c.km)*(c.price||1)),cost=Math.round(act/60*t.h+c.pax*OFEE+400*oSize(c.to)),net=rev-cost;A.cash+=net;
+  A.wk=A.wk||{k:monday(Date.now()),rev:0,cost:0,pax:0,legs:0,n:0};A.wk.rev+=rev;A.wk.cost+=cost;A.wk.pax+=c.pax;A.wk.legs++;
+  if(c.to!==A.hub){const rr=A.routes.find(x=>x.id===c.rid);if(rr)S.ownNext=rr.id}else S.ownNext="";
+  return " "+A.name+": "+num(c.pax)+" Passagiere, Umsatz "+eur(rev)+", Kosten "+eur(cost)+", Ergebnis "+eur(net)+"."}
+function ownAct(a,b){const A=S.own;
+  if(a==="own-found"){const nm=($("o-name").value||"").trim(),cd=($("o-code").value||"").trim().toUpperCase(),ic=($("o-icao").value||"").trim().toUpperCase(),hub=$("o-hub").value,err=$("o-err");
+    const free=S.gm==="own",cap=free?OWN_CAP[S.diff||"norm"]:Math.round(+($("o-cap")?$("o-cap").value:0));
+    const bad=!nm?"Gib deiner Airline einen Namen.":!/^[A-Z0-9]{2}$/.test(cd)?"Der Code braucht genau 2 Zeichen, z. B. AB.":!/^[A-Z]{3}$/.test(ic)?"Der Rufzeichen-Code braucht genau 3 Buchstaben, z. B. ABX.":!free&&(cap<OWN_MIN||cap>S.money)?"Deine Einlage muss zwischen "+eur(OWN_MIN)+" und deinem Kontostand liegen.":"";
+    if(bad){err.textContent=bad;return true}
+    const total=free?cap:cap*(1+OWN_X);if(!free)addTx("Einlage in "+nm,-cap);
+    S.own={name:nm,code:cd,icao:ic,hub,cash:total,founded:Date.now(),last:Date.now(),rep:40,fleet:[],pilots:[],routes:[],ledger:[],sat:[],cc:ALLAP[hub]&&ALLAP[hub][0][0]==="K"?"N":ALLAP[hub]&&ALLAP[hub][0].startsWith("ED")?"D-A":"",seq:1};
+    if(!S.own.cc){const p=ALLAP[hub][0].slice(0,2);S.own.cc=({EG:"G-",LF:"F-",EH:"PH-",LE:"EC-",LI:"I-",LS:"HB-",LO:"OE-",EK:"OY-",EI:"EI-",LP:"CS-",LG:"SX-",LT:"TC-",OM:"A6-",OT:"A7-",CY:"C-",MM:"XA-",SB:"PR-",SA:"LV-",SC:"CC-",FA:"ZS-",HE:"SU-",VI:"VT-",VA:"VT-",VT:"HS-",WS:"9V-",VH:"B-",RJ:"JA",RK:"HL",YS:"VH-",YM:"VH-",NZ:"ZK-",PH:"N",BI:"TF-",EN:"LN-",ES:"SE-",EF:"OH-",EP:"SP-",LK:"OK-",LH:"HA-",PA:"N"})[p]||"D-A"}
+    S.loc=hub;tl("Airline "+nm+" ("+cd+") gegründet, Drehkreuz "+icao(hub));dlg("hr","Willkommen als Geschäftsführer von "+nm+"! Auf dem Konto liegen "+eur(total)+". Least dein erstes Flugzeug, stell Piloten ein und eröffne eine Strecke.",[{t:"Los geht's",e:""}]);commit();return true}
+  if(!A)return false;
+  if(a==="own-buy"){const t=otOf($("o-type").value);if(!t)return true;const cost=b.dataset.m==="b"?t.p:t.l*2;if(A.cash<cost){alertMsg("Dafür reicht das Konto der Airline nicht ("+eur(cost)+" nötig).");return true}
+    A.cash-=cost;const reg=oReg(A);A.fleet.push({id:"f"+(A.seq++),t:t.k,reg,buy:b.dataset.m==="b",since:Date.now()});tl(A.name+": "+t.k+" "+reg+(b.dataset.m==="b"?" gekauft":" geleast"));toast=t.k+" "+reg+" ist da.";commit();return true}
+  if(a==="own-sell"){const f=A.fleet.find(x=>x.id===b.dataset.id);if(!f)return true;const t=otOf(f.t);if(f.buy)A.cash+=t.p*.7;A.fleet=A.fleet.filter(x=>x!==f);A.routes.forEach(r=>{if(r.ac===f.id)r.ac=""});toast=f.reg+(f.buy?" verkauft.":" zurückgegeben.");commit();return true}
+  if(a==="own-hire"){const cp=b.dataset.c==="1",sal=cp?OSAL.cpt:OSAL.fo;if(A.cash<sal){alertMsg("Dafür reicht das Konto der Airline nicht.");return true}A.cash-=sal*.5;A.pilots.push({id:"p"+(A.seq++),name:oName(),cpt:cp,sal,since:Date.now()});toast=(cp?"Captain":"First Officer")+" eingestellt (halbes Monatsgehalt als Antrittsprämie).";commit();return true}
+  if(a==="own-fire"){const p=A.pilots.find(x=>x.id===b.dataset.id);if(!p)return true;A.cash-=p.sal;A.pilots=A.pilots.filter(x=>x!==p);toast=p.name+" entlassen (ein Monatsgehalt Abfindung).";commit();return true}
+  if(a==="own-ropen"){const k=oFindAp($("o-dest").value),m=$("o-rmsg");if(!k||k===A.hub){m.textContent="Flughafen nicht gefunden. Wähl einen aus der Liste.";m.className="small neg";return true}
+    if(A.routes.some(r=>r.to===k)){m.textContent="Diese Strecke hast du schon.";return true}const km=Math.round(dist(A.hub,k)),fee=Math.round(15000*oSize(k));if(km<150){m.textContent="Zu nah am Drehkreuz.";return true}
+    if(A.cash<fee){alertMsg("Dafür reicht das Konto der Airline nicht ("+eur(fee)+").");return true}A.cash-=fee;
+    const ac=A.fleet.find(f=>(RANGE[f.t]||0)>=km*1.05&&oAcHours(A,f.id)<OACH*.8);A.routes.push({id:"r"+(A.seq++),to:k,km,ac:ac?ac.id:"",freq:ac?7:0,price:1});tl(A.name+": neue Strecke "+icao(A.hub)+" – "+icao(k));toast="Strecke nach "+city(k)+" eröffnet.";commit();return true}
+  if(a==="own-rclose"){A.routes=A.routes.filter(r=>r.id!==b.dataset.id);commit();return true}
+  if(a==="own-tr"){const k=b.dataset.k;if(!TRS[k]||S.tr.includes(k))return true;if(A.cash<TRS[k].c){alertMsg("Dafür reicht das Konto der Airline nicht.");return true}A.cash-=TRS[k].c;S.tr.push(k);tl("Musterberechtigung "+TRS[k].n+" (bezahlt von "+A.name+")");toast="Musterberechtigung "+TRS[k].n+" erteilt.";commit();return true}
+  if(a==="own-fly"){if(S.cur)return true;const r=A.routes.find(x=>x.id===b.dataset.id);if(!r)return true;const ac=A.fleet.find(f=>f.id===r.ac);if(!ac){alertMsg("Weise der Strecke zuerst ein Flugzeug zu.");return true}
+    if(!S.tr.includes(otOf(ac.t).f)){alertMsg("Dir fehlt die Musterberechtigung für "+ac.t+". Die Airline kann sie unten bezahlen.");return true}
+    const back=S.loc===r.to;if(!back&&S.loc!==A.hub){S.loc=A.hub;toast="Du bist als Passagier zum Drehkreuz "+icao(A.hub)+" gereist."}
+    S.cur=ownLeg(A,r,back);S.ownNext="";go("flight");commit();return true}
+  return false}
+function ownInput(e){const A=S.own;if(!A)return false;const d=e.target.dataset;
+  if(d.oac){const r=A.routes.find(x=>x.id===d.oac);if(r){r.ac=e.target.value;if(r.ac&&!r.freq)r.freq=7}commit();return true}
+  if(d.ofq){const r=A.routes.find(x=>x.id===d.ofq);if(r)r.freq=+e.target.value;commit();return true}
+  if(d.opr){const r=A.routes.find(x=>x.id===d.opr);if(r)r.price=+e.target.value;commit();return true}
+  if(e.target.id==="o-type"){const i=$("o-tinfo");if(i)i.textContent=oTypeInfo(e.target.value);return true}
+  return false}
+function ownFlights(now){const A=S.own,al=ownAl();if(!A||!al||!al.dest.length||!A.pilots.length)return[];
+  const n=Math.max(1,A.fleet.filter(f=>A.routes.some(r=>r.ac===f.id&&r.freq)).length);
+  return aiFlightsOf(al,n,now).map(p=>Object.assign(p,{fn:A.code+p.fn.slice(3),cs:A.icao+p.cs.slice(3)}))}
 
 /* ---------- Karte ---------- */
 const MAPK=10;
@@ -1137,16 +1293,16 @@ function mapCard(title,pts,lines,focus,legend){
   '<div class="legend"><span><i class="d"></i>Dein Standort</span>'+(legend||"")+'</div></div></div>'}
 
 /* ---------- Ansichten ---------- */
-const ICONS={live:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',jobs:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/>',flight:'<path d="M2 16l20-6-20-6 4 6z"/><path d="M6 10h8"/>',log:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',train:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',airlines:'<path d="M4 21V6l8-3 8 3v15"/><path d="M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4"/>',shop:'<path d="M5 8h14l-1.5 12h-11z"/><path d="M9 8a3 3 0 0 1 6 0"/>',stats:'<path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/>',prof:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'};
-const TABS=[["home","Übersicht"],["jobs","Dienstplan und Jobs"],["flight","Aktueller Flug"],["log","Logbuch"],["train","Ausbildung"],["airlines","Jobmarkt"],["live","Live-Karte"],["shop","Shop"],["stats","Statistik und Erfolge"],["prof","Profil"]];
-const SUBS={live:"Wo die Piloten aller Airlines gerade fliegen",home:"Dein Weg vom Flugschüler zum Senior Captain",jobs:"Flüge ab deinem Standort, Dienstplan und Tickets",flight:"Briefing, SimBrief und Flugbericht",log:"Alle Flüge deiner Karriere",train:"Lizenzen und Musterberechtigungen",airlines:"Angebote, Bewerbungen und Verträge",shop:"Wohnen, Mobilität, Ausrüstung, Weiterbildung und Investitionen",stats:"Finanzen, Wochenabrechnungen und Erfolge",prof:"Daten, Backup und Neustart"};
+const ICONS={own:'<path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M9 21v-5h6v5M12 9v3"/>',live:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',jobs:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/>',flight:'<path d="M2 16l20-6-20-6 4 6z"/><path d="M6 10h8"/>',log:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',train:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',airlines:'<path d="M4 21V6l8-3 8 3v15"/><path d="M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4"/>',shop:'<path d="M5 8h14l-1.5 12h-11z"/><path d="M9 8a3 3 0 0 1 6 0"/>',stats:'<path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/>',prof:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'};
+const TABS=[["home","Übersicht"],["jobs","Dienstplan und Jobs"],["flight","Aktueller Flug"],["log","Logbuch"],["train","Ausbildung"],["airlines","Jobmarkt"],["live","Live-Karte"],["own","Eigene Airline"],["shop","Shop"],["stats","Statistik und Erfolge"],["prof","Profil"]];
+const SUBS={own:"Flotte, Strecken, Piloten und Bilanzen deiner Airline",live:"Wo die Piloten aller Airlines gerade fliegen",home:"Dein Weg vom Flugschüler zum Senior Captain",jobs:"Flüge ab deinem Standort, Dienstplan und Tickets",flight:"Briefing, SimBrief und Flugbericht",log:"Alle Flüge deiner Karriere",train:"Lizenzen und Musterberechtigungen",airlines:"Angebote, Bewerbungen und Verträge",shop:"Wohnen, Mobilität, Ausrüstung, Weiterbildung und Investitionen",stats:"Finanzen, Wochenabrechnungen und Erfolge",prof:"Daten, Backup und Neustart"};
 
 function renderNav(){
   const badge={flight:S.cur?1:0,airlines:S.offers.length+S.apps.filter(p=>p.res==='inv').length};
-  $("nav").innerHTML=TABS.map(([k,n])=>'<button role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+ICONS[k]+'</svg>'+n+(badge[k]?'<em>'+badge[k]+'</em>':'')+'</button>').join("");
+  $("nav").innerHTML=TABS.filter(([k])=>!(S.gm==="own"&&k==="airlines")).map(([k,n])=>'<button role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+ICONS[k]+'</svg>'+n+(badge[k]?'<em>'+badge[k]+'</em>':'')+'</button>').join("");
   $("sname").innerHTML=(S.name?'<div class="sav">'+avHTML(S,34)+'<div><b>'+esc(S.name)+(S.call?' <small>„'+esc(S.call)+'“</small>':'')+'</b><span>'+esc(stage())+'</span></div></div>':'<span>Noch kein Pilot</span>')+(PR.list.length>1||S.name?'<button class="lnk sw" data-go="prof">Profil wechseln</button>':'');
   $("ttl").textContent=TABS.find(t=>t[0]===tab)[1];
-  $("sub").textContent=SUBS[tab];
+  $("sub").textContent=S.gm==="own"&&tab==="home"?"Deine Airline auf einen Blick":SUBS[tab];
   $("chips").innerHTML=S.name?
    '<div class="chip loc"><small>Standort</small><b>'+esc(icao(S.loc))+'</b></div><div class="chip"><small>Konto</small><b class="'+(S.money<0?"neg":"")+'">'+eur(S.money)+'</b></div><div class="chip"><small>XP</small><b>'+num(S.xp)+'</b></div><div class="chip"><small>Rating</small><b>'+rating().toFixed(1)+'</b></div>':"";
 }
@@ -1157,8 +1313,9 @@ function startHTML(){
   '<p class="muted">Du fängst ganz unten an: mit '+eur(START_MONEY)+' Erspartem an einer kleinen Flugschule. Nach sechs Lektionen kommt die Privatpilotenlizenz. Danach sammelst du Flugstunden, machst die Berufspilotenlizenz und fliegst erste bezahlte Jobs. Mit Instrumenten- und Mehrmotorenberechtigung geht es weiter zur ATPL. Dann kaufst du deine erste Musterberechtigung, nimmst Angebote von Airlines an und arbeitest dich mit XP bis zum Senior Captain hoch.</p>'+
   '<div class="row"><label class="f" style="flex:1 1 200px">Dein Name<input type="text" id="nm" maxlength="30" autocomplete="off"></label>'+
   '<label class="f" style="flex:1 1 260px">Flugschule (Heimatplatz)<select id="hm">'+groups+'</select></label></div>'+
+  '<div class="f">Spielmodus<div class="sw-row"><label class="seg"><input type="radio" name="pf-gm" value="car" checked><span><b>Pilotenkarriere</b><small>Von der Flugschule bis zum Senior Captain</small></span></label><label class="seg"><input type="radio" name="pf-gm" value="own"><span><b>Eigene Airline</b><small>Mit Lizenz und Investorengeld als Airline-Chef starten</small></span></label></div></div>'+
   profFields({},true)+
-  '<div class="row"><button class="btn" data-act="start">Ausbildung beginnen</button></div>'+
+  '<div class="row"><button class="btn" data-act="start">Los geht\'s</button></div>'+
   '<p class="small muted">Alles läuft ohne Verbindung zum Simulator. Du fliegst in MSFS 2024 und füllst danach den Flugbericht aus.</p></div>'+
   '<div class="card"><h3>So läuft deine Karriere</h3>'+pathHTML()+'</div></div>'+(PR.list.length>1?profsHTML():"")}
 
@@ -1182,6 +1339,7 @@ function xpBar(){const i=rankIdx(),r=RANKS[i],nx=RANKS[i+1];if(!nx)return '<div 
 
 function homeHTML(){
   if(!S.name)return startHTML();
+  if(S.gm==="own")return (S.last?lastHTML():"")+ownHTML();
   const ns=nextStep();
   const pts=[{k:S.loc,me:true}],lines=[];
   if(S.cur){pts.push({k:S.cur.to});if(S.cur.via)pts.push({k:S.cur.via});lines.push({a:S.cur.from,b:S.cur.via||S.cur.to,cur:true});if(S.cur.via)lines.push({a:S.cur.via,b:S.cur.to,cur:true})}
@@ -1421,11 +1579,11 @@ function profHTML(){
   ('<div class="card"><h3>Ausbildung überspringen</h3><p class="muted" style="margin:0">Setzt dich direkt auf ATPL mit allen Lizenzen und 40 Flugstunden, damit du den Jobmarkt ansehen kannst. Dein Konto wird auf mindestens 20.000 € aufgefüllt. Ein offener Flug wird dabei abgebrochen.</p><div class="row"><button class="btn" data-act="skip-train">Ausbildung überspringen</button></div></div>')+
   '<div class="card"><h3>Karriere neu beginnen</h3><p class="muted" style="margin:0">Löscht Lizenzen, Logbuch, XP, Geld und Vertrag.</p>'+(confirmReset?'<div class="row"><button class="btn" data-act="reset-yes">Ja, alles löschen</button><button class="btn sec" data-act="reset-no">Abbrechen</button></div>':'<div class="row"><button class="btn sec" data-act="reset">Neu beginnen</button></div>')+'</div></div>'}
 
-const VIEWS={home:homeHTML,jobs:jobsHTML,flight:flightHTML,log:logHTML,train:trainHTML,airlines:airlinesHTML,live:liveHTML,shop:shopHTML,stats:statsHTML,prof:profHTML};
+const VIEWS={home:homeHTML,jobs:jobsHTML,flight:flightHTML,log:logHTML,train:trainHTML,airlines:airlinesHTML,live:liveHTML,own:ownHTML,shop:shopHTML,stats:statsHTML,prof:profHTML};
 function render(){
   renderNav();renderSync();
   const ae=document.activeElement,id=ae&&ae.id||"";
-  if(/^(f-|ck-|nm|hm|bk|fq|frg|fonly|repo|c-|sb-)/.test(id)&&$("main").contains(ae)){if(/^(fq|frg|fonly)$/.test(id))$("al-list").innerHTML=alItems();return}
+  if(/^(f-|ck-|nm|hm|bk|fq|frg|fonly|repo|c-|sb-|o-)/.test(id)&&$("main").contains(ae)){if(/^(fq|frg|fonly)$/.test(id))$("al-list").innerHTML=alItems();return}
   renderDlg();
   $("main").innerHTML=(toast?'<div class="toast" role="status">'+esc(toast)+'</div>':'')+VIEWS[tab]();
   toast="";
@@ -1438,7 +1596,7 @@ function pendTick(){const now=Date.now(),done=[];
 function crewTick(){const e=S.emp;if(!e)return;const a=alOf(e.al);if(!a)return;if(!e.senN)empInit(e,a);
   if(S.xp>=RANKS[3].x&&!S.cptOk&&!S.upgMsg&&senPct()<=UPG_SEN){S.upgMsg=1;dlg("cp","Gute Nachrichten: Mit deiner Erfahrung und Seniorität bist du für das Command Upgrade vorgesehen. Zuerst kommt ein Simulator-Check, danach ein Line Check mit einem Prüfer. Wann möchtest du anfangen?",[{t:"Simulator-Check jetzt fliegen",e:"upg"},{t:"Später, ich melde mich.",e:""}])}
   if(e.opc&&e.opc-Date.now()<14*DAY&&e.opcMsg!==e.opc){e.opcMsg=e.opc;dlg("tr","Dein halbjährlicher Simulator-Check (OPC/LPC) ist am "+dt(e.opc)+" fällig. Ohne gültigen Check darfst du danach keine Linienflüge mehr fliegen.",[{t:"Check jetzt fliegen",e:"opc"},{t:"Später",e:""}])}}
-function tick(){if(!S.name)return;pendTick();weekTick();marketTick();crewTick();achTick()}
+function tick(){if(!S.name)return;pendTick();weekTick();marketTick();crewTick();ownTick();achTick()}
 
 /* ---------- Aktionen ---------- */
 function finish(){
@@ -1471,6 +1629,7 @@ function finish(){
     else{S.emp.upg.retry=Date.now()+7*DAY;note="Simulator-Check nicht bestanden (Note "+r.score+", nötig 80).";dlg("tc","Das war noch nicht reif für den linken Sitz (Note "+r.score+"). Wir wiederholen den Check in einer Woche.")}}
   else if(c.src==="upg2"){S.emp.upg=S.emp.upg||{st:2};if(!crash&&r.score>=85){S.cptOk=true;S.emp.upg=null;tl("Command Upgrade bestanden: Captain bei "+(alOf(c.al)||{n:""}).n);note="Line Check bestanden.";dlg("fc","Glückwunsch, Captain! Ab sofort trägst du vier Streifen. Dein Stundenlohn steigt entsprechend.",[{t:"Danke!",e:""}])}
     else{S.emp.upg.retry=Date.now()+7*DAY;note="Line Check nicht bestanden (Note "+r.score+", nötig 85).";dlg("tc","Leider nicht bestanden (Note "+r.score+"). In einer Woche versuchen wir es noch einmal.")}}
+  else if(c.src==="own"){amt=0;note=ownFinish(c,f,r,crash,act).trim()}
   else if(c.src==="airline"){const pay=Math.round(rateNow()*act/60);S.week=S.week||{k:monday(Date.now()),min:0,n:0,gross:0};S.week.gross+=pay;S.week.min+=act;S.week.n++;S.am+=act;amt=pay;note=eur(pay)+" Lohn"+(invHour()?" plus "+eur(Math.round(invHour()*act/60))+" aus Investitionen":"")+" kommen mit der Abrechnung am Montag.";
     if(S.emp&&S.emp.lt>0){if(!crash&&r.score>=70){S.emp.lt--;note+=S.emp.lt?" Line Training: noch "+S.emp.lt+" Flüge mit Trainingskapitän.":" Line Training bestanden, du fliegst jetzt allein als First Officer im Liniendienst.";if(!S.emp.lt){tl("Line Training abgeschlossen");dlg("tc","Das war dein letzter Flug im Line Training. Du bist freigegeben, ab jetzt fliegst du ohne mich. Viel Erfolg!")}}else note+=" Line-Check nicht bestanden (unter 70), der Flug zählt nicht fürs Line Training.";}
     if(S.emp&&inProb()){S.emp.ps=(S.emp.ps||0)+(crash?0:r.score);S.emp.pn=(S.emp.pn||0)+1;
@@ -1478,7 +1637,7 @@ function finish(){
     if(S.emp)S.emp.last=Date.now();if(S.sch)S.sch.i++;
     if(altK&&S.sch&&!crash){const fn2=c.al&&c.fn?c.al+rnd(7000,7999):"";S.sch.legs.splice(S.sch.i,0,Object.assign({},c,{from:altK,to:orig,via:"",km:Math.round(dist(altK,orig)),plan:Math.max(30,Math.round(dist(altK,orig)/12)+25),fn:fn2,title:(c.title||"")+" · Überführung",real:false,start:0,wxBad:0,alts:null,pax:0,reg:""}));note+=" Überführungsflug "+icao(altK)+" → "+icao(orig)+" steht als nächstes Leg im Dienstplan.";}if(S.sch&&S.sch.i>=S.sch.legs.length){S.sch=null;note+=" Dienstplan abgeschlossen."}}
   S.xp+=xp;S.min+=act;S.loc=altK&&!crash?altK:c.to;S.scSum+=r.score;S.nAll++;
-  const sat=c.src==="airline"||c.src==="upg2"?paxSat(f,c,altK):null;if(sat!=null)note+=" Passagierzufriedenheit: "+sat+" %.";
+  const sat=c.src==="airline"||c.src==="upg2"||c.src==="own"?paxSat(f,c,altK):null;if(c.src==="own"&&S.own&&sat!=null){S.own.sat=S.own.sat||[];S.own.sat.unshift(sat);if(S.own.sat.length>20)S.own.sat.length=20}if(sat!=null)note+=" Passagierzufriedenheit: "+sat+" %.";
   S.flights.unshift({sat,ts:Date.now(),src:c.src,title:(c.fn?c.fn+" "+c.title:c.reg?c.reg+" · "+c.title:c.title)+(altK?" (ausgewichen nach "+icao(altK)+")":""),from:c.from,to:altK||c.to,via:c.via||"",km:c.km||0,ac:c.ac,act,fpm:f.fpm,g:f.g,pit:f.pit,bnk:f.bnk,ias:f.ias,est:f.est,crash,score:r.score,amt,xp});
   if(S.flights.length>400)S.flights.length=400;
   if(typeof dnote==="string")note=dnote+" "+note;
@@ -1503,7 +1662,10 @@ document.addEventListener("click",e=>{
   const cb=e.target.closest("[data-ct]");if(cb){pct=cb.dataset.ct;if($("c-sig"))cSig=$("c-sig").value;if($("c-ok"))cOk=$("c-ok").checked;render();return}
   const b=e.target.closest("[data-act]");if(!b)return;
   const a=b.dataset.act;
-  if(a==="start"){const nm=$("nm").value.trim();if(!nm){$("nm").focus();return}const dk=(document.querySelector('input[name="pf-diff"]:checked')||{}).value||"norm",pf=readProf({});S=fresh();Object.assign(S,pf);S.diff=dk;S.money=DIFF[dk].c;S.name=nm;S.home=S.loc=$("hm").value;S.tx=[{ts:Date.now(),t:"Start: Erspartes",a:DIFF[dk].c}];S.week={k:monday(Date.now()),min:0,n:0,gross:0};tl("Karriere begonnen an der Flugschule "+icao(S.home));genJobs();tab="jobs";commit()}
+  if(a.startsWith("own-")&&ownAct(a,b))return;
+  if(a==="start"){const nm=$("nm").value.trim();if(!nm){$("nm").focus();return}const dk=(document.querySelector('input[name="pf-diff"]:checked')||{}).value||"norm",pf=readProf({});S=fresh();Object.assign(S,pf);S.diff=dk;S.money=DIFF[dk].c;S.name=nm;S.home=S.loc=$("hm").value;S.tx=[{ts:Date.now(),t:"Start: Erspartes",a:DIFF[dk].c}];S.week={k:monday(Date.now()),min:0,n:0,gross:0};S.gm=(document.querySelector('input[name="pf-gm"]:checked')||{}).value||"car";
+    if(S.gm==="own"){S.med=Date.now()+365*DAY;LES.forEach(l=>S.les[l.k]=true);LIC.forEach(l=>S.lic[l.k]=true);S.min=Math.max(S.min,1500*60);S.xp=6000;tl("Spielmodus Eigene Airline begonnen");genJobs();tab="home";commit();return}
+    tl("Karriere begonnen an der Flugschule "+icao(S.home));genJobs();tab="jobs";commit()}
   else if(a==="take"){const L=b.dataset.l,i=+b.dataset.i,list=L==="les"?lessonOffers():L==="tix"?(S.tix||ticketOffers()):S.jobs,o=list[i];if(!o)return;
     if(o.cost&&S.money<o.cost){alertMsg("Dafür reicht dein Kontostand nicht.");return}
     if(o.src==="ticket")addTx("Ticket: "+icao(o.from)+" → "+icao(o.to),-o.cost);
@@ -1580,6 +1742,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("input",e=>{
   const id=e.target.id;
+  if(ownInput(e))return;
   if(id==="fq"){fq=e.target.value;$("al-list").innerHTML=alItems()}
   else if(id==="lv-reg"){LV.reg=e.target.value;LV.sel=null;LV.z=1;LV.px=0;LV.py=0;lvPaint()}
   else if(id==="e-base"){if(S.emp&&!S.cur){S.emp.base=e.target.value;S.loc=S.emp.base;S.sch=null;tl("Basiswechsel nach "+icao(S.emp.base));commit()}}
