@@ -1259,7 +1259,7 @@ function finish(){
   const r=scoreFlight(f);let amt=0,note="";S.promo="";
   const altK=$("f-alt")&&$("f-alt").value&&c.alts&&c.alts.includes($("f-alt").value)?$("f-alt").value:"",orig=c.to;
   let xp=crash?0:xpFor(r.score,c.km||0);const before=rankIdx();
-  if(altK&&!crash){if(r.score>=80)xp=Math.round(xp*1.25);note+="Ausweichlandung in "+icao(altK)+(r.score>=80?" (+25 % XP für die saubere Entscheidung). ":". ");}
+  if(altK&&!crash){if(r.score>=80)xp=Math.round(xp*1.25);var dnote="Ausweichlandung in "+icao(altK)+(r.score>=80?" (+25 % XP für die saubere Entscheidung).":".");}
   if(c.src==="lesson"){
     amt=-Math.round((GAC[c.ac].rent+(LES.find(l=>l.k===c.lk).fi?70:0))*act/60);addTx("Ausbildung: "+c.title,amt);
     if(r.score>=70){S.les[c.lk]=true;note="Lektion bestanden."}else note="Nicht bestanden. Die Lektion wird wiederholt.";
@@ -1278,7 +1278,8 @@ function finish(){
   S.xp+=xp;S.min+=act;S.loc=altK&&!crash?altK:c.to;S.scSum+=r.score;S.nAll++;
   S.flights.unshift({ts:Date.now(),src:c.src,title:(c.fn?c.fn+" "+c.title:c.reg?c.reg+" · "+c.title:c.title)+(altK?" (ausgewichen nach "+icao(altK)+")":""),from:c.from,to:altK||c.to,via:c.via||"",km:c.km||0,ac:c.ac,act,fpm:f.fpm,g:f.g,pit:f.pit,bnk:f.bnk,ias:f.ias,est:f.est,crash,score:r.score,amt,xp});
   if(S.flights.length>400)S.flights.length=400;
-  S.last={title:c.fn?c.fn+" "+c.title:c.title,from:c.from,to:c.to,score:r.score,amt,xp,parts:r.parts,note};
+  if(typeof dnote==="string")note=dnote+" "+note;
+  S.last={title:c.fn?c.fn+" "+c.title:c.title,from:c.from,to:altK||c.to,score:r.score,amt,xp,parts:r.parts,note};
   if(rankIdx()>before)S.promo="Beförderung: "+rankName()+"."+(S.emp?" Dein Gehalt steigt auf "+eur(baseNow())+" im Monat.":"");
   if(c.src==="lesson"&&lesDone()===LES.length)S.promo="Flugschule abgeschlossen. Jetzt kannst du die PPL erwerben.";
   S.cur=null;genJobs();tick();tab="home";commit();try{window.scrollTo(0,0)}catch(e){}}
