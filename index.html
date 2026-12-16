@@ -1120,13 +1120,13 @@ function liveHTML(){if(!S.name)return startHTML();setTimeout(()=>lvPaint(),30);
   const tg=(k,n,cl)=>'<label class="chk sm"><input type="checkbox" data-lvt="'+k+'"'+(LV[k]?" checked":"")+'> <i class="lvd" style="background:'+cl+'"></i>'+n+'</label>';
   return '<div class="card flush"><div class="ch"><h3>Live-Karte</h3><span class="small muted" id="lv-n">lädt …</span></div>'+
   '<div class="row" style="padding:0 16px;margin:8px 0"><label class="f" style="flex:0 1 200px">Ausschnitt<select id="lv-reg">'+Object.keys(LREG).map(k=>'<option value="'+k+'"'+(LV.reg===k?" selected":"")+'>'+LREG[k]+'</option>').join("")+'</select></label>'+(S.own?tg("own","Meine Airline","#ef4444"):"")+(S.emp?tg("mine","Kollegen deiner Airline","#e3342f"):"")+tg("all","Piloten anderer Airlines","#f1f2f4")+'</div>'+
-  '<div class="lvwrap"><div class="map live" id="lv-map"></div><div class="lvz"><button class="btn sec sm" data-lvz="in" aria-label="Hineinzoomen">+</button><button class="btn sec sm" data-lvz="out" aria-label="Herauszoomen">−</button><button class="btn sec sm" data-lvz="reset" aria-label="Ansicht zurücksetzen">⟲</button></div></div><p class="small muted" style="margin:6px 16px 0">Mausrad oder + und − zum Zoomen, ziehen zum Verschieben, Flugzeug antippen für Details.</p><p class="small muted" id="lv-err" style="margin:6px 16px"></p></div>'+
+  '<div class="lvwrap"><div class="map live" id="lv-map"></div><div class="lvz"><button class="btn sec sm" data-lvz="in" aria-label="Hineinzoomen">+</button><button class="btn sec sm" data-lvz="out" aria-label="Herauszoomen">−</button><button class="btn sec sm" data-lvz="reset" aria-label="Ansicht zurücksetzen">⟲</button></div></div><p class="small muted" style="margin:6px 16px 0">Zoomen mit Mausrad, Touchpad (zwei Finger), Doppelklick oder + und −. Ziehen zum Verschieben, Flugzeug antippen für Details.</p><p class="small muted" id="lv-err" style="margin:6px 16px"></p></div>'+
   '<div class="grid g2"><div class="card"><h3>Ausgewählt</h3><div id="lv-info">'+lvInfo()+'</div></div>'+(S.emp?rankList():'<div class="card"><h3>KI-Kollegen</h3><p class="muted" style="margin:0">Sobald du bei einer Airline unterschreibst, siehst du hier deine Kollegen und eure Rangliste.</p></div>')+'</div>'+
   '<p class="small muted">Jede Airline hat ihre eigenen KI-Piloten. Sie fliegen in Echtzeit auf den echten Strecken ihrer Airline und steigen im Rang auf wie du.</p>'}
 setInterval(()=>{if(tab==="live"&&!LVD)lvPaint()},5000);
 let LVD=null;
-document.addEventListener("wheel",e=>{const m=e.target.closest&&e.target.closest("#lv-map");if(!m)return;e.preventDefault();const r=m.getBoundingClientRect();lvZoom(e.deltaY<0?1.35:1/1.35,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:false});
-document.addEventListener("pointerdown",e=>{const m=e.target.closest&&e.target.closest("#lv-map");if(!m||e.button)return;const b=lvBox(),r=m.getBoundingClientRect();LVD={x:e.clientX,y:e.clientY,px:LV.px,py:LV.py,dl:(b[3]-b[2])/r.width,dt:(b[5]-b[4])/r.height,mv:false}});
+document.addEventListener("wheel",e=>{const m=e.target.closest&&e.target.closest("#lv-map");if(!m)return;e.preventDefault();const r=m.getBoundingClientRect();zq(()=>0,wf(e),(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,(f,x,y)=>lvZoom(f,x,y))},{passive:false});
+document.addEventListener("pointerdown",e=>{const m=e.target.closest&&e.target.closest("#lv-map");if(!m||e.button||PZ.pts.size>1)return;const b=lvBox(),r=m.getBoundingClientRect();LVD={x:e.clientX,y:e.clientY,px:LV.px,py:LV.py,dl:(b[3]-b[2])/r.width,dt:(b[5]-b[4])/r.height,mv:false}});
 document.addEventListener("pointermove",e=>{if(!LVD)return;const dx=e.clientX-LVD.x,dy=e.clientY-LVD.y;if(!LVD.mv&&Math.abs(dx)+Math.abs(dy)<5)return;LVD.mv=true;LV.px=LVD.px-dx*LVD.dl;LV.py=LVD.py+dy*LVD.dt;const m=$("lv-map");if(m)m.innerHTML=lvSVG(LVI)});
 document.addEventListener("pointerup",()=>{if(LVD&&LVD.mv){LVD.drag=true;setTimeout(()=>{LVD=null},0)}else LVD=null});
 
@@ -1320,10 +1320,23 @@ function mzSet(svg,vb){const key=svg.dataset.mz,A=MZA[key];if(!A)return;const o=
   if(vb)MZ[key]=vb;else delete MZ[key];const box=svg.parentNode;const tmp=document.createElement("div");tmp.innerHTML=mapSVG(A.pts,A.lines,A.focus,A.planes,key);box.replaceChild(tmp.firstChild,svg)}
 function mzZoom(svg,f,fx,fy){const v=svg.getAttribute("viewBox").split(" ").map(Number),nw=v[2]/f,nh=v[3]/f;mzSet(svg,[v[0]+(v[2]-nw)*fx,v[1]+(v[3]-nh)*fy,nw,nh])}
 let MZD=null;
-document.addEventListener("wheel",e=>{const svg=e.target.closest&&e.target.closest("svg[data-mz]");if(!svg)return;e.preventDefault();const r=svg.getBoundingClientRect();mzZoom(svg,e.deltaY<0?1.35:1/1.35,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:false});
-document.addEventListener("pointerdown",e=>{const svg=e.target.closest&&e.target.closest("svg[data-mz]");if(!svg||e.button)return;const r=svg.getBoundingClientRect(),v=svg.getAttribute("viewBox").split(" ").map(Number);MZD={key:svg.dataset.mz,x:e.clientX,y:e.clientY,v,k:Math.max(v[2]/r.width,v[3]/r.height)}});
+document.addEventListener("wheel",e=>{const svg=e.target.closest&&e.target.closest("svg[data-mz]");if(!svg)return;e.preventDefault();const r=svg.getBoundingClientRect(),key=svg.dataset.mz;zq(()=>key,wf(e),(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,(f,x,y)=>{const s2=document.querySelector('svg[data-mz="'+CSS.escape(key)+'"]');if(s2)mzZoom(s2,f,x,y)})},{passive:false});
+document.addEventListener("pointerdown",e=>{const svg=e.target.closest&&e.target.closest("svg[data-mz]");if(!svg||e.button||PZ.pts.size>1)return;const r=svg.getBoundingClientRect(),v=svg.getAttribute("viewBox").split(" ").map(Number);MZD={key:svg.dataset.mz,x:e.clientX,y:e.clientY,v,k:Math.max(v[2]/r.width,v[3]/r.height)}});
 document.addEventListener("pointermove",e=>{if(!MZD)return;const dx=e.clientX-MZD.x,dy=e.clientY-MZD.y;if(Math.abs(dx)+Math.abs(dy)<4&&!MZD.mv)return;MZD.mv=true;const svg=document.querySelector('svg[data-mz="'+CSS.escape(MZD.key)+'"]');if(!svg)return;MZ[MZD.key]=[MZD.v[0]-dx*MZD.k,MZD.v[1]-dy*MZD.k,MZD.v[2],MZD.v[3]];svg.setAttribute("viewBox",MZ[MZD.key].map(n=>n.toFixed(1)).join(" "))});
 document.addEventListener("pointerup",()=>{if(MZD&&MZD.mv){const svg=document.querySelector('svg[data-mz="'+CSS.escape(MZD.key)+'"]');if(svg)mzSet(svg,MZ[MZD.key])}MZD=null});
+// Zoom per Mausrad, Touchpad (auch Zwei-Finger-Pinch) und Touchscreen
+const wf=e=>{const d=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?400:1);return Math.max(.5,Math.min(2,Math.exp(-d*(e.ctrlKey?.012:.0022))))};
+let ZQ=null;
+function zq(kf,f,x,y,fn){if(ZQ&&ZQ.k===kf()){ZQ.f*=f;ZQ.x=x;ZQ.y=y;return}ZQ={k:kf(),f,x,y,fn};requestAnimationFrame(()=>{const q=ZQ;ZQ=null;if(q&&Math.abs(q.f-1)>.001)q.fn(q.f,q.x,q.y)})}
+const PZ={pts:new Map(),d:0};
+const pzEl=t=>t&&t.closest&&(t.closest("#lv-map")||t.closest("svg[data-mz]"));
+document.addEventListener("pointerdown",e=>{const el=pzEl(e.target);if(!el)return;PZ.pts.set(e.pointerId,{x:e.clientX,y:e.clientY,el});if(PZ.pts.size===2){const [a,b]=[...PZ.pts.values()];PZ.d=Math.hypot(a.x-b.x,a.y-b.y);LVD=null;MZD=null}},true);
+document.addEventListener("pointermove",e=>{const p=PZ.pts.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;if(PZ.pts.size!==2||!PZ.d)return;const [a,b]=[...PZ.pts.values()],nd=Math.hypot(a.x-b.x,a.y-b.y);if(!nd)return;const f=nd/PZ.d;PZ.d=nd;
+  const el=a.el,isLive=el.id==="lv-map",tgt=isLive?el:document.querySelector('svg[data-mz="'+CSS.escape(el.dataset.mz)+'"]');if(!tgt)return;const r=tgt.getBoundingClientRect(),x=((a.x+b.x)/2-r.left)/r.width,y=((a.y+b.y)/2-r.top)/r.height;
+  if(isLive)zq(()=>0,f,x,y,(f2,x2,y2)=>lvZoom(f2,x2,y2));else{const key=el.dataset.mz;zq(()=>key,f,x,y,(f2,x2,y2)=>{const s2=document.querySelector('svg[data-mz="'+CSS.escape(key)+'"]');if(s2)mzZoom(s2,f2,x2,y2)})}},true);
+const pzUp=e=>{PZ.pts.delete(e.pointerId);if(PZ.pts.size<2)PZ.d=0};
+document.addEventListener("pointerup",pzUp,true);document.addEventListener("pointercancel",pzUp,true);
+document.addEventListener("dblclick",e=>{const el=pzEl(e.target);if(!el)return;e.preventDefault();const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;if(el.id==="lv-map")lvZoom(2,x,y);else mzZoom(el,2,x,y)});
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-mzb]");if(!b)return;const svg=b.closest(".map").querySelector("svg[data-mz]");if(!svg)return;const k=b.dataset.mzb;if(k==="reset")mzSet(svg,null);else mzZoom(svg,k==="in"?1.6:1/1.6,.5,.5)});
 
 /* ---------- Ansichten ---------- */
