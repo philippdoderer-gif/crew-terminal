@@ -526,14 +526,13 @@ function profFields(st,isNew){st=st||{};
   return '<div class="row"><label class="f" style="flex:1 1 160px">Rufzeichen (optional)<input type="text" id="pf-call" maxlength="12" autocomplete="off" placeholder="z. B. MAVERICK" value="'+esc(st.call||"")+'"></label>'+
   '<label class="f" style="flex:1 1 180px">Nationalität<select id="pf-nat">'+NATS.map(n=>'<option'+((st.nat||"Deutschland")===n?" selected":"")+'>'+esc(n)+'</option>').join("")+'</select></label>'+
   '<label class="f" style="flex:1 1 180px">Spitzname<select id="pf-tit">'+TITLES.map(n=>'<option value="'+esc(n)+'"'+((st.tit||"")===n?" selected":"")+'>'+esc(n||"keiner")+'</option>').join("")+'</select></label></div>'+
-  '<div class="row"><label class="f" style="flex:1 1 220px">Wunschregion für Jobs<select id="pf-pref"><option value="">Weltweit</option>'+Object.keys(REG).map(k=>'<option value="'+k+'"'+((st.pref||"")===k?" selected":"")+'>'+esc(REG[k])+'</option>').join("")+'</select></label></div>'+
   '<div class="f">Avatarfarbe<div class="sw-row">'+AVC.map((c,i)=>'<label class="swc"><input type="radio" name="pf-avc" value="'+i+'"'+((st.avc||0)===i?" checked":"")+'><i style="background:'+c+'"></i></label>').join("")+'</div></div>'+
   '<div class="f">Symbol<div class="sw-row">'+AVS.map((c,i)=>'<label class="swc sym"><input type="radio" name="pf-avs" value="'+i+'"'+((st.avs||0)===i?" checked":"")+'><i>'+(c||"AB")+'</i></label>').join("")+'</div></div>'+
   (isNew?'<div class="f">Schwierigkeit<div class="sw-row">'+Object.keys(DIFF).map(k=>'<label class="seg"><input type="radio" name="pf-diff" value="'+k+'"'+(k==="norm"?" checked":"")+'><span><b>'+DIFF[k].n+'</b><small>'+DIFF[k].d+'</small></span></label>').join("")+'</div></div>':'')+
   '<label class="f">Über mich (optional)<textarea id="pf-bio" maxlength="240" rows="2" placeholder="Lieblingsflugzeug, Traum-Airline, …">'+esc(st.bio||"")+'</textarea></label>'}
 function readProf(o){const v=n=>{const e=document.querySelector('input[name="'+n+'"]:checked');return e?e.value:null};
   o.call=($("pf-call")?$("pf-call").value:"").trim().toUpperCase();o.nat=$("pf-nat")?$("pf-nat").value:"Deutschland";o.tit=$("pf-tit")?$("pf-tit").value:"";
-  if($("pf-pref")){o.pref=$("pf-pref").value;frg=o.pref}o.avc=+(v("pf-avc")||0);o.avs=+(v("pf-avs")||0);o.bio=($("pf-bio")?$("pf-bio").value:"").trim().slice(0,240);return o}
+  o.avc=+(v("pf-avc")||0);o.avs=+(v("pf-avs")||0);o.bio=($("pf-bio")?$("pf-bio").value:"").trim().slice(0,240);return o}
 const PROB=182*DAY,BOND=365*DAY,BOND_C=15000,LT_N=4,NOTICE=14*DAY;
 const MED_C=350,TR_DAYS=k=>0;
 const PH=[{k:"fly",n:"Ehrlich geflogen",p:0,it:["Ohne Pause, Zeitraffer, Slew oder Neustart"]}];
@@ -755,7 +754,7 @@ function marketTick(){
     else{ap.res="no";toast="Absage von "+a.n+": "+why[0]}});
   if(now<S.offLock||now-S.offGen<2*DAY)return;
   const [lo,hi]=offerSpan(),want=Math.min(S.offers.length+rnd(lo,hi),6);
-  const cand=AL.filter(a=>(!S.pref||a.r===S.pref)&&reqOk(a)&&(!S.emp||S.emp.al!==a.id)&&!S.offers.some(o=>o.al===a.id));
+  const cand=AL.filter(a=>(!S.pref||S.worked.length||a.r===S.pref)&&reqOk(a)&&(!S.emp||S.emp.al!==a.id)&&!S.offers.some(o=>o.al===a.id));
   while(S.offers.length<want&&cand.length){const i=Math.floor(Math.random()*cand.length);const a=cand.splice(i,1)[0];S.offers.push({al:a.id,ts:now,exp:now+WEEK,src:"market"})}
   S.offGen=now}
 function decideAt(ts,n){n=n||3;const d=new Date(ts);let k=0;for(let i=0;i<30&&k<n;i++){d.setDate(d.getDate()+1);const wd=d.getDay();if(wd>0&&wd<6)k++}d.setHours(7,20,0,0);return d.getTime()}
@@ -836,7 +835,7 @@ function sbURL(c){
 
 /* ---------- Speichern und Sync ---------- */
 function saveLocal(){try{localStorage.setItem(pkey(PR.act),JSON.stringify(S))}catch(e){}try{profMeta(PR.act,S);savePR()}catch(e){}}
-function switchProf(id){if(id===PR.act)return;saveLocal();PR.act=id;savePR();S=loadProf(id);frg=S.pref||"";tab="home";mode="";draft=null;pend=null;confirmReset=false;profAsk="";remoteOk=false;ref=null;
+function switchProf(id){if(id===PR.act)return;saveLocal();PR.act=id;savePR();S=loadProf(id);frg=S.worked.length?"":S.pref||"";tab="home";mode="";draft=null;pend=null;confirmReset=false;profAsk="";remoteOk=false;ref=null;
   if(S.name&&!S.jobs.length)genJobs();tick();render();if(id==="p1")initSync();else renderSync()}
 function profsHTML(){
   return '<div class="card"><div class="ch"><h3>Profile</h3><span class="small muted">'+PR.list.length+(PR.list.length===1?" Profil":" Profile")+' auf diesem Gerät</span></div>'+
@@ -1122,7 +1121,7 @@ function airlinesHTML(){
     '<div class="row"><button class="btn" data-go="jobs">Zum Dienstplan</button><button class="btn sec" data-act="quit"'+(S.cur||ll?" disabled":"")+'>Vertrag kündigen</button>'+(ll?'<span class="small muted">möglich ab '+dtt(S.emp.since+WEEK)+'</span>':'')+'</div>')+'</div>'}
   else if(!S.lic.atpl)h+='<p class="note">Der Jobmarkt öffnet mit der ATPL. Angebote bekommst du nur von Airlines, deren Muster du fliegen darfst.</p>';
   const segs=[["off","Angebote ("+S.offers.length+")"],["app","Bewerbungen ("+S.apps.filter(a=>!a.res||a.res==="inv").length+")"],["all","Alle Airlines"]];
-  h+='<div class="card"><div class="row" style="margin:0;align-items:end"><label class="f" style="flex:1 1 220px">Wunschregion für Angebote<select id="pref"><option value="">Weltweit</option>'+Object.keys(REG).map(k=>'<option value="'+k+'"'+(S.pref===k?" selected":"")+'>'+esc(REG[k])+'</option>').join("")+'</select></label><p class="small muted" style="flex:2 1 260px;margin:0">Angebote kommen nur noch von Airlines aus dieser Region. Bewerben kannst du dich trotzdem überall.</p></div></div>';
+  if(!S.worked.length)h+='<div class="card"><div class="row" style="margin:0;align-items:end"><label class="f" style="flex:1 1 220px">Wunschregion für deinen ersten Vertrag<select id="pref"><option value="">Weltweit</option>'+Object.keys(REG).map(k=>'<option value="'+k+'"'+(S.pref===k?" selected":"")+'>'+esc(REG[k])+'</option>').join("")+'</select></label><p class="small muted" style="flex:2 1 260px;margin:0">Bis zu deinem ersten Vertrag kommen Angebote nur aus dieser Region. Danach bekommst du wieder Angebote aus aller Welt. Bewerben kannst du dich immer überall.</p></div></div>';
   h+='<div class="seg" role="group" aria-label="Jobmarkt">'+segs.map(([k,n])=>'<button data-alseg="'+k+'" aria-pressed="'+(alSeg===k)+'">'+n+'</button>').join("")+'</div>';
   if(alSeg==="off"){
     const [lo,hi]=offerSpan();
@@ -1282,7 +1281,7 @@ document.addEventListener("click",e=>{
     const first=!S.worked.length,base=al.hubs.includes(S.cBase)?S.cBase:al.hubs[0];
     S.emp={al:al.id,ct:pct,since:Date.now(),last:Date.now(),sig,base,prob:Date.now()+PROB,bond:first?Date.now()+BOND:0,lt:first?LT_N:0,ps:0,pn:0};
     if(!S.worked.includes(al.id))S.worked.push(al.id);
-    S.offers=[];S.offLock=Date.now()+WEEK;S.sch=null;S.loc=S.emp.base;mode="al";pend=null;cErr="";
+    S.offers=[];S.offLock=Date.now()+WEEK;frg="";S.sch=null;S.loc=S.emp.base;mode="al";pend=null;cErr="";
     S.promo="Vertrag unterschrieben: "+al.n+" als "+rankName()+" ("+CT[pct].n+"). Erstelle jetzt deinen ersten Dienstplan.";genJobs();tick();tab="home";commit()}
   else if(a==="quit"){confirmQuit=true;render()}
   else if(a==="quit-no"){confirmQuit=false;render()}
@@ -1314,7 +1313,7 @@ document.addEventListener("input",e=>{
 try{window.claude&&claude.hot&&claude.hot.snapshot&&claude.hot.snapshot(()=>({tab}))}catch(e){}
 try{const d=window.claude&&claude.hot&&claude.hot.data;if(d&&VIEWS[d.tab])tab=d.tab}catch(e){}
 if(S.emp&&!alOf(S.emp.al))S.emp=null;
-frg=S.pref||"";
+frg=S.worked.length?"":S.pref||"";
 if(S.name&&!S.jobs.length)genJobs();
 tick();
 render();
