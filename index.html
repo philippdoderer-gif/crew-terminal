@@ -354,7 +354,7 @@ const AL=[
 {id:"DT",n:"TAAG Angola",r:"AF",t:3,hubs:["LAD"],dest:["JNB","CPT","NBO","ACC","LOS","LIS","GRU","GIG"],fleet:["B737-800","B777-200ER","B787-9"],p:["p77"]},
 {id:"P4",n:"Air Peace",r:"AF",t:2,hubs:["LOS"],dest:["ACC","DSS","JNB","DXB","LGW"],fleet:["B737-800","B777-200ER"],p:["p77"]},
 {id:"HM",n:"Air Seychelles",r:"AF",t:2,hubs:["SEZ"],dest:["MRU","JNB","DXB","TLV","MLE"],fleet:["A320neo"],p:["s4","gd"]},
-{id:"UU",n:"Air Austral",r:"AF",t:3,hubs:["RUN"],dest:["MRU","SEZ","JNB","CDG","BKK"],fleet:["B737-800","B787-8","B777-300ER"],p:["p77"]},
+{id:"UU",n:"Air Austral",r:"AF",t:3,hubs:["RUN"],dest:["MRU","SEZ","JNB","CDG","BKK"],fleet:["ATR 72-600","B737-800","B787-8","B777-300ER"],p:["p77"]},
 // Asien
 {id:"SQ",n:"Singapore Airlines",r:"AS",t:3,hubs:["SIN"],dest:["KUL","CGK","DPS","BKK","HKT","MNL","SGN","HKG","NRT","HND","ICN","SYD","MEL","PER","AKL","DEL","BOM","LHR","FRA","CDG","LAX","SFO"],fleet:["B737 MAX 8","B787-10","A350-900","B777-300ER","A380-800"],p:["s7","b7","dr","pf","p77"]},
 {id:"CX",n:"Cathay Pacific",r:"AS",t:3,hubs:["HKG"],dest:["TPE","NRT","HND","ICN","SIN","BKK","MNL","KUL","SYD","MEL","DEL","LHR","FRA","CDG","LAX","SFO","JFK","YVR"],fleet:["A321neo","A330-300","A350-900","A350-1000","B777-300ER"],p:["pf","p77"]},
@@ -1050,7 +1050,7 @@ function gcPath(la1,lo1,la2,lo2,P,f0,f1){f0=f0||0;f1=f1==null?1:f1;const n=Math.
 // Realistische Typwahl nach Streckenlänge und feste Flugnummern je Strecke
 const acCat=t=>/ATR|Dash|E17|E19|Cessna|CRJ/.test(t)?0:WIDE.test(t)?2:/A220/.test(t)?0.5:1;
 function acFor(a,km,seed,list){list=(list||a.fleet).filter(t=>!/F$/.test(t)||a.r==="CG");const ok=list.filter(t=>(RANGE[t]||99999)>=km*1.05);if(!ok.length)return null;
-  const want=km<=700?[0,0.5,1,2]:km<=1800?[0.5,1,0,2]:km<=4500?[1,0.5,2,0]:[2,1,0.5,0];
+  const want=km<=900?[0,0.5,1,2]:km<=1800?[0.5,1,0,2]:km<=4500?[1,0.5,2,0]:[2,1,0.5,0];
   for(const c of want){const g=ok.filter(t=>acCat(t)===c);if(g.length){if(c===2&&km<9000){const g2=g.filter(t=>!/A380|747|777-300|A350-1000/.test(t));if(g2.length)return g2[seed%g2.length]}return g[seed%g.length]}}return ok[0]}
 function fnOf(a,from,to,km){const hub=a.hubs.includes(from)?from:a.hubs.includes(to)?to:[from,to].sort()[0],other=hub===from?to:from,h=hsh(a.id+hub+other);
   let base=km>4000?100+h%800:km>1500?1000+h%1000:2000+h%6000;base-=base%2;return base+(from===hub?0:1)}
@@ -1066,9 +1066,9 @@ function aiFlightsOf(a,n,now){const res=[];const hubs=a.hubs.filter(h=>ALLAP[h])
         if(now<t+dur&&now>=t){hit=[rt[0],hub,(now-t)/dur,km,min];break}t+=dur+50*60000;k++;if(t-d*DAY>22*3600000&&min<300)break}
       if(!hit||hit[2]<0)continue;
       const [from,to,f,km,min]=hit,A=ALLAP[from],B=ALLAP[to],[lat,lon,hdg]=gcPt(A[2],A[3],B[2],B[3],Math.max(0,Math.min(1,f)));
-      const alt=Math.round(Math.min(1,Math.min(f,1-f)*(min>90?8:5))*(min>90?37000:30000)/100)*100;
       const nr=fnOf(a,from,to,km),ac=acFor(a,km,hsh(a.id+from+to+i))||a.fleet[0],seats=(ACT[ac]||["",0])[1],rr=seeded(hsh(a.id+i+d+to)+7);
-      res.push({ai:true,al:a.id,fn:a.id+" "+nr,cs:(ALICAO[a.id]||a.id)+nr,from:icao(from),to:icao(to),lat,lon,hdg,alt,gs:Math.round(alt>20000?420+rr()*60:alt>8000?300+rr()*60:180+rr()*40),ac,crew:i,km:Math.round(km),t0:Math.round(now-f*min*60000),dur:min*60000,pax:seats?Math.round(seats*(.65+rr()*.33)):0});break}}
+      const tp=/ATR|Dash|Cessna/.test(ac),crz=tp?Math.min(km<300?16000:24000,24000):km<300?20000:km<600?27000:km<1200?34000:km<3000?36000:38000,clb=Math.max(.06,Math.min(.35,(crz/2000)/min)),alt=Math.round(Math.min(1,Math.min(f,1-f)/clb)*crz/100)*100;
+      res.push({ai:true,al:a.id,fn:a.id+" "+nr,cs:(ALICAO[a.id]||a.id)+nr,from:icao(from),to:icao(to),lat,lon,hdg,alt,gs:Math.round(tp?(alt>12000?250+rr()*40:180+rr()*40):alt>20000?420+rr()*60:alt>8000?300+rr()*60:180+rr()*40),ac,crew:i,km:Math.round(km),t0:Math.round(now-f*min*60000),dur:min*60000,pax:seats?Math.round(seats*(.65+rr()*.33)):0});break}}
   return res}
 let LV={own:true,z:1,px:0,py:0,reg:"me",vat:false,mine:true,all:true,sel:null,vdata:null,vat_at:0,verr:"",busy:false};
 const LREG={me:"Um mich",EU:"Europa",NA:"Nordamerika",AS:"Asien",ME:"Naher Osten",OC:"Ozeanien",LA:"Lateinamerika",W:"Welt"};
