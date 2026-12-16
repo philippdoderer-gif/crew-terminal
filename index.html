@@ -526,13 +526,15 @@ function profFields(st,isNew){st=st||{};
   return '<div class="row"><label class="f" style="flex:1 1 160px">Rufzeichen (optional)<input type="text" id="pf-call" maxlength="12" autocomplete="off" placeholder="z. B. MAVERICK" value="'+esc(st.call||"")+'"></label>'+
   '<label class="f" style="flex:1 1 180px">Nationalität<select id="pf-nat">'+NATS.map(n=>'<option'+((st.nat||"Deutschland")===n?" selected":"")+'>'+esc(n)+'</option>').join("")+'</select></label>'+
   '<label class="f" style="flex:1 1 180px">Spitzname<select id="pf-tit">'+TITLES.map(n=>'<option value="'+esc(n)+'"'+((st.tit||"")===n?" selected":"")+'>'+esc(n||"keiner")+'</option>').join("")+'</select></label></div>'+
+  '<div class="row"><label class="f" style="flex:1 1 220px">Wunschregion für Jobs<select id="pf-pref"><option value="">Weltweit</option>'+Object.keys(REG).map(k=>'<option value="'+k+'"'+((st.pref||"")===k?" selected":"")+'>'+esc(REG[k])+'</option>').join("")+'</select></label></div>'+
   '<div class="f">Avatarfarbe<div class="sw-row">'+AVC.map((c,i)=>'<label class="swc"><input type="radio" name="pf-avc" value="'+i+'"'+((st.avc||0)===i?" checked":"")+'><i style="background:'+c+'"></i></label>').join("")+'</div></div>'+
   '<div class="f">Symbol<div class="sw-row">'+AVS.map((c,i)=>'<label class="swc sym"><input type="radio" name="pf-avs" value="'+i+'"'+((st.avs||0)===i?" checked":"")+'><i>'+(c||"AB")+'</i></label>').join("")+'</div></div>'+
   (isNew?'<div class="f">Schwierigkeit<div class="sw-row">'+Object.keys(DIFF).map(k=>'<label class="seg"><input type="radio" name="pf-diff" value="'+k+'"'+(k==="norm"?" checked":"")+'><span><b>'+DIFF[k].n+'</b><small>'+DIFF[k].d+'</small></span></label>').join("")+'</div></div>':'')+
   '<label class="f">Über mich (optional)<textarea id="pf-bio" maxlength="240" rows="2" placeholder="Lieblingsflugzeug, Traum-Airline, …">'+esc(st.bio||"")+'</textarea></label>'}
 function readProf(o){const v=n=>{const e=document.querySelector('input[name="'+n+'"]:checked');return e?e.value:null};
   o.call=($("pf-call")?$("pf-call").value:"").trim().toUpperCase();o.nat=$("pf-nat")?$("pf-nat").value:"Deutschland";o.tit=$("pf-tit")?$("pf-tit").value:"";
-  o.avc=+(v("pf-avc")||0);o.avs=+(v("pf-avs")||0);o.bio=($("pf-bio")?$("pf-bio").value:"").trim().slice(0,240);return o}
+  if($("pf-pref")){o.pref=$("pf-pref").value;frg=o.pref}o.avc=+(v("pf-avc")||0);o.avs=+(v("pf-avs")||0);o.bio=($("pf-bio")?$("pf-bio").value:"").trim().slice(0,240);return o}
+const PROB=182*DAY,BOND=365*DAY,BOND_C=15000,LT_N=4,NOTICE=14*DAY;
 const MED_C=350,TR_DAYS=k=>0;
 const PH=[{k:"fly",n:"Ehrlich geflogen",p:0,it:["Ohne Pause, Zeitraffer, Slew oder Neustart"]}];
 // Landung nach Gefühl (oder ft/min, falls bekannt)
@@ -621,10 +623,12 @@ const trOk=a=>famsOf(a).some(f=>S.tr.includes(f));
 const RFAC=[1,1.2,1.45,2,2.4],SBASE={1:2800,2:3300,3:3800,4:4300,5:5000};
 const baseOf=a=>Math.round(SBASE[stars(a)]*RFAC[rankLv()]*(1+.03*Math.max(0,rankIdx()-4))/50)*50;
 const rateOf=a=>15+5*stars(a)+5*rankLv();
-const baseNow=()=>{const a=S.emp&&alOf(S.emp.al);return a?baseOf(a):0};
+const baseNow=()=>{const a=S.emp&&alOf(S.emp.al);return a?Math.round(baseOf(a)*(inProb()?.9:1)):0};
 const payTxt=a=>eur(baseOf(a))+" im Monat + "+eur(rateOf(a))+" je Blockstunde";
 const rateNow=()=>{const a=S.emp&&alOf(S.emp.al);return a?rateOf(a):0};
-const lockLeft=()=>S.emp?Math.max(0,S.emp.since+WEEK-Date.now()):0;
+const lockLeft=()=>S.emp?Math.max(0,S.emp.since+NOTICE-Date.now()):0;
+const inProb=()=>!!(S.emp&&S.emp.prob&&Date.now()<S.emp.prob);
+const bondLeft=()=>S.emp&&S.emp.bond&&S.emp.bond>Date.now()?Math.round(BOND_C*(S.emp.bond-Date.now())/BOND/50)*50:0;
 
 /* ---------- Status ---------- */
 function stage(){
@@ -751,7 +755,7 @@ function marketTick(){
     else{ap.res="no";toast="Absage von "+a.n+": "+why[0]}});
   if(now<S.offLock||now-S.offGen<2*DAY)return;
   const [lo,hi]=offerSpan(),want=Math.min(S.offers.length+rnd(lo,hi),6);
-  const cand=AL.filter(a=>reqOk(a)&&(!S.emp||S.emp.al!==a.id)&&!S.offers.some(o=>o.al===a.id));
+  const cand=AL.filter(a=>(!S.pref||a.r===S.pref)&&reqOk(a)&&(!S.emp||S.emp.al!==a.id)&&!S.offers.some(o=>o.al===a.id));
   while(S.offers.length<want&&cand.length){const i=Math.floor(Math.random()*cand.length);const a=cand.splice(i,1)[0];S.offers.push({al:a.id,ts:now,exp:now+WEEK,src:"market"})}
   S.offGen=now}
 function decideAt(ts,n){n=n||3;const d=new Date(ts);let k=0;for(let i=0;i<30&&k<n;i++){d.setDate(d.getDate()+1);const wd=d.getDay();if(wd>0&&wd<6)k++}d.setHours(7,20,0,0);return d.getTime()}
@@ -760,7 +764,7 @@ function applyWhy(a){
   if(!S.lic.atpl)why.push("ATPL");
   const lastNo=S.apps.find(p=>p.al===a.id&&p.res==="no");if(lastNo&&Date.now()<(lastNo.at||lastNo.ts)+14*DAY)why.push("nach Absage erst ab "+dt((lastNo.at||lastNo.ts)+14*DAY));
   if(S.emp&&S.emp.al===a.id)why.push("dein Arbeitgeber");
-  if(lockLeft())why.push("Vertrag läuft erst "+Math.ceil((WEEK-lockLeft())/DAY)+" von 7 Tagen");
+  if(lockLeft())why.push("Kündigungsfrist: noch "+Math.ceil(lockLeft()/DAY)+" Tage");
   if(S.apps.some(p=>p.al===a.id&&(!p.res||p.res==="inv")))why.push("Bewerbung läuft");
   return why}
 
@@ -832,7 +836,7 @@ function sbURL(c){
 
 /* ---------- Speichern und Sync ---------- */
 function saveLocal(){try{localStorage.setItem(pkey(PR.act),JSON.stringify(S))}catch(e){}try{profMeta(PR.act,S);savePR()}catch(e){}}
-function switchProf(id){if(id===PR.act)return;saveLocal();PR.act=id;savePR();S=loadProf(id);tab="home";mode="";draft=null;pend=null;confirmReset=false;profAsk="";remoteOk=false;ref=null;
+function switchProf(id){if(id===PR.act)return;saveLocal();PR.act=id;savePR();S=loadProf(id);frg=S.pref||"";tab="home";mode="";draft=null;pend=null;confirmReset=false;profAsk="";remoteOk=false;ref=null;
   if(S.name&&!S.jobs.length)genJobs();tick();render();if(id==="p1")initSync();else renderSync()}
 function profsHTML(){
   return '<div class="card"><div class="ch"><h3>Profile</h3><span class="small muted">'+PR.list.length+(PR.list.length===1?" Profil":" Profile")+' auf diesem Gerät</span></div>'+
@@ -1087,11 +1091,17 @@ function contractHTML(a,src){
   '<h2>Arbeitsvertrag</h2><p class="muted" style="margin:0">zwischen <b>'+esc(a.n)+'</b> ('+esc(ALICAO[a.id]||a.id)+') und <b>'+esc(S.name)+'</b></p>'+
   '<div class="seg" role="radiogroup" aria-label="Vertragsart">'+types.map(k=>'<button data-ct="'+k+'" aria-pressed="'+(k===pct)+'">'+CT[k].n+'</button>').join("")+'</div>'+
   '<p class="small muted" style="margin:0">'+esc(ct.d)+'</p>'+
-  '<div class="facts"><div><small>Position</small><b>'+esc(rankName())+'</b></div><div><small>Dienstort</small><b>'+esc(a.hubs.map(icao).join(", "))+'</b></div><div><small>Vertragsbeginn</small><b>'+dt(Date.now())+'</b></div>'+
+  (function(){const first=!S.worked.length,st=stars(a),bs=a.hubs.includes(S.cBase)?S.cBase:a.hubs[0];
+  return (a.hubs.length>1?'<label class="f">Stationierung<select id="c-base">'+a.hubs.map(h=>'<option value="'+h+'"'+(h===bs?" selected":"")+'>'+esc(icao(h)+" · "+city(h))+'</option>').join("")+'</select></label>':'')+
+  '<div class="facts"><div><small>Position</small><b>'+esc(rankName())+'</b></div><div><small>Stationierung</small><b>'+esc(icao(bs)+" "+city(bs))+'</b></div><div><small>Vertragsbeginn</small><b>'+dt(Date.now())+'</b></div>'+
+  '<div><small>Laufzeit</small><b>'+(first&&st<=2?"befristet auf 2 Jahre":"unbefristet")+'</b></div><div><small>Probezeit</small><b>6 Monate, Grundgehalt −10 %</b></div><div><small>Kündigungsfrist</small><b>2 Wochen</b></div>'+
+  '<div><small>Dienstmuster</small><b>'+(WIDE.test(a.fleet.join(" "))?"Langstrecke, ca. 4 Umläufe im Monat":"5 Tage Dienst, 4 Tage frei")+'</b></div><div><small>Urlaub</small><b>'+(st>=4?32:30)+' Tage im Jahr</b></div>'+
+  (first?'<div><small>Line Training</small><b>'+LT_N+' Flüge mit Trainingskapitän</b></div><div><small>Schulungsbindung</small><b>12 Monate, bis '+eur(BOND_C)+'</b></div>':'')+'</div>'})()+
+  '<div class="facts">'+
   '<div><small>Grundgehalt</small><b>'+eur(baseOf(a))+' im Monat</b></div><div><small>Zulage</small><b>'+eur(rate)+' je Blockstunde</b></div><div><small>Auszahlung</small><b>wöchentlich, montags</b></div><div><small>Wochenziel</small><b>'+(ct.t?(pct==="hours"?"5 Blockstunden":"10 Flüge")+", ±"+Math.round(ct.b*100)+" %":"keins")+'</b></div>'+
-  '<div><small>Wechsel oder Kündigung</small><b>frühestens nach 7 Tagen</b></div><div><small>Muster</small><b>'+esc(famsOf(a).filter(f=>S.tr.includes(f)).map(f=>TRS[f]?TRS[f].n:"Cessna 208").join(", "))+'</b></div></div>'+
-  '<ol class="small muted" style="margin:0;padding-left:18px;display:grid;gap:4px"><li>Grundgehalt und Zulage richten sich nach deinem Rang und den Sternen der Airline und steigen mit jeder Beförderung. Das Grundgehalt wird anteilig jede Woche gezahlt, bei Sorgenfrei nur in Wochen mit mindestens einem Flug.</li><li>Geflogen werden die Umläufe aus deinem Dienstplan. Pro Monat sind 5 Skips frei.</li><li>Ohne Flüge endet der Vertrag: bei Sorgenfrei nach 3 Monaten, sonst nach einem Monat.</li></ol>'+
-  (old?'<p class="note">Mit der Unterschrift endet dein Vertrag bei '+esc(old.n)+'. Dein aktueller Dienstplan wird verworfen.</p>':'')+
+  '<div><small>Muster</small><b>'+esc(famsOf(a).filter(f=>S.tr.includes(f)).map(f=>TRS[f]?TRS[f].n:"Cessna 208").join(", "))+'</b></div></div>'+
+  '<ol class="small muted" style="margin:0;padding-left:18px;display:grid;gap:4px"><li>Grundgehalt und Zulage richten sich nach deinem Rang und den Sternen der Airline und steigen mit jeder Beförderung. Das Grundgehalt wird anteilig jede Woche gezahlt, bei Sorgenfrei nur in Wochen mit mindestens einem Flug.</li><li>Geflogen werden die Umläufe aus deinem Dienstplan. Pro Monat sind 5 Skips frei.</li><li>Ohne Flüge endet der Vertrag: bei Sorgenfrei nach 3 Monaten, sonst nach einem Monat.</li><li>Probezeit 6 Monate: Liegt deine Durchschnittsnote nach mindestens 5 Flügen unter 75, kündigt dir die Airline.</li>'+(!S.worked.length?'<li>Line Training: Deine ersten '+LT_N+' Flüge fliegst du mit Trainingskapitän. Jeder braucht mindestens Note 70.</li><li>Schulungsbindung: Die Airline zahlt deine Einweisung. Kündigst du in den ersten 12 Monaten, zahlst du anteilig bis zu '+eur(BOND_C)+' zurück.</li>':'')+'</ol>'+
+  (old?'<p class="note">Mit der Unterschrift endet dein Vertrag bei '+esc(old.n)+'. Dein aktueller Dienstplan wird verworfen.'+(bondLeft()?' Wegen der Schulungsbindung zahlst du '+eur(bondLeft())+' zurück.':'')+'</p>':'')+
   '<label class="chk"><input type="checkbox" id="c-ok"'+(cOk?" checked":"")+'> Ich habe die Bedingungen gelesen und bin einverstanden.</label>'+
   '<label class="f">Unterschrift (dein Name)<input type="text" id="c-sig" autocomplete="off" class="sig" value="'+esc(cSig)+'"></label>'+
   (cErr?'<p class="err">'+esc(cErr)+'</p>':'')+
@@ -1112,6 +1122,7 @@ function airlinesHTML(){
     '<div class="row"><button class="btn" data-go="jobs">Zum Dienstplan</button><button class="btn sec" data-act="quit"'+(S.cur||ll?" disabled":"")+'>Vertrag kündigen</button>'+(ll?'<span class="small muted">möglich ab '+dtt(S.emp.since+WEEK)+'</span>':'')+'</div>')+'</div>'}
   else if(!S.lic.atpl)h+='<p class="note">Der Jobmarkt öffnet mit der ATPL. Angebote bekommst du nur von Airlines, deren Muster du fliegen darfst.</p>';
   const segs=[["off","Angebote ("+S.offers.length+")"],["app","Bewerbungen ("+S.apps.filter(a=>!a.res||a.res==="inv").length+")"],["all","Alle Airlines"]];
+  h+='<div class="card"><div class="row" style="margin:0;align-items:end"><label class="f" style="flex:1 1 220px">Wunschregion für Angebote<select id="pref"><option value="">Weltweit</option>'+Object.keys(REG).map(k=>'<option value="'+k+'"'+(S.pref===k?" selected":"")+'>'+esc(REG[k])+'</option>').join("")+'</select></label><p class="small muted" style="flex:2 1 260px;margin:0">Angebote kommen nur noch von Airlines aus dieser Region. Bewerben kannst du dich trotzdem überall.</p></div></div>';
   h+='<div class="seg" role="group" aria-label="Jobmarkt">'+segs.map(([k,n])=>'<button data-alseg="'+k+'" aria-pressed="'+(alSeg===k)+'">'+n+'</button>').join("")+'</div>';
   if(alSeg==="off"){
     const [lo,hi]=offerSpan();
@@ -1205,6 +1216,9 @@ function finish(){
     if(ap){ap.at=Date.now();if(!crash&&r.score>=80){ap.res="yes";ap.why=["Prüfungsflug bestanden mit Note "+r.score+"."];S.offers.unshift({al:c.al,ts:Date.now(),exp:Date.now()+WEEK,src:"app"});note="Bestanden. Das Vertragsangebot von "+(al?al.n:"")+" liegt im Jobmarkt."}
       else{ap.res="no";ap.why=["Prüfungsflug nicht bestanden (Note "+r.score+", nötig 80)."];note="Nicht bestanden. Du kannst dich nach 14 Tagen erneut bewerben."}}}
   else if(c.src==="airline"){const pay=Math.round(rateNow()*act/60);S.week=S.week||{k:monday(Date.now()),min:0,n:0,gross:0};S.week.gross+=pay;S.week.min+=act;S.week.n++;S.am+=act;amt=pay;note=eur(pay)+" Zulage kommen mit der Abrechnung am Montag.";
+    if(S.emp&&S.emp.lt>0){if(!crash&&r.score>=70){S.emp.lt--;note+=S.emp.lt?" Line Training: noch "+S.emp.lt+" Flüge mit Trainingskapitän.":" Line Training bestanden, du fliegst jetzt allein als First Officer im Liniendienst.";}else note+=" Line-Check nicht bestanden (unter 70), der Flug zählt nicht fürs Line Training.";}
+    if(S.emp&&inProb()){S.emp.ps=(S.emp.ps||0)+(crash?0:r.score);S.emp.pn=(S.emp.pn||0)+1;
+      if(S.emp.pn>=5&&S.emp.ps/S.emp.pn<75){const al0=alOf(S.emp.al);S.emp=null;S.sch=null;note+=" "+(al0?al0.n:"Die Airline")+" hat dich in der Probezeit gekündigt (Durchschnittsnote unter 75).";}}
     if(S.emp)S.emp.last=Date.now();if(S.sch)S.sch.i++;if(S.sch&&S.sch.i>=S.sch.legs.length){S.sch=null;note+=" Dienstplan abgeschlossen."}}
   S.xp+=xp;S.min+=act;S.loc=c.to;S.scSum+=r.score;S.nAll++;
   S.flights.unshift({ts:Date.now(),src:c.src,title:c.fn?c.fn+" "+c.title:c.title,from:c.from,to:c.to,via:c.via||"",km:c.km||0,ac:c.ac,act,fpm:f.fpm,g:f.g,pit:f.pit,bnk:f.bnk,ias:f.ias,est:f.est,crash,score:r.score,amt,xp});
@@ -1263,10 +1277,12 @@ document.addEventListener("click",e=>{
     const sig=$("c-sig").value.trim();cSig=sig;cOk=$("c-ok").checked;
     if(!cOk){cErr="Bestätige zuerst, dass du die Bedingungen gelesen hast.";render();return}
     if(sig.toLowerCase()!==S.name.trim().toLowerCase()){cErr="Die Unterschrift muss deinem Pilotennamen entsprechen: "+S.name;render();return}
-    if(lockLeft()){cErr="Dein aktueller Vertrag läuft noch keine 7 Tage.";render();return}
-    S.emp={al:al.id,ct:pct,since:Date.now(),last:Date.now(),sig};
+    if(lockLeft()){cErr="Kündigungsfrist bei deinem aktuellen Arbeitgeber: noch "+Math.ceil(lockLeft()/DAY)+" Tage.";render();return}
+    const bl=bondLeft(),oldAl=S.emp&&alOf(S.emp.al);if(bl)addTx("Rückzahlung Schulungskosten: "+(oldAl?oldAl.n:"alter Arbeitgeber"),-bl);
+    const first=!S.worked.length,base=al.hubs.includes(S.cBase)?S.cBase:al.hubs[0];
+    S.emp={al:al.id,ct:pct,since:Date.now(),last:Date.now(),sig,base,prob:Date.now()+PROB,bond:first?Date.now()+BOND:0,lt:first?LT_N:0,ps:0,pn:0};
     if(!S.worked.includes(al.id))S.worked.push(al.id);
-    S.offers=[];S.offLock=Date.now()+WEEK;S.sch=null;S.loc=al.hubs[0];mode="al";pend=null;cErr="";
+    S.offers=[];S.offLock=Date.now()+WEEK;S.sch=null;S.loc=S.emp.base;mode="al";pend=null;cErr="";
     S.promo="Vertrag unterschrieben: "+al.n+" als "+rankName()+" ("+CT[pct].n+"). Erstelle jetzt deinen ersten Dienstplan.";genJobs();tick();tab="home";commit()}
   else if(a==="quit"){confirmQuit=true;render()}
   else if(a==="quit-no"){confirmQuit=false;render()}
@@ -1288,6 +1304,8 @@ document.addEventListener("click",e=>{
 document.addEventListener("input",e=>{
   const id=e.target.id;
   if(id==="fq"){fq=e.target.value;$("al-list").innerHTML=alItems()}
+  else if(id==="c-base"){S.cBase=e.target.value;render()}
+  else if(id==="pref"){S.pref=e.target.value;frg=S.pref;S.offers=S.offers.filter(o=>o.src==="app"||!S.pref||(alOf(o.al)||{}).r===S.pref);S.offGen=0;tick();commit()}
   else if(id==="frg"){frg=e.target.value;$("al-list").innerHTML=alItems()}
   else if(id==="fonly"){fonly=e.target.checked;$("al-list").innerHTML=alItems()}
   else if(id==="repo"){repo=e.target.value;$("repo-c").textContent=eur(Math.round(40+dist(S.loc,repo)*0.12))}
@@ -1296,6 +1314,7 @@ document.addEventListener("input",e=>{
 try{window.claude&&claude.hot&&claude.hot.snapshot&&claude.hot.snapshot(()=>({tab}))}catch(e){}
 try{const d=window.claude&&claude.hot&&claude.hot.data;if(d&&VIEWS[d.tab])tab=d.tab}catch(e){}
 if(S.emp&&!alOf(S.emp.al))S.emp=null;
+frg=S.pref||"";
 if(S.name&&!S.jobs.length)genJobs();
 tick();
 render();
