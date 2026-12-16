@@ -204,7 +204,7 @@ td b{font-weight:700}
 .map.live{aspect-ratio:16/9;min-height:320px}.map.live svg{width:100%;height:100%;display:block}
 .lvd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid #6b7280}
 .otab select{min-width:150px;width:100%}.otab td:nth-child(3) select{min-width:70px}
-.lvwrap{position:relative}.lvz{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}.lvz .btn{width:38px;height:38px;min-height:0;padding:0;font-size:22px;font-weight:700;line-height:1;justify-content:center;background:#fff;color:#0c0d10;border:1px solid #d4d7dc;box-shadow:0 2px 6px rgba(0,0,0,.35)}.lvz .btn:hover{background:#f1f2f4}
+.lvwrap{position:relative}.map.zm .lvz{z-index:2}.map.zm{min-height:340px}.map.zm svg{touch-action:none;cursor:grab;user-select:none}.lvz{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}.lvz .btn{width:38px;height:38px;min-height:0;padding:0;font-size:22px;font-weight:700;line-height:1;justify-content:center;background:#fff;color:#0c0d10;border:1px solid #d4d7dc;box-shadow:0 2px 6px rgba(0,0,0,.35)}.lvz .btn:hover{background:#f1f2f4}
 #lv-map{touch-action:none;cursor:grab;user-select:none}#lv-map:active{cursor:grabbing}.map.live{max-height:640px}
 tr.me td{color:var(--red);font-weight:700}
 .route .ap small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
@@ -451,6 +451,11 @@ window.RT={date:"2026-12-15",ap:{"AAE":["DABB","Annaba",36.821,7.812],"AAL":["EK
 /* Crew Terminal: Karriere-App für MSFS 2024 (läuft ohne Verbindung zum Simulator) */
 {
 "use strict";
+/* ---------- Simulierte Zeit (Vorspulen) ---------- */
+const TKEY="xb-career-toff",_RD=Date,_rn=()=>_RD.now();
+let TOFF=0;try{TOFF=Math.max(0,+(localStorage.getItem(TKEY)||0)||0)}catch(e){}
+window.Date=class extends _RD{constructor(...a){if(a.length)super(...a);else super(_rn()+TOFF)}static now(){return _rn()+TOFF}};
+function timeJump(ms){TOFF+=Math.max(0,ms);try{localStorage.setItem(TKEY,String(TOFF))}catch(e){}}
 const D=window.D||{AP:{},GA:{},RANGE:{},PK:{},AL:[],REG:{}};
 const {AP,GA,RANGE,PK,AL,REG}=D;
 // Nur Airlines mit Airlinern: Cessna 208 raus, reine Caravan-Betreiber ganz raus
@@ -1050,12 +1055,22 @@ function aiFlightsOf(a,n,now){const res=[];const hubs=a.hubs.filter(h=>ALLAP[h])
 let LV={own:true,z:1,px:0,py:0,reg:"me",vat:false,mine:true,all:true,sel:null,vdata:null,vat_at:0,verr:"",busy:false};
 const LREG={me:"Um mich",EU:"Europa",NA:"Nordamerika",AS:"Asien",ME:"Naher Osten",OC:"Ozeanien",LA:"Lateinamerika",W:"Welt"};
 const LBOX={EU:[34,63,-13,35],NA:[14,56,-130,-58],AS:[-8,50,65,150],ME:[12,42,30,62],OC:[-48,-8,110,180],LA:[-45,25,-110,-30],W:[-58,75,-180,180]};
+const MERC=la=>{la=Math.max(-85,Math.min(85,la))*Math.PI/180;return Math.log(Math.tan(Math.PI/4+la/2))*180/Math.PI};
+const IMERC=m=>(2*Math.atan(Math.exp(m*Math.PI/180))-Math.PI/2)*180/Math.PI;
+let MLAND=null,MBORD=null;
+const mercPath=d=>{let px=null;return String(d||"").replace(/([MLZ])(?:(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?))?/g,(m,c,x,y)=>{if(c==="Z"){px=null;return"Z"}x=+x;const jump=c==="L"&&px!=null&&Math.abs(x-px)>1200;px=x;return (jump?"M":c)+x+","+((90-MERC(90-y/10))*10).toFixed(1)})};
 function lvBase(){if(LV.reg!=="me")return LBOX[LV.reg];const p=ALLAP[S.loc]||ALLAP.FRA;return[p[2]-9,p[2]+9,p[3]-16,p[3]+16]}
-function lvBox(){const b=lvBase(),z=LV.z||1,h=(b[1]-b[0])/2/z,w=(b[3]-b[2])/2/z;let cy=(b[0]+b[1])/2+LV.py,cx=(b[2]+b[3])/2+LV.px;
-  cy=Math.max(-80+h,Math.min(85-h,cy));cx=Math.max(-180+w,Math.min(180-w,cx));LV.py=cy-(b[0]+b[1])/2;LV.px=cx-(b[2]+b[3])/2;return[cy-h,cy+h,cx-w,cx+w]}
-function lvZoom(f,fx,fy){const b0=lvBox(),z0=LV.z;LV.z=Math.max(1,Math.min(16,LV.z*f));if(LV.z===z0)return;
-  if(fx!=null){const lat=b0[1]-(b0[1]-b0[0])*fy,lon=b0[2]+(b0[3]-b0[2])*fx,k=1-z0/LV.z,cy=(b0[0]+b0[1])/2,cx=(b0[2]+b0[3])/2;LV.py+=(lat-cy)*k;LV.px+=(lon-cx)*k}
+function lvAsp(){const m=$("lv-map");if(m&&m.clientWidth&&m.clientHeight)return m.clientHeight/m.clientWidth;return 9/16}
+// liefert [la0,la1,lo0,lo1,m0,m1] (m = Mercator-Grad)
+function lvBox(){const b=lvBase(),A=lvAsp(),bm0=MERC(b[0]),bm1=MERC(b[1]);let sx=Math.max(b[3]-b[2],(bm1-bm0)/A);sx=Math.min(360,sx/(LV.z||1));const sy=sx*A;
+  let cx=(b[2]+b[3])/2+LV.px,cy=(bm0+bm1)/2+LV.py;const top=MERC(76),bot=MERC(-58);
+  cx=sx>=360?0:Math.max(-180+sx/2,Math.min(180-sx/2,cx));cy=sy>=top-bot?(top+bot)/2:Math.max(bot+sy/2,Math.min(top-sy/2,cy));
+  LV.px=cx-(b[2]+b[3])/2;LV.py=cy-(bm0+bm1)/2;const m0=cy-sy/2,m1=cy+sy/2;return[IMERC(m0),IMERC(m1),cx-sx/2,cx+sx/2,m0,m1]}
+function lvZoom(f,fx,fy){const b0=lvBox(),z0=LV.z;LV.z=Math.max(1,Math.min(24,LV.z*f));if(LV.z===z0)return;
+  if(fx!=null){const fm=b0[5]-(b0[5]-b0[4])*fy,fl=b0[2]+(b0[3]-b0[2])*fx,cm=(b0[4]+b0[5])/2,cl=(b0[2]+b0[3])/2,k=1-z0/LV.z;LV.py+=(fm-cm)*k;LV.px+=(fl-cl)*k}
   if(LV.z===1){LV.px=0;LV.py=0}lvPaint()}
+const PLANE="M0,-12C1,-12 1.6,-10.6 1.6,-9L1.6,-3.2L11,2.2L11,4.4L1.6,1.8L1.3,8L4.4,10.4L4.4,12L0.8,11L0,12.2L-0.8,11L-4.4,12L-4.4,10.4L-1.3,8L-1.6,1.8L-11,4.4L-11,2.2L-1.6,-3.2L-1.6,-9C-1.6,-10.6 -1,-12 0,-12Z";
+function lvHubs(){const h=[];if(S.own&&ALLAP[S.own.hub])h.push([S.own.hub,S.own.code]);const a=S.emp&&alOf(S.emp.al);if(a)a.hubs.forEach(k=>{if(ALLAP[k]&&!h.some(x=>x[0]===k))h.push([k,a.id])});if(S.emp&&S.emp.base&&ALLAP[S.emp.base]&&!h.some(x=>x[0]===S.emp.base))h.push([S.emp.base,"Basis"]);return h}
 const ICAO2AL=(()=>{const m={};Object.keys(ALICAO).forEach(k=>m[ALICAO[k]]=k);return m})();
 function lvItems(){const [la0,la1,lo0,lo1]=lvBox(),inb=p=>p.lat>=la0&&p.lat<=la1&&p.lon>=lo0&&p.lon<=lo1,now=Date.now(),items=[];
   const my=S.emp&&alOf(S.emp.al);
@@ -1063,22 +1078,27 @@ function lvItems(){const [la0,la1,lo0,lo1]=lvBox(),inb=p=>p.lat>=la0&&p.lat<=la1
   if(LV.own&&S.own)ownFlights(now).forEach(p=>{if(inb(p))items.push(Object.assign({k:"o"},p))});
   if(LV.all)AL.forEach(a=>{if(my&&a.id===my.id)return;aiFlightsOf(a,stars(a)+1,now).forEach(p=>{if(inb(p))items.push(Object.assign({k:"a"},p))})});
   return items}
-function lvSVG(items){const [la0,la1,lo0,lo1]=lvBox(),c=Math.max(.35,Math.cos((la0+la1)/2*Math.PI/180));
-  const VX=(lo0+180)*MAPK*c,VY=(90-la1)*MAPK,VW=(lo1-lo0)*MAPK*c,VH=(la1-la0)*MAPK,u=VW/160,P=(la,lo)=>[(lo+180)*MAPK*c,(90-la)*MAPK];
-  let s='<svg id="lv-svg" viewBox="'+VX.toFixed(1)+' '+VY.toFixed(1)+' '+VW.toFixed(1)+' '+VH.toFixed(1)+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Live-Karte"><rect x="'+VX+'" y="'+VY+'" width="'+VW+'" height="'+VH+'" fill="#0f1114"/>'+
-  '<g transform="scale('+c+',1)"><path d="'+(window.MAP_LAND||"")+'" fill="#23272d" stroke="#2f343b" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="'+(window.MAP_BORDERS||"")+'" fill="none" stroke="#3b4048" stroke-width=".8" vector-effect="non-scaling-stroke"/></g>';
-  if(S.cur&&ALLAP[S.cur.from]&&ALLAP[S.cur.to]){const [x1,y1]=P(ALLAP[S.cur.from][2],ALLAP[S.cur.from][3]),[x2,y2]=P(ALLAP[S.cur.to][2],ALLAP[S.cur.to][3]);s+='<path d="M'+x1+','+y1+'L'+x2+','+y2+'" stroke="#e3342f" stroke-width="2" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>'}
-  if(ALLAP[S.loc]){const [x,y]=P(ALLAP[S.loc][2],ALLAP[S.loc][3]);s+='<circle cx="'+x+'" cy="'+y+'" r="'+u*1.6+'" fill="#e3342f" opacity=".3"/><circle cx="'+x+'" cy="'+y+'" r="'+u*.7+'" fill="#e3342f" stroke="#fff" stroke-width="'+u*.2+'"/>'}
-  const col={v:"#7dd3fc",o:"#38bdf8",m:"#e3342f",a:"#e5e7eb"},fs=u*1.75,lab=(x,y,t,cl)=>'<text x="'+(x+u*1.1).toFixed(1)+'" y="'+(y+fs*.35).toFixed(1)+'" font-size="'+fs.toFixed(2)+'" fill="'+cl+'" stroke="#0f1114" stroke-width="'+(fs*.25).toFixed(2)+'" paint-order="stroke" font-family="Inter,sans-serif" font-weight="600">'+esc(t)+'</text>';
-  if(VW<MAPK*c*45){const seen={};BIG.forEach(k=>{const q=ALLAP[k];if(!q||seen[q[0]]||q[2]<la0||q[2]>la1||q[3]<lo0||q[3]>lo1)return;seen[q[0]]=1;const [x,y]=P(q[2],q[3]);s+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(u*.4).toFixed(2)+'" fill="#6b7280"/>'+lab(x,y,q[0]+(VW<MAPK*c*20?" "+q[1]:""),"#9ca3af")})}
+
+function lvSVG(items){const [la0,la1,lo0,lo1,m0,m1]=lvBox();if(MLAND==null){MLAND=mercPath(window.MAP_LAND);MBORD=mercPath(window.MAP_BORDERS)}
+  const VX=(lo0+180)*MAPK,VY=(90-m1)*MAPK,VW=(lo1-lo0)*MAPK,VH=(m1-m0)*MAPK,u=VW/160,P=(la,lo)=>[(lo+180)*MAPK,(90-MERC(la))*MAPK];
+  let s='<svg id="lv-svg" viewBox="'+VX.toFixed(1)+' '+VY.toFixed(1)+' '+VW.toFixed(1)+' '+VH.toFixed(1)+'" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Live-Karte"><defs><filter id="lvsh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="1" stdDeviation="1.2" flood-color="#000" flood-opacity=".7"/></filter><clipPath id="lvclip"><rect x="0" y="'+((90-MERC(76))*MAPK).toFixed(1)+'" width="'+(360*MAPK)+'" height="'+((MERC(76)-MERC(-58))*MAPK).toFixed(1)+'"/></clipPath></defs><rect x="'+VX+'" y="'+VY+'" width="'+VW+'" height="'+VH+'" fill="#0d1117"/>'+
+  '<g clip-path="url(#lvclip)"><path d="'+MLAND+'" fill="#1f242c" stroke="#2c323b" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="'+MBORD+'" fill="none" stroke="#353c46" stroke-width=".8" vector-effect="non-scaling-stroke"/></g>';
+  const fs=u*1.75,lab=(x,y,t,cl,w)=>'<text x="'+(x+u*1.1).toFixed(1)+'" y="'+(y+fs*.35).toFixed(1)+'" font-size="'+fs.toFixed(2)+'" fill="'+cl+'" stroke="#0d1117" stroke-width="'+(fs*.28).toFixed(2)+'" paint-order="stroke" font-family="Inter,sans-serif" font-weight="'+(w||600)+'">'+esc(t)+'</text>';
+  const inb=q=>q[2]>=la0&&q[2]<=la1&&q[3]>=lo0&&q[3]<=lo1,hubs=lvHubs(),hk=new Set(hubs.map(h=>ALLAP[h[0]][0]));
+  if(VW<MAPK*45){const seen={};BIG.forEach(k=>{const q=ALLAP[k];if(!q||seen[q[0]]||hk.has(q[0])||!inb(q))return;seen[q[0]]=1;const [x,y]=P(q[2],q[3]);s+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(u*.38).toFixed(2)+'" fill="#6b7280"/>'+lab(x,y,q[0]+(VW<MAPK*20?" "+q[1]:""),"#8b949e")})}
+  if(S.cur&&ALLAP[S.cur.from]&&ALLAP[S.cur.to]){const [x1,y1]=P(ALLAP[S.cur.from][2],ALLAP[S.cur.from][3]),[x2,y2]=P(ALLAP[S.cur.to][2],ALLAP[S.cur.to][3]);s+='<path d="M'+x1+','+y1+'L'+x2+','+y2+'" stroke="#ef4444" stroke-width="2" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>'}
+  hubs.forEach(([k,t])=>{const q=ALLAP[k];if(!inb(q))return;const [x,y]=P(q[2],q[3]);s+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(u*1.25).toFixed(2)+'" fill="#ef4444" fill-opacity=".18" stroke="#ef4444" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(u*.45).toFixed(2)+'" fill="#ef4444"/>'+(VW<MAPK*90?lab(x+u*.5,y,q[0]+" · Hub "+t,"#fca5a5",700):"")});
+  if(ALLAP[S.loc]){const [x,y]=P(ALLAP[S.loc][2],ALLAP[S.loc][3]);s+='<circle cx="'+x+'" cy="'+y+'" r="'+u*.6+'" fill="#fff" stroke="#ef4444" stroke-width="'+u*.25+'"/>'}
   const sp=LV.sel&&items.find(p=>p.cs===LV.sel.cs);
   if(sp){const fA=Object.keys(ALLAP).find(k=>ALLAP[k][0]===sp.from),fB=Object.keys(ALLAP).find(k=>ALLAP[k][0]===sp.to);
     if(fA&&fB){const A=ALLAP[fA],B=ALLAP[fB],[x1,y1]=P(A[2],A[3]),[x2,y2]=P(B[2],B[3]),[xp,yp]=P(sp.lat,sp.lon);
       s+='<path d="M'+xp.toFixed(1)+','+yp.toFixed(1)+'L'+x2.toFixed(1)+','+y2.toFixed(1)+'" stroke="#facc15" stroke-width="1.6" stroke-dasharray="5 4" fill="none" opacity=".8" vector-effect="non-scaling-stroke"/><path d="M'+x1.toFixed(1)+','+y1.toFixed(1)+'L'+xp.toFixed(1)+','+yp.toFixed(1)+'" stroke="#facc15" stroke-width="2.4" fill="none" vector-effect="non-scaling-stroke"/>';
-      [[x1,y1,A[0]],[x2,y2,B[0]]].forEach(([x,y,t])=>{s+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(u*.55).toFixed(2)+'" fill="#facc15" stroke="#0f1114" stroke-width="'+(u*.15).toFixed(2)+'"/>'+lab(x,y,t,"#facc15")})}}
-  items.forEach((p,i)=>{const [x,y]=P(p.lat,p.lon),sel=sp&&sp.cs===p.cs;
-    s+='<g data-lv="'+i+'" transform="translate('+x.toFixed(1)+','+y.toFixed(1)+') rotate('+Math.round(p.hdg||0)+') scale('+(u*(sel?.2:.13)).toFixed(3)+')" style="cursor:pointer"><circle r="16" fill="transparent"/><path d="M0,-10 L3,2 L10,6 L10,8 L3,6 L2,12 L5,14 L5,15 L0,14 L-5,15 L-5,14 L-2,12 L-3,6 L-10,8 L-10,6 L-3,2Z" fill="'+(sel?"#facc15":col[p.k]||col.a)+'" stroke="#0f1114" stroke-width="1.2" opacity="'+(p.k==="a"&&!sel?.85:1)+'"/><title>'+esc((p.fn||p.cs)+" "+(p.from||"?")+" → "+(p.to||"?"))+'</title></g>'});
-  if(sp){const [x,y]=P(sp.lat,sp.lon);s+='<text x="'+(x+u*1.6).toFixed(1)+'" y="'+(y-u*1.2).toFixed(1)+'" font-size="'+(fs*1.1).toFixed(2)+'" fill="#fff" stroke="#0f1114" stroke-width="'+(fs*.3).toFixed(2)+'" paint-order="stroke" font-family="Inter,sans-serif" font-weight="700">'+esc(sp.fn||sp.cs)+'</text>'}
+      [[x1,y1,A[0]],[x2,y2,B[0]]].forEach(([x,y,t])=>{s+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(u*.55).toFixed(2)+'" fill="#facc15" stroke="#0d1117" stroke-width="'+(u*.15).toFixed(2)+'"/>'+lab(x,y,t,"#facc15")})}}
+  const order=items.map((p,i)=>[p,i]).sort((a,b)=>(a[0].k==="a"?0:1)-(b[0].k==="a"?0:1));
+  order.forEach(([p,i])=>{const [x,y]=P(p.lat,p.lon),sel=sp&&sp.cs===p.cs,mine=p.k!=="a";
+    const fill=sel?"#facc15":mine?"#ef4444":"#d1d5db",sc=u*(sel?.2:mine?.17:.12);
+    s+='<g data-lv="'+i+'" transform="translate('+x.toFixed(1)+','+y.toFixed(1)+') rotate('+Math.round(p.hdg||0)+') scale('+sc.toFixed(3)+')" style="cursor:pointer" filter="url(#lvsh)"><circle r="15" fill="transparent"/><path d="'+PLANE+'" fill="'+fill+'" stroke="'+(mine||sel?"#fff":"#0d1117")+'" stroke-width="'+(mine||sel?1.1:.8)+'" stroke-linejoin="round"/><title>'+esc((p.fn||p.cs)+" "+(p.from||"?")+" → "+(p.to||"?"))+'</title></g>'});
+  if(sp){const [x,y]=P(sp.lat,sp.lon);s+='<text x="'+(x+u*1.6).toFixed(1)+'" y="'+(y-u*1.2).toFixed(1)+'" font-size="'+(fs*1.1).toFixed(2)+'" fill="#fff" stroke="#0d1117" stroke-width="'+(fs*.3).toFixed(2)+'" paint-order="stroke" font-family="Inter,sans-serif" font-weight="700">'+esc(sp.fn||sp.cs)+'</text>'}
   return s+'</svg>'}
 let LVI=[];
 function lvInfo(){const p=LV.sel;if(!p)return '<p class="small muted" style="margin:0">Tippe auf ein Flugzeug für Details zum Flug.</p>';
@@ -1099,14 +1119,14 @@ function rankList(){const a=S.emp&&alOf(S.emp.al);if(!a)return"";const crew=aiCr
 function liveHTML(){if(!S.name)return startHTML();setTimeout(()=>lvPaint(),30);
   const tg=(k,n,cl)=>'<label class="chk sm"><input type="checkbox" data-lvt="'+k+'"'+(LV[k]?" checked":"")+'> <i class="lvd" style="background:'+cl+'"></i>'+n+'</label>';
   return '<div class="card flush"><div class="ch"><h3>Live-Karte</h3><span class="small muted" id="lv-n">lädt …</span></div>'+
-  '<div class="row" style="padding:0 16px;margin:8px 0"><label class="f" style="flex:0 1 200px">Ausschnitt<select id="lv-reg">'+Object.keys(LREG).map(k=>'<option value="'+k+'"'+(LV.reg===k?" selected":"")+'>'+LREG[k]+'</option>').join("")+'</select></label>'+(S.own?tg("own","Meine Airline","#38bdf8"):"")+(S.emp?tg("mine","Kollegen deiner Airline","#e3342f"):"")+tg("all","Piloten anderer Airlines","#f1f2f4")+'</div>'+
+  '<div class="row" style="padding:0 16px;margin:8px 0"><label class="f" style="flex:0 1 200px">Ausschnitt<select id="lv-reg">'+Object.keys(LREG).map(k=>'<option value="'+k+'"'+(LV.reg===k?" selected":"")+'>'+LREG[k]+'</option>').join("")+'</select></label>'+(S.own?tg("own","Meine Airline","#ef4444"):"")+(S.emp?tg("mine","Kollegen deiner Airline","#e3342f"):"")+tg("all","Piloten anderer Airlines","#f1f2f4")+'</div>'+
   '<div class="lvwrap"><div class="map live" id="lv-map"></div><div class="lvz"><button class="btn sec sm" data-lvz="in" aria-label="Hineinzoomen">+</button><button class="btn sec sm" data-lvz="out" aria-label="Herauszoomen">−</button><button class="btn sec sm" data-lvz="reset" aria-label="Ansicht zurücksetzen">⟲</button></div></div><p class="small muted" style="margin:6px 16px 0">Mausrad oder + und − zum Zoomen, ziehen zum Verschieben, Flugzeug antippen für Details.</p><p class="small muted" id="lv-err" style="margin:6px 16px"></p></div>'+
   '<div class="grid g2"><div class="card"><h3>Ausgewählt</h3><div id="lv-info">'+lvInfo()+'</div></div>'+(S.emp?rankList():'<div class="card"><h3>KI-Kollegen</h3><p class="muted" style="margin:0">Sobald du bei einer Airline unterschreibst, siehst du hier deine Kollegen und eure Rangliste.</p></div>')+'</div>'+
   '<p class="small muted">Jede Airline hat ihre eigenen KI-Piloten. Sie fliegen in Echtzeit auf den echten Strecken ihrer Airline und steigen im Rang auf wie du.</p>'}
 setInterval(()=>{if(tab==="live"&&!LVD)lvPaint()},5000);
 let LVD=null;
 document.addEventListener("wheel",e=>{const m=e.target.closest&&e.target.closest("#lv-map");if(!m)return;e.preventDefault();const r=m.getBoundingClientRect();lvZoom(e.deltaY<0?1.35:1/1.35,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:false});
-document.addEventListener("pointerdown",e=>{const m=e.target.closest&&e.target.closest("#lv-map");if(!m||e.button)return;const b=lvBox(),r=m.getBoundingClientRect();LVD={x:e.clientX,y:e.clientY,px:LV.px,py:LV.py,dl:(b[3]-b[2])/r.width,dt:(b[1]-b[0])/r.height,mv:false}});
+document.addEventListener("pointerdown",e=>{const m=e.target.closest&&e.target.closest("#lv-map");if(!m||e.button)return;const b=lvBox(),r=m.getBoundingClientRect();LVD={x:e.clientX,y:e.clientY,px:LV.px,py:LV.py,dl:(b[3]-b[2])/r.width,dt:(b[5]-b[4])/r.height,mv:false}});
 document.addEventListener("pointermove",e=>{if(!LVD)return;const dx=e.clientX-LVD.x,dy=e.clientY-LVD.y;if(!LVD.mv&&Math.abs(dx)+Math.abs(dy)<5)return;LVD.mv=true;LV.px=LVD.px-dx*LVD.dl;LV.py=LVD.py+dy*LVD.dt;const m=$("lv-map");if(m)m.innerHTML=lvSVG(LVI)});
 document.addEventListener("pointerup",()=>{if(LVD&&LVD.mv){LVD.drag=true;setTimeout(()=>{LVD=null},0)}else LVD=null});
 
@@ -1266,31 +1286,45 @@ function ownFlights(now){const A=S.own,al=ownAl();if(!A||!al||!al.dest.length||!
 
 /* ---------- Karte ---------- */
 const MAPK=10;
-function mapSVG(pts,lines,focus){
+const MZ={},MZA={};
+function mapSVG(pts,lines,focus,planes,key){
+  if(MLAND==null){MLAND=mercPath(window.MAP_LAND);MBORD=mercPath(window.MAP_BORDERS)}
   const keys=(focus&&focus.length?focus:pts.map(p=>p.k)).filter(k=>ALLAP[k]);
   if(!keys.length)keys.push("FRA");
-  const la=keys.map(k=>ALLAP[k][2]),lo=keys.map(k=>ALLAP[k][3]);
-  let la0=Math.min(...la),la1=Math.max(...la),lo0=Math.min(...lo),lo1=Math.max(...lo);
-  const c=Math.max(.35,Math.cos((la0+la1)/2*Math.PI/180));
-  let w=(lo1-lo0)*c,h=la1-la0;const minS=4.5;
-  if(w<minS*1.78){const m=(lo0+lo1)/2,d=minS*1.78/c/2;lo0=m-d;lo1=m+d;w=(lo1-lo0)*c}
-  if(h<minS){const m=(la0+la1)/2;la0=m-minS/2;la1=m+minS/2;h=minS}
-  if(w/h>16/9){const nh=w*9/16,m=(la0+la1)/2;la0=m-nh/2;la1=m+nh/2;h=nh}else{const nw=h*16/9,m=(lo0+lo1)/2;lo0=m-nw/c/2;lo1=m+nw/c/2;w=nw}
-  const pad=.14,VX=((lo0+180)-(lo1-lo0)*pad)*MAPK*c,VY=((90-la1)-(la1-la0)*pad)*MAPK,VW=(lo1-lo0)*(1+2*pad)*MAPK*c,VH=(la1-la0)*(1+2*pad)*MAPK;
-  const P=k=>{const a=ALLAP[k];return[((a[3]+180)*MAPK*c),((90-a[2])*MAPK)]};
+  const my=k=>MERC(ALLAP[k][2]),lo=keys.map(k=>ALLAP[k][3]),mm=keys.map(my);
+  let lo0=Math.min(...lo),lo1=Math.max(...lo),m0=Math.min(...mm),m1=Math.max(...mm);const minS=6;
+  if(lo1-lo0<minS*1.78){const m=(lo0+lo1)/2;lo0=m-minS*.89;lo1=m+minS*.89}
+  if(m1-m0<minS){const m=(m0+m1)/2;m0=m-minS/2;m1=m+minS/2}
+  let w=lo1-lo0,h=m1-m0;
+  if(w/h>16/9){const nh=w*9/16,m=(m0+m1)/2;m0=m-nh/2;m1=m+nh/2;h=nh}else{const nw=h*16/9,m=(lo0+lo1)/2;lo0=m-nw/2;lo1=m+nw/2;w=nw}
+  const pad=.14;let VX=((lo0+180)-w*pad)*MAPK,VY=((90-m1)-h*pad)*MAPK,VW=w*(1+2*pad)*MAPK,VH=h*(1+2*pad)*MAPK;
+  if(key){const pv=MZA[key];if(pv&&pv.vb.join()!==[VX,VY,VW,VH].join())delete MZ[key];MZA[key]={pts,lines,focus,planes,vb:[VX,VY,VW,VH]};if(MZ[key])[VX,VY,VW,VH]=MZ[key]}
+  const P=k=>{const a=ALLAP[k];return[(a[3]+180)*MAPK,(90-MERC(a[2]))*MAPK]};
   const u=VW/100;
-  let s='<svg viewBox="'+VX.toFixed(1)+' '+VY.toFixed(1)+' '+VW.toFixed(1)+' '+VH.toFixed(1)+'" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Karte">';
-  s+='<rect x="'+VX+'" y="'+VY+'" width="'+VW+'" height="'+VH+'" fill="#0f1114"/>';
-  s+='<g transform="scale('+c+',1)"><path d="'+(window.MAP_LAND||"")+'" fill="#23272d" stroke="#2f343b" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="'+(window.MAP_BORDERS||"")+'" fill="none" stroke="#3b4048" stroke-width=".8" vector-effect="non-scaling-stroke"/></g>';
-  lines.forEach(l=>{if(!ALLAP[l.a]||!ALLAP[l.b]||l.a===l.b)return;const [x1,y1]=P(l.a),[x2,y2]=P(l.b);const mx=(x1+x2)/2,my=(y1+y2)/2-Math.hypot(x2-x1,y2-y1)*.12;
-    s+='<path d="M'+x1+','+y1+'Q'+mx+','+my+' '+x2+','+y2+'" fill="none" stroke="'+(l.cur?"#e3342f":"#aeb4bb")+'" stroke-width="'+(l.cur?2.4:1.3)+'" '+(l.cur?"":'stroke-dasharray="5 5"')+' vector-effect="non-scaling-stroke" opacity="'+(l.cur?1:.8)+'"/>'});
+  let s='<svg viewBox="'+VX.toFixed(1)+' '+VY.toFixed(1)+' '+VW.toFixed(1)+' '+VH.toFixed(1)+'" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Karte"'+(key?' data-mz="'+esc(key)+'"':'')+'>';
+  s+='<defs><clipPath id="mzclip"><rect x="0" y="'+((90-MERC(76))*MAPK).toFixed(1)+'" width="'+(360*MAPK)+'" height="'+((MERC(76)-MERC(-58))*MAPK).toFixed(1)+'"/></clipPath></defs><rect x="'+VX+'" y="'+VY+'" width="'+VW+'" height="'+VH+'" fill="#0d1117"/>';
+  s+='<g clip-path="url(#mzclip)"><path d="'+MLAND+'" fill="#1f242c" stroke="#2c323b" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="'+MBORD+'" fill="none" stroke="#353c46" stroke-width=".8" vector-effect="non-scaling-stroke"/></g>';
+  lines.forEach(l=>{if(!ALLAP[l.a]||!ALLAP[l.b]||l.a===l.b)return;const [x1,y1]=P(l.a),[x2,y2]=P(l.b);const mx=(x1+x2)/2,my2=(y1+y2)/2-Math.hypot(x2-x1,y2-y1)*.12;
+    s+='<path d="M'+x1+','+y1+'Q'+mx+','+my2+' '+x2+','+y2+'" fill="none" stroke="'+(l.cur?"#e3342f":"#aeb4bb")+'" stroke-width="'+(l.cur?2.4:1.3)+'" '+(l.cur?"":'stroke-dasharray="5 5"')+' vector-effect="non-scaling-stroke" opacity="'+(l.cur?1:.7)+'"/>'});
   pts.forEach(p=>{if(!ALLAP[p.k])return;const [x,y]=P(p.k);
-    s+=p.me?'<circle cx="'+x+'" cy="'+y+'" r="'+(u*1.6)+'" fill="#e3342f" opacity=".25"/><circle cx="'+x+'" cy="'+y+'" r="'+(u*.7)+'" fill="#e3342f" stroke="#fff" stroke-width="'+(u*.22)+'"/>':'<circle cx="'+x+'" cy="'+y+'" r="'+(u*.45)+'" fill="#f1f2f4"/>';
-    if(p.lab!==false)s+='<text class="lab'+(p.me?" me":"")+'" x="'+(x+u*1.2)+'" y="'+(y+u*.6)+'" style="font-size:'+(u*1.9).toFixed(2)+'px;stroke-width:'+(u*.35).toFixed(2)+'px">'+esc(icao(p.k))+'</text>'});
+    s+=p.me?'<circle cx="'+x+'" cy="'+y+'" r="'+(u*1.6)+'" fill="#e3342f" opacity=".25"/><circle cx="'+x+'" cy="'+y+'" r="'+(u*.7)+'" fill="#e3342f" stroke="#fff" stroke-width="'+(u*.22)+'"/>':p.hub?'<circle cx="'+x+'" cy="'+y+'" r="'+(u*1.1)+'" fill="#ef4444" fill-opacity=".2" stroke="#ef4444" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="'+x+'" cy="'+y+'" r="'+(u*.45)+'" fill="#ef4444"/>':'<circle cx="'+x+'" cy="'+y+'" r="'+(u*.4)+'" fill="#f1f2f4"/>';
+    if(p.lab!==false||VW<MAPK*25)s+='<text class="lab'+(p.me?" me":"")+'" x="'+(x+u*1.2)+'" y="'+(y+u*.6)+'" style="font-size:'+(u*(p.lab===false?1.4:1.9)).toFixed(2)+'px;stroke-width:'+(u*.35).toFixed(2)+'px'+(p.hub?';fill:#fca5a5':'')+'">'+esc(icao(p.k)+(p.hub?" · Hub":""))+'</text>'});
+  (planes||[]).forEach(p=>{const x=(p.lon+180)*MAPK,y=(90-MERC(p.lat))*MAPK;s+='<g transform="translate('+x.toFixed(1)+','+y.toFixed(1)+') rotate('+Math.round(p.hdg||0)+') scale('+(u*.1).toFixed(3)+')"><path d="'+PLANE+'" fill="#ef4444" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/><title>'+esc(p.fn+" "+p.from+" → "+p.to+" · "+p.ac)+'</title></g>'});
   return s+'</svg>'}
-function mapCard(title,pts,lines,focus,legend){
-  return '<div class="card flush"><div class="ch"><h3>'+esc(title)+'</h3><span class="small muted">'+esc(icao(S.loc)+" · "+city(S.loc))+'</span></div><div class="map">'+mapSVG(pts,lines,focus)+
+function mapCard(title,pts,lines,focus,legend,planes){
+  return '<div class="card flush"><div class="ch"><h3>'+esc(title)+'</h3><span class="small muted">'+esc(icao(S.loc)+" · "+city(S.loc))+'</span></div><div class="map zm">'+mapSVG(pts,lines,focus,planes,title)+
+  '<div class="lvz"><button class="btn sec sm" data-mzb="in" aria-label="Hineinzoomen">+</button><button class="btn sec sm" data-mzb="out" aria-label="Herauszoomen">−</button><button class="btn sec sm" data-mzb="reset" aria-label="Ansicht zurücksetzen">⟲</button></div>'+
   '<div class="legend"><span><i class="d"></i>Dein Standort</span>'+(legend||"")+'</div></div></div>'}
+function mzSet(svg,vb){const key=svg.dataset.mz,A=MZA[key];if(!A)return;const o=A.vb,minW=o[2]/30,maxW=o[2]*1.2;
+  if(vb){const w=Math.max(minW,Math.min(maxW,vb[2]));if(w!==vb[2]){const cx=vb[0]+vb[2]/2,cy=vb[1]+vb[3]/2,h=vb[3]*w/vb[2];vb=[cx-w/2,cy-h/2,w,h]}}
+  if(vb)MZ[key]=vb;else delete MZ[key];const box=svg.parentNode;const tmp=document.createElement("div");tmp.innerHTML=mapSVG(A.pts,A.lines,A.focus,A.planes,key);box.replaceChild(tmp.firstChild,svg)}
+function mzZoom(svg,f,fx,fy){const v=svg.getAttribute("viewBox").split(" ").map(Number),nw=v[2]/f,nh=v[3]/f;mzSet(svg,[v[0]+(v[2]-nw)*fx,v[1]+(v[3]-nh)*fy,nw,nh])}
+let MZD=null;
+document.addEventListener("wheel",e=>{const svg=e.target.closest&&e.target.closest("svg[data-mz]");if(!svg)return;e.preventDefault();const r=svg.getBoundingClientRect();mzZoom(svg,e.deltaY<0?1.35:1/1.35,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:false});
+document.addEventListener("pointerdown",e=>{const svg=e.target.closest&&e.target.closest("svg[data-mz]");if(!svg||e.button)return;const r=svg.getBoundingClientRect(),v=svg.getAttribute("viewBox").split(" ").map(Number);MZD={key:svg.dataset.mz,x:e.clientX,y:e.clientY,v,k:Math.max(v[2]/r.width,v[3]/r.height)}});
+document.addEventListener("pointermove",e=>{if(!MZD)return;const dx=e.clientX-MZD.x,dy=e.clientY-MZD.y;if(Math.abs(dx)+Math.abs(dy)<4&&!MZD.mv)return;MZD.mv=true;const svg=document.querySelector('svg[data-mz="'+CSS.escape(MZD.key)+'"]');if(!svg)return;MZ[MZD.key]=[MZD.v[0]-dx*MZD.k,MZD.v[1]-dy*MZD.k,MZD.v[2],MZD.v[3]];svg.setAttribute("viewBox",MZ[MZD.key].map(n=>n.toFixed(1)).join(" "))});
+document.addEventListener("pointerup",()=>{if(MZD&&MZD.mv){const svg=document.querySelector('svg[data-mz="'+CSS.escape(MZD.key)+'"]');if(svg)mzSet(svg,MZ[MZD.key])}MZD=null});
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-mzb]");if(!b)return;const svg=b.closest(".map").querySelector("svg[data-mz]");if(!svg)return;const k=b.dataset.mzb;if(k==="reset")mzSet(svg,null);else mzZoom(svg,k==="in"?1.6:1/1.6,.5,.5)});
 
 /* ---------- Ansichten ---------- */
 const ICONS={own:'<path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M9 21v-5h6v5M12 9v3"/>',live:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',jobs:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/>',flight:'<path d="M2 16l20-6-20-6 4 6z"/><path d="M6 10h8"/>',log:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',train:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',airlines:'<path d="M4 21V6l8-3 8 3v15"/><path d="M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4"/>',shop:'<path d="M5 8h14l-1.5 12h-11z"/><path d="M9 8a3 3 0 0 1 6 0"/>',stats:'<path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/>',prof:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'};
@@ -1304,7 +1338,7 @@ function renderNav(){
   $("ttl").textContent=TABS.find(t=>t[0]===tab)[1];
   $("sub").textContent=S.gm==="own"&&tab==="home"?"Deine Airline auf einen Blick":SUBS[tab];
   $("chips").innerHTML=S.name?
-   '<div class="chip loc"><small>Standort</small><b>'+esc(icao(S.loc))+'</b></div><div class="chip"><small>Konto</small><b class="'+(S.money<0?"neg":"")+'">'+eur(S.money)+'</b></div><div class="chip"><small>XP</small><b>'+num(S.xp)+'</b></div><div class="chip"><small>Rating</small><b>'+rating().toFixed(1)+'</b></div>':"";
+   '<div class="chip loc"><small>Standort</small><b>'+esc(icao(S.loc))+'</b></div><div class="chip"><small>Konto</small><b class="'+(S.money<0?"neg":"")+'">'+eur(S.money)+'</b></div>'+(TOFF?'<div class="chip"><small>Spielzeit</small><b>'+esc(new Date().toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})+" "+new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}))+'</b></div>':'')+'<div class="chip"><small>XP</small><b>'+num(S.xp)+'</b></div><div class="chip"><small>Rating</small><b>'+rating().toFixed(1)+'</b></div>':"";
 }
 
 function startHTML(){
@@ -1440,7 +1474,7 @@ function flightHTML(){
   '<label class="f">Falls sich nichts öffnet: Link kopieren und im Browser einfügen<input type="text" id="sb-url" readonly value="'+esc(sb)+'"></label>'+
   '<p class="small muted" style="margin:0" id="sb-msg">Typ, Strecke, Datum, Abflugzeit, Flugzeit'+(c.src==="airline"?", Airline, Flugnummer":"")+' und Passagiere sind schon eingetragen. Bei SimBrief musst du eingeloggt sein.</p></div>'+
   mapCard("Route",pts,lines,null,'<span><i class="r"></i>Route</span>')+'</div>'+
-  wxHTML()+'<div class="card"><h3>Flugbericht</h3>'+(c.start?'<p class="note" style="margin:0 0 8px">Echtzeit: Flug begonnen '+esc(dtt(c.start))+'. Bericht frühestens ab <b>'+esc(dtt(c.start+c.plan*.75*60000))+'</b>.</p>':'')+''+'<p class="small muted" style="margin:0">Du startest mit 100 Punkten. Abzug gibt es für harte Landungen, hohe G-Kraft, schlechten Pitch oder Querneigung beim Aufsetzen und eine Flugzeit weit neben dem Plan.</p>'+
+  wxHTML()+'<div class="card"><h3>Flugbericht</h3>'+(c.start?'<p class="note" style="margin:0 0 8px">Echtzeit: Flug begonnen '+esc(dtt(c.start))+'. Bericht frühestens ab <b>'+esc(dtt(c.start+c.plan*.75*60000))+'</b>.</p>'+(Date.now()<c.start+c.plan*60000?'<div class="row" style="margin:0 0 10px"><button class="btn sec sm" data-act="tj-flight">Zeit bis zur Landung vorspulen ('+hm(Math.max(0,(c.start+c.plan*60000-Date.now())/60000))+' h)</button></div>':''):'')+''+'<p class="small muted" style="margin:0">Du startest mit 100 Punkten. Abzug gibt es für harte Landungen, hohe G-Kraft, schlechten Pitch oder Querneigung beim Aufsetzen und eine Flugzeit weit neben dem Plan.</p>'+
   (S.noTlp?
   '<div class="row"><label class="f" style="flex:1 1 120px">Blockzeit (Min.)<input type="number" id="f-min" inputmode="numeric" min="1" value="'+c.plan+'"></label><label class="f" style="flex:2 1 200px">Wie war die Landung?<select id="f-feel">'+LFEEL.map(x=>'<option value="'+x[0]+'">'+(x[1]||"Bitte wählen")+'</option>').join("")+'</select></label></div>'+
   '<p class="small muted" style="margin:0">Ohne Track Log Pro wird die Landung nach deinem Gefühl bewertet. <button class="lnk" data-act="tlp-on">Mit Track Log Pro bewerten</button></p>'
@@ -1483,10 +1517,13 @@ function alItems(){
     return '<div class="al"><div><h4>'+esc(a.n)+'<span>'+esc(REG[a.r])+' · '+starHTML(a)+'</span></h4><p>Basis '+esc(a.hubs.map(icao).join(", "))+' · '+(a.real?num(a.nroutes)+' echte Strecken':a.dest.length+' typische Ziele')+' · '+esc(a.fleet.join(", "))+'</p><p>Livery: '+esc(pk)+'</p>'+(!cur?'<div class="req">'+reqs(a).map(r=>'<span class="tag'+(r.ok?' on':' red')+'">'+(r.ok?'✓ ':'✗ ')+esc(r.t)+'</span>').join("")+why.map(w=>'<span class="tag">'+esc(w)+'</span>').join("")+'</div>':'')+'</div>'+
     (cur?'<span class="tag on">dein Arbeitgeber</span>':'<button class="btn sm'+(why.length||!reqOk(a)?" sec":"")+'" data-act="apply" data-id="'+a.id+'"'+(why.length||S.cur?" disabled":"")+'>Bewerben</button>')+'</div>'}).join("")||'<div class="empty">Keine Airline passt zur Suche.</div>')}
 
+function fleetHTML(a){const air=aiFlightsOf(a,16,Date.now()),cnt={};air.forEach(p=>cnt[p.ac]=(cnt[p.ac]||0)+1);
+  return '<div class="card flush"><div class="ch"><h3>Flotte '+esc(a.n)+'</h3><span class="small muted">'+a.fleet.length+' Typen · '+air.length+' gerade in der Luft</span></div><table class="stack"><thead><tr><th>Typ</th><th class="r">Sitze</th><th class="r">In der Luft</th><th>Muster</th></tr></thead><tbody>'+
+  a.fleet.map(t=>{const f=fam(t),ok=S.tr.includes(f);return '<tr><td data-l="Typ"><b>'+esc(t)+'</b><br><span class="small muted">'+(RANGE[t]?num(RANGE[t])+" km Reichweite":"")+'</span></td><td data-l="Sitze" class="r">'+((ACT[t]||[])[1]?num(ACT[t][1]):"Fracht")+'</td><td data-l="In der Luft" class="r">'+(cnt[t]||0)+'</td><td data-l="Muster">'+(ok?'<span class="tag on">✓ hast du</span>':'<span class="tag">fehlt</span>')+'</td></tr>'}).join("")+'</tbody></table></div>'}
 function contractHTML(a,src){
   const types=Object.keys(CT);if(!types.includes(pct))pct="free";
   const ct=CT[pct],rate=rateOf(a),net=NET[a.id];
-  const pts=[],lines=[];a.hubs.forEach(h=>{pts.push({k:h});(net&&net[h]||[]).slice(0,120).forEach(x=>{lines.push({a:h,b:x[0]});pts.push({k:x[0],lab:false})})});
+  const pts=[],lines=[];a.hubs.forEach(h=>{pts.push({k:h,hub:true});(net&&net[h]||[]).slice(0,120).forEach(x=>{lines.push({a:h,b:x[0]});pts.push({k:x[0],lab:false})})});
   if(!net)a.dest.forEach(d=>{lines.push({a:a.hubs[0],b:d});pts.push({k:d,lab:false})});
   const old=S.emp&&alOf(S.emp.al);
   return '<div class="grid g2"><div class="card paper"><div class="ch"><span class="small muted">'+(src==="app"?"Zusage auf deine Bewerbung":"Vertragsangebot")+'</span><button class="btn sec sm" data-act="c-close">Zurück</button></div>'+
@@ -1508,8 +1545,8 @@ function contractHTML(a,src){
   '<label class="f">Unterschrift (dein Name)<input type="text" id="c-sig" autocomplete="off" class="sig" value="'+esc(cSig)+'"></label>'+
   (cErr?'<p class="err">'+esc(cErr)+'</p>':'')+
   '<div class="row"><button class="btn" data-act="sign" data-id="'+a.id+'">Vertrag unterzeichnen</button><button class="btn sec" data-act="decline" data-id="'+a.id+'">Angebot ablehnen</button></div></div>'+
-  '<div class="grid">'+mapCard("Streckennetz "+a.n,pts,lines,a.hubs.concat(a.dest.slice(0,60)),'<span><i></i>'+(net?num(a.nroutes)+" echte Strecken":"typische Strecken")+'</span>')+
-  '<div class="card"><h3>'+esc(a.n)+'</h3><p class="small muted" style="margin:0">'+esc(REG[a.r])+' · '+starHTML(a)+' · Flotte '+esc(a.fleet.join(", "))+'</p><p class="small muted" style="margin:0">Livery: '+esc(a.p.length?a.p.map(k=>PK[k]).join(", "):"keine Marketplace-Pakete gefunden")+'</p></div></div></div>'}
+  '<div class="grid">'+mapCard("Streckennetz "+a.n,pts,lines,a.hubs.concat(a.dest.slice(0,60)),'<span><i></i>'+(net?num(a.nroutes)+" echte Strecken":"typische Strecken")+'</span><span><i class="r"></i>Hubs und Flugzeuge in der Luft</span>',aiFlightsOf(a,16,Date.now()))+fleetHTML(a)+
+  '<div class="card"><h3>'+esc(a.n)+'</h3><p class="small muted" style="margin:0">'+esc(REG[a.r])+' · '+starHTML(a)+'</p><p class="small muted" style="margin:0">Livery: '+esc(a.p.length?a.p.map(k=>PK[k]).join(", "):"keine Marketplace-Pakete gefunden")+'</p></div></div></div>'}
 
 function airlinesHTML(){
   if(!S.name)return startHTML();
@@ -1576,6 +1613,7 @@ function profHTML(){
   '<label class="f">Name<input type="text" id="pf-name" maxlength="30" value="'+esc(S.name)+'"></label>'+profFields(S,false)+'<div class="row"><button class="btn" data-act="prof-save">Speichern</button></div></div>'+'<div class="grid g2"><div class="card"><h3>'+esc(S.name)+'</h3><p class="muted" style="margin:0">'+esc(stage())+' · '+num(S.xp)+' XP · Rating '+rating().toFixed(1)+' · Heimatplatz '+esc(icao(S.home)+" "+city(S.home))+' · Lizenzen '+(LIC.filter(l=>S.lic[l.k]).map(l=>l.n).join(", ")||"keine")+' · Muster '+(S.tr.filter(t=>TRS[t]).map(t=>TRS[t].n).join(", ")||"keine")+'</p>'+
   '<h3 style="margin-top:8px">Backup</h3><p class="small muted" style="margin:0">Kopiere den Text, um deine Karriere auf einem anderen Gerät einzufügen. Wenn die Seite dich anmeldet, gleicht sie sich sonst von selbst ab.</p>'+
   '<textarea id="bk" aria-label="Backup" spellcheck="false">'+esc(JSON.stringify(S))+'</textarea><div class="row"><button class="btn sec" data-act="copy">Kopieren</button><button class="btn sec" data-act="import">Einfügen und laden</button></div><p class="small muted hide" id="bk-msg"></p></div>'+
+  '<div class="card"><h3>Zeit simulieren</h3><p class="muted" style="margin:0">Spult die Zeit im Spiel vor: Wochenabrechnung, Bewerbungen, Kurse, Abrechnung deiner Airline und die KI-Flüge laufen sofort weiter. Zurückdrehen geht nicht.</p><p class="small" style="margin:8px 0 0">Spielzeit: <b>'+esc(dtt(Date.now()))+'</b>'+(TOFF?' · '+(TOFF>=DAY?num(TOFF/DAY)+' Tage':hm(TOFF/60000)+' h')+' vor der echten Zeit':' · echte Zeit')+'</p><div class="row">'+[[3600000,"+1 Stunde"],[6*3600000,"+6 Stunden"],[DAY,"+1 Tag"],[WEEK,"+1 Woche"],[30*DAY,"+1 Monat"]].map(([v,n])=>'<button class="btn sec" data-act="tj" data-v="'+v+'">'+n+'</button>').join("")+'</div></div>'+
   ('<div class="card"><h3>Ausbildung überspringen</h3><p class="muted" style="margin:0">Setzt dich direkt auf ATPL mit allen Lizenzen und 40 Flugstunden, damit du den Jobmarkt ansehen kannst. Dein Konto wird auf mindestens 20.000 € aufgefüllt. Ein offener Flug wird dabei abgebrochen.</p><div class="row"><button class="btn" data-act="skip-train">Ausbildung überspringen</button></div></div>')+
   '<div class="card"><h3>Karriere neu beginnen</h3><p class="muted" style="margin:0">Löscht Lizenzen, Logbuch, XP, Geld und Vertrag.</p>'+(confirmReset?'<div class="row"><button class="btn" data-act="reset-yes">Ja, alles löschen</button><button class="btn sec" data-act="reset-no">Abbrechen</button></div>':'<div class="row"><button class="btn sec" data-act="reset">Neu beginnen</button></div>')+'</div></div>'}
 
@@ -1663,6 +1701,8 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b)return;
   const a=b.dataset.act;
   if(a.startsWith("own-")&&ownAct(a,b))return;
+  if(a==="tj"){timeJump(+b.dataset.v);tick();toast="Zeit vorgespult. Spielzeit jetzt "+dtt(Date.now())+".";commit();return}
+  if(a==="tj-flight"){const c=S.cur;if(!c||!c.start)return;timeJump(c.start+c.plan*60000-Date.now());tick();toast="Vorgespult bis zur geplanten Landung. Trag jetzt deine Werte ein.";commit();return}
   if(a==="start"){const nm=$("nm").value.trim();if(!nm){$("nm").focus();return}const dk=(document.querySelector('input[name="pf-diff"]:checked')||{}).value||"norm",pf=readProf({});S=fresh();Object.assign(S,pf);S.diff=dk;S.money=DIFF[dk].c;S.name=nm;S.home=S.loc=$("hm").value;S.tx=[{ts:Date.now(),t:"Start: Erspartes",a:DIFF[dk].c}];S.week={k:monday(Date.now()),min:0,n:0,gross:0};S.gm=(document.querySelector('input[name="pf-gm"]:checked')||{}).value||"car";
     if(S.gm==="own"){S.med=Date.now()+365*DAY;LES.forEach(l=>S.les[l.k]=true);LIC.forEach(l=>S.lic[l.k]=true);S.min=Math.max(S.min,1500*60);S.xp=6000;tl("Spielmodus Eigene Airline begonnen");genJobs();tab="home";commit();return}
     tl("Karriere begonnen an der Flugschule "+icao(S.home));genJobs();tab="jobs";commit()}
