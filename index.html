@@ -182,6 +182,18 @@ td b{font-weight:700}
 .stars,.al h4 span.stars{color:var(--red);letter-spacing:1px;font-size:13px;white-space:nowrap}
 .lnk{background:none;border:0;padding:0;color:var(--red);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 .plist{display:flex;flex-direction:column;gap:8px;margin-top:6px}.prow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line,#e3e5ea);border-radius:10px}.prow.on{border-color:var(--red)}.prow>div:first-child{display:flex;flex-direction:column;gap:2px}.prow .btn{padding:7px 12px}
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-weight:700;flex:none;letter-spacing:.5px}
+.sav{display:flex!important;flex-direction:row!important;align-items:center;gap:10px}.sav>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+#sname b small{font-weight:500;opacity:.7}
+.sw-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.swc{cursor:pointer}.swc input,.seg input{position:absolute;opacity:0;pointer-events:none}
+.swc i{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;border:2px solid transparent;font-style:normal;font-size:15px}
+.swc.sym i{background:var(--pan2);border:1px solid var(--line);color:var(--ink);font-size:14px;font-weight:700}
+.swc input:checked+i{outline:3px solid var(--red);outline-offset:2px}
+.seg{cursor:pointer;flex:1 1 150px}.seg span{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--pan2)}
+.seg input:checked+span{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}.seg small{color:var(--mute);font-size:12px}
+#pf-bio{font:inherit;min-height:0}
+.phead{display:flex;gap:14px;align-items:center;margin:4px 0 10px}.phead>div{display:flex;flex-direction:column;gap:2px}
 #sname .sw{display:block;margin-top:4px;font-size:12px;color:#fff;opacity:.7}#sname .sw:hover{opacity:1}
 .toast{border:1px solid var(--red);border-left-width:4px;background:var(--pan);border-radius:10px;padding:12px 16px;font-weight:600}
 .evr{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
@@ -498,12 +510,30 @@ const SKP=[{n:5,c:500},{n:10,c:900},{n:15,c:1300}];
 // Weiterbildung dauert echte Tage
 const EDUD={e1:0,e2:0,e3:0,e4:0,e5:0};
 // Lebenshaltung (pro Monat), wird montags anteilig abgebucht
-const LIVE_BASE=550;
-const HOUSE=[{k:"h0",n:"Zimmer in einer WG",m:450,x:0,ap:0,d:"Miete · günstig, aber laut"},{k:"h1",n:"Eigene Einzimmerwohnung",m:750,x:.02,ap:0,d:"Miete · +2 % XP"},{k:"h2",n:"Wohnung in Flughafennähe",m:1100,x:.04,ap:.02,d:"Miete · +4 % XP, +2 % Bewerbungschance"},{k:"h3",n:"Reihenhaus zur Miete",m:1900,x:.06,ap:.03,d:"Miete · +6 % XP, +3 % Bewerbungschance"},{k:"h4",n:"Penthouse zur Miete",m:3200,x:.08,ap:.05,d:"Miete · +8 % XP, +5 % Bewerbungschance"},
- {k:"b1",n:"Eigentumswohnung",buy:190000,m:320,x:.05,ap:.02,d:"Eigentum · +5 % XP, +2 % Bewerbungschance"},{k:"b2",n:"Einfamilienhaus",buy:420000,m:650,x:.07,ap:.03,d:"Eigentum · +7 % XP, +3 % Bewerbungschance"},{k:"b3",n:"Haus am See",buy:780000,m:1100,x:.09,ap:.04,d:"Eigentum · +9 % XP, +4 % Bewerbungschance"},{k:"b4",n:"Villa mit Pool",buy:1500000,m:2200,x:.12,ap:.06,d:"Eigentum · +12 % XP, +6 % Bewerbungschance"}];
-const CARS=[{k:"v0",n:"Kein Auto (Bus und Bahn)",c:0,m:60,ap:0,d:"Monatskarte"},{k:"v1",n:"Gebrauchtwagen",c:4000,m:180,ap:.02,d:"+2 % Bewerbungschance"},{k:"v2",n:"Neuer Kompaktwagen",c:22000,m:320,ap:.03,d:"+3 % Bewerbungschance"},{k:"v3",n:"Oberklasse-Limousine",c:55000,m:600,ap:.05,d:"+5 % Bewerbungschance"},{k:"v4",n:"Sportwagen",c:120000,m:900,ap:.06,d:"+6 % Bewerbungschance"}];
-const GEAR=[{k:"g1",n:"Kniebrett und Kartenmappe",c:120,m:0,x:.01,ap:0,d:"+1 % XP"},{k:"g2",n:"Pilotenkoffer",c:350,m:0,x:.01,ap:0,d:"+1 % XP"},{k:"g3",n:"Maßgeschneiderte Uniform",c:800,m:0,x:0,ap:.04,d:"+4 % Bewerbungschance"},{k:"g4",n:"EFB-Tablet mit Navi-Abo",c:900,m:15,x:.02,ap:0,d:"+2 % XP, Abo 15 € im Monat"},{k:"g5",n:"ANR-Headset",c:1100,m:0,x:.02,ap:0,d:"+2 % XP"},{k:"g6",n:"Pilotenuhr",c:2500,m:0,x:.01,ap:.02,d:"+1 % XP, +2 % Bewerbungschance"}];
-const MED_C=450,TR_DAYS=k=>0;
+const LIVE_BASE=780;
+const HOUSE=[{k:"h0",n:"Zimmer in einer WG",m:650,x:0,ap:0,d:"Miete · günstig, aber laut"},{k:"h1",n:"Einzimmerwohnung",m:900,x:.02,ap:0,d:"Miete · +2 % XP"},{k:"h2",n:"Zweizimmerwohnung in Flughafennähe",m:1350,x:.04,ap:.02,d:"Miete · +4 % XP, +2 % Bewerbungschance"},{k:"h3",n:"Reihenhaus zur Miete",m:2300,x:.06,ap:.03,d:"Miete · +6 % XP, +3 % Bewerbungschance"},{k:"h4",n:"Penthouse zur Miete",m:4500,x:.08,ap:.05,d:"Miete · +8 % XP, +5 % Bewerbungschance"},
+ {k:"b1",n:"Eigentumswohnung (3 Zimmer)",buy:420000,m:480,x:.05,ap:.02,d:"Eigentum · +5 % XP, +2 % Bewerbungschance"},{k:"b2",n:"Einfamilienhaus",buy:690000,m:850,x:.07,ap:.03,d:"Eigentum · +7 % XP, +3 % Bewerbungschance"},{k:"b3",n:"Haus am See",buy:1250000,m:1500,x:.09,ap:.04,d:"Eigentum · +9 % XP, +4 % Bewerbungschance"},{k:"b4",n:"Villa mit Pool",buy:2600000,m:3200,x:.12,ap:.06,d:"Eigentum · +12 % XP, +6 % Bewerbungschance"}];
+const CARS=[{k:"v0",n:"Kein Auto (Bus und Bahn)",c:0,m:63,ap:0,d:"Deutschlandticket"},{k:"v1",n:"Gebrauchtwagen",c:9000,m:280,ap:.02,d:"+2 % Bewerbungschance"},{k:"v2",n:"Neuer Kompaktwagen",c:32000,m:430,ap:.03,d:"+3 % Bewerbungschance"},{k:"v3",n:"Oberklasse-Limousine",c:78000,m:780,ap:.05,d:"+5 % Bewerbungschance"},{k:"v4",n:"Sportwagen",c:145000,m:1150,ap:.06,d:"+6 % Bewerbungschance"}];
+const GEAR=[{k:"g1",n:"Kniebrett und Kartenmappe",c:70,m:0,x:.01,ap:0,d:"+1 % XP"},{k:"g2",n:"Pilotenkoffer",c:280,m:0,x:.01,ap:0,d:"+1 % XP"},{k:"g3",n:"Maßgeschneiderte Uniform",c:650,m:0,x:0,ap:.04,d:"+4 % Bewerbungschance"},{k:"g4",n:"EFB-Tablet mit Navi-Abo",c:1000,m:25,x:.02,ap:0,d:"+2 % XP, Abo 25 € im Monat"},{k:"g5",n:"ANR-Headset",c:1250,m:0,x:.02,ap:0,d:"+2 % XP"},{k:"g6",n:"Pilotenuhr",c:3500,m:0,x:.01,ap:.02,d:"+1 % XP, +2 % Bewerbungschance"}];
+const AVC=["#e3342f","#f97316","#eab308","#16a34a","#0d9488","#0284c7","#4f46e5","#9333ea","#db2777","#475569","#0c0d10","#a16207"];
+const AVS=["","✈","★","⚡","♛","☁","⚓","❖","♞","☀","☾","♥"];
+const NATS=["Deutschland","Österreich","Schweiz","Niederlande","Belgien","Frankreich","Italien","Spanien","Polen","Großbritannien","Irland","Dänemark","Schweden","Norwegen","Finnland","USA","Kanada","Australien","Türkei","Vereinigte Arabische Emirate","andere"];
+const DIFF={easy:{n:"Leicht",c:30000,d:"30.000 € Startkapital"},norm:{n:"Normal",c:15000,d:"15.000 € Startkapital"},hard:{n:"Schwer",c:6000,d:"6.000 € Startkapital, sehr knapp"}};
+const TITLES=["","Kapitän in spe","Buschpilot","Langstrecken-Fan","Butterlander","Nachtflieger","Kurzstrecken-Profi","Wetterfrosch"];
+function avHTML(st,sz){st=st||S;sz=sz||40;const c=AVC[st.avc||0]||AVC[0],sym=AVS[st.avs||0]||"",ini=(st.name||"?").split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase();
+  return '<span class="av" style="width:'+sz+'px;height:'+sz+'px;background:'+c+';font-size:'+Math.round(sz*(sym?.5:.4))+'px">'+esc(sym||ini)+'</span>'}
+function profFields(st,isNew){st=st||{};
+  return '<div class="row"><label class="f" style="flex:1 1 160px">Rufzeichen (optional)<input type="text" id="pf-call" maxlength="12" autocomplete="off" placeholder="z. B. MAVERICK" value="'+esc(st.call||"")+'"></label>'+
+  '<label class="f" style="flex:1 1 180px">Nationalität<select id="pf-nat">'+NATS.map(n=>'<option'+((st.nat||"Deutschland")===n?" selected":"")+'>'+esc(n)+'</option>').join("")+'</select></label>'+
+  '<label class="f" style="flex:1 1 180px">Spitzname<select id="pf-tit">'+TITLES.map(n=>'<option value="'+esc(n)+'"'+((st.tit||"")===n?" selected":"")+'>'+esc(n||"keiner")+'</option>').join("")+'</select></label></div>'+
+  '<div class="f">Avatarfarbe<div class="sw-row">'+AVC.map((c,i)=>'<label class="swc"><input type="radio" name="pf-avc" value="'+i+'"'+((st.avc||0)===i?" checked":"")+'><i style="background:'+c+'"></i></label>').join("")+'</div></div>'+
+  '<div class="f">Symbol<div class="sw-row">'+AVS.map((c,i)=>'<label class="swc sym"><input type="radio" name="pf-avs" value="'+i+'"'+((st.avs||0)===i?" checked":"")+'><i>'+(c||"AB")+'</i></label>').join("")+'</div></div>'+
+  (isNew?'<div class="f">Schwierigkeit<div class="sw-row">'+Object.keys(DIFF).map(k=>'<label class="seg"><input type="radio" name="pf-diff" value="'+k+'"'+(k==="norm"?" checked":"")+'><span><b>'+DIFF[k].n+'</b><small>'+DIFF[k].d+'</small></span></label>').join("")+'</div></div>':'')+
+  '<label class="f">Über mich (optional)<textarea id="pf-bio" maxlength="240" rows="2" placeholder="Lieblingsflugzeug, Traum-Airline, …">'+esc(st.bio||"")+'</textarea></label>'}
+function readProf(o){const v=n=>{const e=document.querySelector('input[name="'+n+'"]:checked');return e?e.value:null};
+  o.call=($("pf-call")?$("pf-call").value:"").trim().toUpperCase();o.nat=$("pf-nat")?$("pf-nat").value:"Deutschland";o.tit=$("pf-tit")?$("pf-tit").value:"";
+  o.avc=+(v("pf-avc")||0);o.avs=+(v("pf-avs")||0);o.bio=($("pf-bio")?$("pf-bio").value:"").trim().slice(0,240);return o}
+const MED_C=350,TR_DAYS=k=>0;
 const PH=[{k:"fly",n:"Ehrlich geflogen",p:0,it:["Ohne Pause, Zeitraffer, Slew oder Neustart"]}];
 // Landung nach Gefühl (oder ft/min, falls bekannt)
 const LFEEL=[["",""],["butter","Butterweich, kaum gespürt",90],["normal","Normal",140],["firm","Spürbar",250],["hard","Hart, deutlicher Ruck",450],["bad","Sehr hart oder gesprungen",800]];
@@ -521,7 +551,7 @@ if(!PR.list.some(p=>p.id===PR.act))PR.act=PR.list[0].id;
 const pkey=id=>id==="p1"?KEY:KEY+":"+id;
 function savePR(){try{localStorage.setItem(PKEY,JSON.stringify(PR))}catch(e){}}
 function loadProf(id){let o=null;try{o=JSON.parse(localStorage.getItem(pkey(id))||"null")}catch(e){}return o&&o.v===2?migrate(Object.assign(fresh(),o)):fresh()}
-function profMeta(id,st){const p=PR.list.find(x=>x.id===id);if(!p)return;p.name=st.name||"";p.stage=st.name?stage():"";p.xp=st.xp||0;p.at=st.updatedAt||0}
+function profMeta(id,st){const p=PR.list.find(x=>x.id===id);if(!p)return;p.name=st.name||"";p.avc=st.avc||0;p.avs=st.avs||0;p.stage=st.name?stage():"";p.xp=st.xp||0;p.at=st.updatedAt||0}
 S=loadProf(PR.act);
 function migrate(s){
   if(!s.v3){s.v3=true;s.xp=s.flights.reduce((a,f)=>a+Math.round(f.score*.8),0);s.scSum=s.flights.reduce((a,f)=>a+f.score,0);s.nAll=s.flights.length;
@@ -806,7 +836,7 @@ function switchProf(id){if(id===PR.act)return;saveLocal();PR.act=id;savePR();S=l
   if(S.name&&!S.jobs.length)genJobs();tick();render();if(id==="p1")initSync();else renderSync()}
 function profsHTML(){
   return '<div class="card"><div class="ch"><h3>Profile</h3><span class="small muted">'+PR.list.length+(PR.list.length===1?" Profil":" Profile")+' auf diesem Gerät</span></div>'+
-  '<div class="plist">'+PR.list.map(p=>{const on=p.id===PR.act;return '<div class="prow'+(on?" on":"")+'"><div><b>'+esc(p.name||"Neues Profil")+'</b><span class="small muted">'+(on?"aktiv · ":"")+esc(p.name?(p.stage||"")+" · "+num(p.xp||0)+" XP":"noch nicht gestartet")+'</span></div><div class="row" style="margin:0">'+
+  '<div class="plist">'+PR.list.map(p=>{const on=p.id===PR.act;return '<div class="prow'+(on?" on":"")+'"><div class="sav">'+avHTML(p,36)+'<div><b>'+esc(p.name||"Neues Profil")+'</b><span class="small muted">'+(on?"aktiv · ":"")+esc(p.name?(p.stage||"")+" · "+num(p.xp||0)+" XP":"noch nicht gestartet")+'</span></div></div><div class="row" style="margin:0">'+
     (on?'':'<button class="btn sec" data-act="prof-go" data-id="'+p.id+'">Wechseln</button>')+
     (on||PR.list.length<2?'':(profAsk===p.id?'<button class="btn" data-act="prof-del-yes" data-id="'+p.id+'">Wirklich löschen</button><button class="btn sec" data-act="prof-del-no">Abbrechen</button>':'<button class="btn sec" data-act="prof-del" data-id="'+p.id+'">Löschen</button>'))+
     '</div></div>'}).join("")+'</div>'+
@@ -868,7 +898,7 @@ const SUBS={home:"Dein Weg vom Flugschüler zum Senior Captain",jobs:"Flüge ab 
 function renderNav(){
   const badge={flight:S.cur?1:0,airlines:S.offers.length+S.apps.filter(p=>p.res==='inv').length};
   $("nav").innerHTML=TABS.map(([k,n])=>'<button role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+ICONS[k]+'</svg>'+n+(badge[k]?'<em>'+badge[k]+'</em>':'')+'</button>').join("");
-  $("sname").innerHTML=(S.name?'<b>'+esc(S.name)+'</b><span>'+esc(stage())+'</span>':'<span>Noch kein Pilot</span>')+(PR.list.length>1||S.name?'<button class="lnk sw" data-go="prof">Profil wechseln</button>':'');
+  $("sname").innerHTML=(S.name?'<div class="sav">'+avHTML(S,34)+'<div><b>'+esc(S.name)+(S.call?' <small>„'+esc(S.call)+'“</small>':'')+'</b><span>'+esc(stage())+'</span></div></div>':'<span>Noch kein Pilot</span>')+(PR.list.length>1||S.name?'<button class="lnk sw" data-go="prof">Profil wechseln</button>':'');
   $("ttl").textContent=TABS.find(t=>t[0]===tab)[1];
   $("sub").textContent=SUBS[tab];
   $("chips").innerHTML=S.name?
@@ -881,6 +911,7 @@ function startHTML(){
   '<p class="muted">Du fängst ganz unten an: mit '+eur(START_MONEY)+' Erspartem an einer kleinen Flugschule. Nach sechs Lektionen kommt die Privatpilotenlizenz. Danach sammelst du Flugstunden, machst die Berufspilotenlizenz und fliegst erste bezahlte Jobs. Mit Instrumenten- und Mehrmotorenberechtigung geht es weiter zur ATPL. Dann kaufst du deine erste Musterberechtigung, nimmst Angebote von Airlines an und arbeitest dich mit XP bis zum Senior Captain hoch.</p>'+
   '<div class="row"><label class="f" style="flex:1 1 200px">Dein Name<input type="text" id="nm" maxlength="30" autocomplete="off"></label>'+
   '<label class="f" style="flex:1 1 260px">Flugschule (Heimatplatz)<select id="hm">'+groups+'</select></label></div>'+
+  profFields({},true)+
   '<div class="row"><button class="btn" data-act="start">Ausbildung beginnen</button></div>'+
   '<p class="small muted">Alles läuft ohne Verbindung zum Simulator. Du fliegst in MSFS 2024 und füllst danach den Flugbericht aus.</p></div>'+
   '<div class="card"><h3>So läuft deine Karriere</h3>'+pathHTML()+'</div></div>'+(PR.list.length>1?profsHTML():"")}
@@ -1101,7 +1132,7 @@ function shopHTML(){
   const row=(it,own,desc,act)=>'<div class="lic"><div><h4>'+esc(it.n)+'</h4><p>'+desc+'</p></div>'+(own?'<span class="tag on">gekauft</span>':'<button class="btn sm" data-act="'+act+'" data-k="'+it.k+'"'+(S.money>=it.c?"":" disabled")+'>'+eur(it.c)+'</button>')+'</div>';
   const sel=(list,cur,act,price,desc)=>list.map(it=>{const on=it.k===cur,p=price(it);return '<div class="lic"><div><h4>'+esc(it.n)+'</h4><p>'+desc(it)+'</p></div>'+(on?'<span class="tag on">aktuell</span>':'<button class="btn sec sm" data-act="'+act+'" data-k="'+it.k+'"'+(S.money>=p?"":" disabled")+'>'+(p>0?eur(p):p<0?"+"+eur(-p):"wechseln")+'</button>')+'</div>'}).join("");
   const medLeft=Math.ceil(((S.med||0)-Date.now())/DAY);
-  const life='<div class="kpis"><div class="kpi"><small>'+(houseOf().buy?"Lebenshaltung (ohne Miete)":"Lebenshaltung pro Monat")+'</small><b class="neg">'+eur(liveMonth())+'</b><span>montags anteilig: '+eur(Math.round(liveMonth()*12/52))+' pro Woche</span></div><div class="kpi"><small>Grundkosten</small><b>'+eur(LIVE_BASE)+'</b><span>Essen, Versicherung, Handy</span></div><div class="kpi"><small>Bewerbungsbonus</small><b>+'+Math.round(appBonus()*100)+' %</b><span>aus Wohnung, Auto, Ausrüstung</span></div><div class="kpi"><small>Medical Klasse 1</small><b class="'+(medOk()?"":"neg")+'">'+(S.med?(medOk()?"bis "+dt(S.med):"abgelaufen"):"keins")+'</b><span>'+(S.lic.atpl?"Pflicht für Airlines":"kommt mit der ATPL")+'</span></div></div>'+
+  const life='<div class="kpis"><div class="kpi"><small>'+(houseOf().buy?"Lebenshaltung (ohne Miete)":"Lebenshaltung pro Monat")+'</small><b class="neg">'+eur(liveMonth())+'</b><span>montags anteilig: '+eur(Math.round(liveMonth()*12/52))+' pro Woche</span></div><div class="kpi"><small>Grundkosten</small><b>'+eur(LIVE_BASE)+'</b><span>Essen, Strom, Versicherungen, Handy, Internet</span></div><div class="kpi"><small>Bewerbungsbonus</small><b>+'+Math.round(appBonus()*100)+' %</b><span>aus Wohnung, Auto, Ausrüstung</span></div><div class="kpi"><small>Medical Klasse 1</small><b class="'+(medOk()?"":"neg")+'">'+(S.med?(medOk()?"bis "+dt(S.med):"abgelaufen"):"keins")+'</b><span>'+(S.lic.atpl?"Pflicht für Airlines":"kommt mit der ATPL")+'</span></div></div>'+
   (S.money<0?'<p class="note">Dein Konto ist im Minus. Zieh in eine günstigere Wohnung oder verkauf das Auto, sonst wird es eng.</p>':'')+
   '<div class="grid g3"><div class="card flush"><div class="ch"><h3>Wohnen</h3><span class="small muted">Mieten oder kaufen · eigenes Zuhause wird beim Auszug für 90 % verkauft</span></div>'+sel(HOUSE,S.house||"h0","house",houseCost,it=>(it.buy?"Kaufpreis "+eur(it.buy)+" · Unterhalt "+eur(it.m):"Miete "+eur(it.m))+" im Monat · "+esc(it.d.replace(/^(Miete|Eigentum) · /,"")))+'</div>'+
   '<div class="card flush"><div class="ch"><h3>Mobilität</h3><span class="small muted">altes Auto wird zur Hälfte angerechnet</span></div>'+sel(CARS,S.car||"v0","car",it=>it.c-Math.round(carOf().c*.5),it=>(it.c?eur(it.c)+" · ":"")+eur(it.m)+" im Monat · "+esc(it.d))+'</div>'+
@@ -1128,7 +1159,8 @@ function statsHTML(){
 
 function profHTML(){
   if(!S.name)return startHTML();
-  return profsHTML()+'<div class="grid g2"><div class="card"><h3>'+esc(S.name)+'</h3><p class="muted" style="margin:0">'+esc(stage())+' · '+num(S.xp)+' XP · Rating '+rating().toFixed(1)+' · Heimatplatz '+esc(icao(S.home)+" "+city(S.home))+' · Lizenzen '+(LIC.filter(l=>S.lic[l.k]).map(l=>l.n).join(", ")||"keine")+' · Muster '+(S.tr.filter(t=>TRS[t]).map(t=>TRS[t].n).join(", ")||"keine")+'</p>'+
+  return profsHTML()+'<div class="card"><div class="ch"><h3>Profil gestalten</h3></div><div class="phead">'+avHTML(S,64)+'<div><b>'+esc(S.name)+(S.call?' · „'+esc(S.call)+'“':'')+'</b><span class="small muted">'+esc([S.tit,S.nat,S.diff&&DIFF[S.diff]?"Schwierigkeit "+DIFF[S.diff].n:""].filter(Boolean).join(" · "))+'</span>'+(S.bio?'<p class="small" style="margin:4px 0 0">'+esc(S.bio)+'</p>':'')+'</div></div>'+
+  '<label class="f">Name<input type="text" id="pf-name" maxlength="30" value="'+esc(S.name)+'"></label>'+profFields(S,false)+'<div class="row"><button class="btn" data-act="prof-save">Speichern</button></div></div>'+'<div class="grid g2"><div class="card"><h3>'+esc(S.name)+'</h3><p class="muted" style="margin:0">'+esc(stage())+' · '+num(S.xp)+' XP · Rating '+rating().toFixed(1)+' · Heimatplatz '+esc(icao(S.home)+" "+city(S.home))+' · Lizenzen '+(LIC.filter(l=>S.lic[l.k]).map(l=>l.n).join(", ")||"keine")+' · Muster '+(S.tr.filter(t=>TRS[t]).map(t=>TRS[t].n).join(", ")||"keine")+'</p>'+
   '<h3 style="margin-top:8px">Backup</h3><p class="small muted" style="margin:0">Kopiere den Text, um deine Karriere auf einem anderen Gerät einzufügen. Wenn die Seite dich anmeldet, gleicht sie sich sonst von selbst ab.</p>'+
   '<textarea id="bk" aria-label="Backup" spellcheck="false">'+esc(JSON.stringify(S))+'</textarea><div class="row"><button class="btn sec" data-act="copy">Kopieren</button><button class="btn sec" data-act="import">Einfügen und laden</button></div><p class="small muted hide" id="bk-msg"></p></div>'+
   ('<div class="card"><h3>Ausbildung überspringen</h3><p class="muted" style="margin:0">Setzt dich direkt auf ATPL mit allen Lizenzen und 40 Flugstunden, damit du den Jobmarkt ansehen kannst. Dein Konto wird auf mindestens 20.000 € aufgefüllt. Ein offener Flug wird dabei abgebrochen.</p><div class="row"><button class="btn" data-act="skip-train">Ausbildung überspringen</button></div></div>')+
@@ -1193,7 +1225,7 @@ document.addEventListener("click",e=>{
   const cb=e.target.closest("[data-ct]");if(cb){pct=cb.dataset.ct;if($("c-sig"))cSig=$("c-sig").value;if($("c-ok"))cOk=$("c-ok").checked;render();return}
   const b=e.target.closest("[data-act]");if(!b)return;
   const a=b.dataset.act;
-  if(a==="start"){const nm=$("nm").value.trim();if(!nm){$("nm").focus();return}S=fresh();S.name=nm;S.home=S.loc=$("hm").value;S.tx=[{ts:Date.now(),t:"Start: Erspartes",a:START_MONEY}];S.week={k:monday(Date.now()),min:0,n:0,gross:0};genJobs();tab="jobs";commit()}
+  if(a==="start"){const nm=$("nm").value.trim();if(!nm){$("nm").focus();return}const dk=(document.querySelector('input[name="pf-diff"]:checked')||{}).value||"norm",pf=readProf({});S=fresh();Object.assign(S,pf);S.diff=dk;S.money=DIFF[dk].c;S.name=nm;S.home=S.loc=$("hm").value;S.tx=[{ts:Date.now(),t:"Start: Erspartes",a:DIFF[dk].c}];S.week={k:monday(Date.now()),min:0,n:0,gross:0};genJobs();tab="jobs";commit()}
   else if(a==="take"){const L=b.dataset.l,i=+b.dataset.i,list=L==="les"?lessonOffers():L==="tix"?(S.tix||ticketOffers()):S.jobs,o=list[i];if(!o)return;
     if(o.cost&&S.money<o.cost){alertMsg("Dafür reicht dein Kontostand nicht.");return}
     if(o.src==="ticket")addTx("Ticket: "+icao(o.from)+" → "+icao(o.to),-o.cost);
@@ -1245,6 +1277,7 @@ document.addEventListener("click",e=>{
   else if(a==="skip-train"){S.cur=null;if(!medOk())S.med=Date.now()+365*DAY;LES.forEach(l=>S.les[l.k]=S.les[l.k]||true);LIC.forEach(l=>S.lic[l.k]=true);if(S.min<2400)S.min=2400;if(S.money<20000)addTx("Ausbildung übersprungen: Startkapital",20000-S.money);S.offGen=0;genJobs();tick();toast="Ausbildung übersprungen. Kauf unter Ausbildung eine Musterlizenz, dann schau in den Jobmarkt.";tab="train";commit()}
   else if(a==="reset"){confirmReset=true;render()}
   else if(a==="reset-no"){confirmReset=false;render()}
+  else if(a==="prof-save"){const nm=($("pf-name").value||"").trim();if(nm)S.name=nm;readProf(S);toast="Profil gespeichert.";commit()}
   else if(a==="prof-go"){switchProf(b.dataset.id);toast="Profil gewechselt.";render()}
   else if(a==="prof-new"){const id="p"+Date.now().toString(36);PR.list.push({id,name:""});switchProf(id)}
   else if(a==="prof-del"){profAsk=b.dataset.id;render()}
