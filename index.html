@@ -202,7 +202,9 @@ td b{font-weight:700}
 .tline{list-style:none;margin:0;padding:0;display:grid;gap:0}.tline li{display:grid;grid-template-columns:90px 1fr;gap:10px;padding:8px 0 8px 14px;border-left:2px solid var(--line);position:relative}.tline li:before{content:"";position:absolute;left:-6px;top:13px;width:10px;height:10px;border-radius:50%;background:var(--red)}.tline small{color:var(--mute)}
 .tlpimp{margin:4px 0 8px}.tlpimp summary{cursor:pointer;font-weight:600;color:var(--red)}#f-tlp{font:inherit}
 .map.live{aspect-ratio:16/9;min-height:320px}.map.live svg{width:100%;height:100%;display:block}
-.lvd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.lvd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid #6b7280}
+.lvwrap{position:relative}.lvz{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}.lvz .btn{width:38px;height:38px;min-height:0;padding:0;font-size:22px;font-weight:700;line-height:1;justify-content:center;background:#fff;color:#0c0d10;border:1px solid #d4d7dc;box-shadow:0 2px 6px rgba(0,0,0,.35)}.lvz .btn:hover{background:#f1f2f4}
+#lv-map{touch-action:none;cursor:grab;user-select:none}#lv-map:active{cursor:grabbing}.map.live{max-height:640px}
 tr.me td{color:var(--red);font-weight:700}
 .route .ap small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
 #sname .sw{display:block;margin-top:4px;font-size:12px;color:#fff;opacity:.7}#sname .sw:hover{opacity:1}
@@ -1044,10 +1046,15 @@ function aiFlightsOf(a,n,now){const res=[];const hubs=a.hubs.filter(h=>ALLAP[h])
       const nr=100+(hsh(a.id+i+d+from)%8900),fl=a.fleet.filter(t=>(RANGE[t]||99999)>=km*1.05).sort((x,y)=>(RANGE[x]||0)-(RANGE[y]||0)),ac=fl.length?fl[hsh(a.id+i)%Math.min(2,fl.length)]:a.fleet[0],seats=(ACT[ac]||["",0])[1],rr=seeded(hsh(a.id+i+d+to)+7);
       res.push({ai:true,al:a.id,fn:a.id+" "+nr,cs:(ALICAO[a.id]||a.id)+nr,from:icao(from),to:icao(to),lat,lon,hdg,alt,gs:Math.round(alt>20000?420+rr()*60:alt>8000?300+rr()*60:180+rr()*40),ac,crew:i,km:Math.round(km),t0:Math.round(now-f*min*60000),dur:min*60000,pax:seats?Math.round(seats*(.65+rr()*.33)):0});break}}
   return res}
-let LV={reg:"me",vat:false,mine:true,all:true,sel:null,vdata:null,vat_at:0,verr:"",busy:false};
+let LV={z:1,px:0,py:0,reg:"me",vat:false,mine:true,all:true,sel:null,vdata:null,vat_at:0,verr:"",busy:false};
 const LREG={me:"Um mich",EU:"Europa",NA:"Nordamerika",AS:"Asien",ME:"Naher Osten",OC:"Ozeanien",LA:"Lateinamerika",W:"Welt"};
 const LBOX={EU:[34,63,-13,35],NA:[14,56,-130,-58],AS:[-8,50,65,150],ME:[12,42,30,62],OC:[-48,-8,110,180],LA:[-45,25,-110,-30],W:[-58,75,-180,180]};
-function lvBox(){if(LV.reg!=="me")return LBOX[LV.reg];const p=ALLAP[S.loc]||ALLAP.FRA;return[p[2]-9,p[2]+9,p[3]-16,p[3]+16]}
+function lvBase(){if(LV.reg!=="me")return LBOX[LV.reg];const p=ALLAP[S.loc]||ALLAP.FRA;return[p[2]-9,p[2]+9,p[3]-16,p[3]+16]}
+function lvBox(){const b=lvBase(),z=LV.z||1,h=(b[1]-b[0])/2/z,w=(b[3]-b[2])/2/z;let cy=(b[0]+b[1])/2+LV.py,cx=(b[2]+b[3])/2+LV.px;
+  cy=Math.max(-80+h,Math.min(85-h,cy));cx=Math.max(-180+w,Math.min(180-w,cx));LV.py=cy-(b[0]+b[1])/2;LV.px=cx-(b[2]+b[3])/2;return[cy-h,cy+h,cx-w,cx+w]}
+function lvZoom(f,fx,fy){const b0=lvBox(),z0=LV.z;LV.z=Math.max(1,Math.min(16,LV.z*f));if(LV.z===z0)return;
+  if(fx!=null){const lat=b0[1]-(b0[1]-b0[0])*fy,lon=b0[2]+(b0[3]-b0[2])*fx,k=1-z0/LV.z,cy=(b0[0]+b0[1])/2,cx=(b0[2]+b0[3])/2;LV.py+=(lat-cy)*k;LV.px+=(lon-cx)*k}
+  if(LV.z===1){LV.px=0;LV.py=0}lvPaint()}
 const ICAO2AL=(()=>{const m={};Object.keys(ALICAO).forEach(k=>m[ALICAO[k]]=k);return m})();
 function lvItems(){const [la0,la1,lo0,lo1]=lvBox(),inb=p=>p.lat>=la0&&p.lat<=la1&&p.lon>=lo0&&p.lon<=lo1,now=Date.now(),items=[];
   const my=S.emp&&alOf(S.emp.al);
@@ -1060,9 +1067,16 @@ function lvSVG(items){const [la0,la1,lo0,lo1]=lvBox(),c=Math.max(.35,Math.cos((l
   '<g transform="scale('+c+',1)"><path d="'+(window.MAP_LAND||"")+'" fill="#23272d" stroke="#2f343b" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="'+(window.MAP_BORDERS||"")+'" fill="none" stroke="#3b4048" stroke-width=".8" vector-effect="non-scaling-stroke"/></g>';
   if(S.cur&&ALLAP[S.cur.from]&&ALLAP[S.cur.to]){const [x1,y1]=P(ALLAP[S.cur.from][2],ALLAP[S.cur.from][3]),[x2,y2]=P(ALLAP[S.cur.to][2],ALLAP[S.cur.to][3]);s+='<path d="M'+x1+','+y1+'L'+x2+','+y2+'" stroke="#e3342f" stroke-width="2" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>'}
   if(ALLAP[S.loc]){const [x,y]=P(ALLAP[S.loc][2],ALLAP[S.loc][3]);s+='<circle cx="'+x+'" cy="'+y+'" r="'+u*1.6+'" fill="#e3342f" opacity=".3"/><circle cx="'+x+'" cy="'+y+'" r="'+u*.7+'" fill="#e3342f" stroke="#fff" stroke-width="'+u*.2+'"/>'}
-  const col={v:"#7dd3fc",m:"#e3342f",a:"#f1f2f4"};
-  items.forEach((p,i)=>{const [x,y]=P(p.lat,p.lon),sel=LV.sel&&LV.sel.cs===p.cs;
-    s+='<g data-lv="'+i+'" transform="translate('+x.toFixed(1)+','+y.toFixed(1)+') rotate('+Math.round(p.hdg||0)+') scale('+(u*(sel?.16:.1)).toFixed(3)+')" style="cursor:pointer"><path d="M0,-10 L3,2 L10,6 L10,8 L3,6 L2,12 L5,14 L5,15 L0,14 L-5,15 L-5,14 L-2,12 L-3,6 L-10,8 L-10,6 L-3,2Z" fill="'+(sel?"#facc15":col[p.k])+'" opacity="'+(p.k==="a"?.75:1)+'"/><title>'+esc((p.fn||p.cs)+" "+(p.from||"?")+" → "+(p.to||"?"))+'</title></g>'});
+  const col={v:"#7dd3fc",o:"#38bdf8",m:"#e3342f",a:"#e5e7eb"},fs=u*1.75,lab=(x,y,t,cl)=>'<text x="'+(x+u*1.1).toFixed(1)+'" y="'+(y+fs*.35).toFixed(1)+'" font-size="'+fs.toFixed(2)+'" fill="'+cl+'" stroke="#0f1114" stroke-width="'+(fs*.25).toFixed(2)+'" paint-order="stroke" font-family="Inter,sans-serif" font-weight="600">'+esc(t)+'</text>';
+  if(VW<MAPK*c*45){const seen={};BIG.forEach(k=>{const q=ALLAP[k];if(!q||seen[q[0]]||q[2]<la0||q[2]>la1||q[3]<lo0||q[3]>lo1)return;seen[q[0]]=1;const [x,y]=P(q[2],q[3]);s+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(u*.4).toFixed(2)+'" fill="#6b7280"/>'+lab(x,y,q[0]+(VW<MAPK*c*20?" "+q[1]:""),"#9ca3af")})}
+  const sp=LV.sel&&items.find(p=>p.cs===LV.sel.cs);
+  if(sp){const fA=Object.keys(ALLAP).find(k=>ALLAP[k][0]===sp.from),fB=Object.keys(ALLAP).find(k=>ALLAP[k][0]===sp.to);
+    if(fA&&fB){const A=ALLAP[fA],B=ALLAP[fB],[x1,y1]=P(A[2],A[3]),[x2,y2]=P(B[2],B[3]),[xp,yp]=P(sp.lat,sp.lon);
+      s+='<path d="M'+xp.toFixed(1)+','+yp.toFixed(1)+'L'+x2.toFixed(1)+','+y2.toFixed(1)+'" stroke="#facc15" stroke-width="1.6" stroke-dasharray="5 4" fill="none" opacity=".8" vector-effect="non-scaling-stroke"/><path d="M'+x1.toFixed(1)+','+y1.toFixed(1)+'L'+xp.toFixed(1)+','+yp.toFixed(1)+'" stroke="#facc15" stroke-width="2.4" fill="none" vector-effect="non-scaling-stroke"/>';
+      [[x1,y1,A[0]],[x2,y2,B[0]]].forEach(([x,y,t])=>{s+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(u*.55).toFixed(2)+'" fill="#facc15" stroke="#0f1114" stroke-width="'+(u*.15).toFixed(2)+'"/>'+lab(x,y,t,"#facc15")})}}
+  items.forEach((p,i)=>{const [x,y]=P(p.lat,p.lon),sel=sp&&sp.cs===p.cs;
+    s+='<g data-lv="'+i+'" transform="translate('+x.toFixed(1)+','+y.toFixed(1)+') rotate('+Math.round(p.hdg||0)+') scale('+(u*(sel?.2:.13)).toFixed(3)+')" style="cursor:pointer"><circle r="16" fill="transparent"/><path d="M0,-10 L3,2 L10,6 L10,8 L3,6 L2,12 L5,14 L5,15 L0,14 L-5,15 L-5,14 L-2,12 L-3,6 L-10,8 L-10,6 L-3,2Z" fill="'+(sel?"#facc15":col[p.k]||col.a)+'" stroke="#0f1114" stroke-width="1.2" opacity="'+(p.k==="a"&&!sel?.85:1)+'"/><title>'+esc((p.fn||p.cs)+" "+(p.from||"?")+" → "+(p.to||"?"))+'</title></g>'});
+  if(sp){const [x,y]=P(sp.lat,sp.lon);s+='<text x="'+(x+u*1.6).toFixed(1)+'" y="'+(y-u*1.2).toFixed(1)+'" font-size="'+(fs*1.1).toFixed(2)+'" fill="#fff" stroke="#0f1114" stroke-width="'+(fs*.3).toFixed(2)+'" paint-order="stroke" font-family="Inter,sans-serif" font-weight="700">'+esc(sp.fn||sp.cs)+'</text>'}
   return s+'</svg>'}
 let LVI=[];
 function lvInfo(){const p=LV.sel;if(!p)return '<p class="small muted" style="margin:0">Tippe auf ein Flugzeug für Details zum Flug.</p>';
@@ -1075,7 +1089,7 @@ function lvInfo(){const p=LV.sel;if(!p)return '<p class="small muted" style="mar
   '<div class="facts"><div><small>Flugnummer</small><b>'+esc(p.fn||"–")+'</b></div><div><small>Rufzeichen</small><b>'+esc(p.cs)+'</b></div><div><small>Flugzeug</small><b>'+esc(p.ac||"–")+'</b></div>'+
   '<div><small>Pilot</small><b>'+esc(crew?crew.name:"–")+'</b></div><div><small>Rang</small><b>'+esc(crew?crew.rank:"–")+'</b></div><div><small>Passagiere</small><b>'+(p.pax?num(p.pax):"–")+'</b></div><div><small>Distanz</small><b>'+num(p.km||0)+' km</b></div>'+
   '<div><small>Höhe</small><b>'+num(p.alt||0)+' ft</b></div><div><small>Geschwindigkeit</small><b>'+num(p.gs||0)+' kt</b></div><div><small>Kurs</small><b>'+String(Math.round(p.hdg||0)).padStart(3,"0")+'°</b></div><div><small>Blockzeit</small><b>'+hm((p.dur||0)/60000)+' h</b></div></div>'}
-function lvPaint(){if(tab!=="live")return;LVI=lvItems();const m=$("lv-map");if(m)m.innerHTML=lvSVG(LVI);const n=$("lv-n");if(n)n.textContent=lvCount();const i=$("lv-info");if(i)i.innerHTML=lvInfo();const e=$("lv-err");if(e)e.textContent=LV.verr}
+function lvPaint(){if(tab!=="live")return;LVI=lvItems();if(LV.sel){const q=LVI.find(p=>p.cs===LV.sel.cs);if(q)LV.sel=q}const m=$("lv-map");if(m)m.innerHTML=lvSVG(LVI);const n=$("lv-n");if(n)n.textContent=lvCount();const i=$("lv-info");if(i)i.innerHTML=lvInfo();const e=$("lv-err");if(e)e.textContent=LV.verr}
 function lvCount(){const c={m:0,a:0};LVI.forEach(p=>c[p.k]=(c[p.k]||0)+1);return (S.emp?c.m+" Kollegen deiner Airline · ":"")+c.a+" Piloten anderer Airlines in der Luft · Stand "+new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}
 function rankList(){const a=S.emp&&alOf(S.emp.al);if(!a)return"";const crew=aiCrew(a).concat([{name:S.name+" (du)",xp:S.xp,rank:rankName(),me:true}]).sort((x,y)=>y.xp-x.xp);
   const pos=crew.findIndex(x=>x.me)+1;
@@ -1084,10 +1098,15 @@ function liveHTML(){if(!S.name)return startHTML();setTimeout(()=>lvPaint(),30);
   const tg=(k,n,cl)=>'<label class="chk sm"><input type="checkbox" data-lvt="'+k+'"'+(LV[k]?" checked":"")+'> <i class="lvd" style="background:'+cl+'"></i>'+n+'</label>';
   return '<div class="card flush"><div class="ch"><h3>Live-Karte</h3><span class="small muted" id="lv-n">lädt …</span></div>'+
   '<div class="row" style="padding:0 16px;margin:8px 0"><label class="f" style="flex:0 1 200px">Ausschnitt<select id="lv-reg">'+Object.keys(LREG).map(k=>'<option value="'+k+'"'+(LV.reg===k?" selected":"")+'>'+LREG[k]+'</option>').join("")+'</select></label>'+(S.emp?tg("mine","Kollegen deiner Airline","#e3342f"):"")+tg("all","Piloten anderer Airlines","#f1f2f4")+'</div>'+
-  '<div class="map live" id="lv-map"></div><p class="small muted" id="lv-err" style="margin:6px 16px"></p></div>'+
+  '<div class="lvwrap"><div class="map live" id="lv-map"></div><div class="lvz"><button class="btn sec sm" data-lvz="in" aria-label="Hineinzoomen">+</button><button class="btn sec sm" data-lvz="out" aria-label="Herauszoomen">−</button><button class="btn sec sm" data-lvz="reset" aria-label="Ansicht zurücksetzen">⟲</button></div></div><p class="small muted" style="margin:6px 16px 0">Mausrad oder + und − zum Zoomen, ziehen zum Verschieben, Flugzeug antippen für Details.</p><p class="small muted" id="lv-err" style="margin:6px 16px"></p></div>'+
   '<div class="grid g2"><div class="card"><h3>Ausgewählt</h3><div id="lv-info">'+lvInfo()+'</div></div>'+(S.emp?rankList():'<div class="card"><h3>KI-Kollegen</h3><p class="muted" style="margin:0">Sobald du bei einer Airline unterschreibst, siehst du hier deine Kollegen und eure Rangliste.</p></div>')+'</div>'+
   '<p class="small muted">Jede Airline hat ihre eigenen KI-Piloten. Sie fliegen in Echtzeit auf den echten Strecken ihrer Airline und steigen im Rang auf wie du.</p>'}
-setInterval(()=>{if(tab==="live")lvPaint()},15000);
+setInterval(()=>{if(tab==="live"&&!LVD)lvPaint()},5000);
+let LVD=null;
+document.addEventListener("wheel",e=>{const m=e.target.closest&&e.target.closest("#lv-map");if(!m)return;e.preventDefault();const r=m.getBoundingClientRect();lvZoom(e.deltaY<0?1.35:1/1.35,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:false});
+document.addEventListener("pointerdown",e=>{const m=e.target.closest&&e.target.closest("#lv-map");if(!m||e.button)return;const b=lvBox(),r=m.getBoundingClientRect();LVD={x:e.clientX,y:e.clientY,px:LV.px,py:LV.py,dl:(b[3]-b[2])/r.width,dt:(b[1]-b[0])/r.height,mv:false}});
+document.addEventListener("pointermove",e=>{if(!LVD)return;const dx=e.clientX-LVD.x,dy=e.clientY-LVD.y;if(!LVD.mv&&Math.abs(dx)+Math.abs(dy)<5)return;LVD.mv=true;LV.px=LVD.px-dx*LVD.dl;LV.py=LVD.py+dy*LVD.dt;const m=$("lv-map");if(m)m.innerHTML=lvSVG(LVI)});
+document.addEventListener("pointerup",()=>{if(LVD&&LVD.mv){LVD.drag=true;setTimeout(()=>{LVD=null},0)}else LVD=null});
 
 /* ---------- Karte ---------- */
 const MAPK=10;
@@ -1472,6 +1491,8 @@ function msg(t){const m=$("bk-msg");if(m){m.textContent=t;m.classList.remove("hi
 function alertMsg(t){toast=t;render()}
 
 document.addEventListener("click",e=>{
+  if(LVD&&LVD.drag)return;
+  const lvz=e.target.closest("[data-lvz]");if(lvz){const k=lvz.dataset.lvz;if(k==="reset"){LV.z=1;LV.px=0;LV.py=0;lvPaint()}else lvZoom(k==="in"?1.6:1/1.6,.5,.5);return}
   const lvg=e.target.closest("[data-lv]");if(lvg){LV.sel=LVI[+lvg.dataset.lv]||null;lvPaint();return}
   const lvt=e.target.closest("[data-lvt]");if(lvt){LV[lvt.dataset.lvt]=lvt.checked;lvPaint();return}
   const nb=e.target.closest("[data-tab]");if(nb){go(nb.dataset.tab);return}
@@ -1560,7 +1581,7 @@ document.addEventListener("click",e=>{
 document.addEventListener("input",e=>{
   const id=e.target.id;
   if(id==="fq"){fq=e.target.value;$("al-list").innerHTML=alItems()}
-  else if(id==="lv-reg"){LV.reg=e.target.value;LV.sel=null;lvPaint()}
+  else if(id==="lv-reg"){LV.reg=e.target.value;LV.sel=null;LV.z=1;LV.px=0;LV.py=0;lvPaint()}
   else if(id==="e-base"){if(S.emp&&!S.cur){S.emp.base=e.target.value;S.loc=S.emp.base;S.sch=null;tl("Basiswechsel nach "+icao(S.emp.base));commit()}}
   else if(id==="c-base"){S.cBase=e.target.value;render()}
   else if(id==="pref"){S.pref=e.target.value;frg=S.pref;S.offers=S.offers.filter(o=>o.src==="app"||!S.pref||(alOf(o.al)||{}).r===S.pref);S.offGen=0;tick();commit()}
