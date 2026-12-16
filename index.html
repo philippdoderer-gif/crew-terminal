@@ -507,7 +507,7 @@ const CT={
  hours:{n:"Stundenziel",d:"Mindestens 5 Blockstunden pro Woche: +10 % Lohn. Darunter −10 %. Ein Monat ohne Flug beendet den Vertrag.",t:300,b:.10},
  flights:{n:"Flugziel",d:"Mindestens 10 Flüge pro Woche: +25 % Lohn. Darunter −25 %. Ein Monat ohne Flug beendet den Vertrag.",t:10,b:.25}};
 const EDU=[{k:"e1",n:"Kurs Situationsbewusstsein",c:1500,x:.05},{k:"e2",n:"CRM-Seminar",c:3000,x:.05},{k:"e3",n:"Wetterkunde für Fortgeschrittene",c:5000,x:.07},{k:"e4",n:"Training im Full-Flight-Simulator",c:9000,x:.08},{k:"e5",n:"Lehrgang zum Ausbilder",c:15000,x:.10}];
-const INV=[{k:"i1",n:"Sparplan",c:2000,w:40},{k:"i2",n:"Anteile an einer Flugschule",c:6000,w:140},{k:"i3",n:"Ferienwohnung am Flughafen",c:15000,w:380},{k:"i4",n:"Hangarplatz zur Vermietung",c:30000,w:800},{k:"i5",n:"Beteiligung an einer Charterfirma",c:60000,w:1700}];
+const INV=[{k:"i1",n:"Sparplan",c:2000,h:2},{k:"i2",n:"Anteile an einer Flugschule",c:6000,h:5},{k:"i3",n:"Ferienwohnung am Flughafen",c:15000,h:10},{k:"i4",n:"Hangarplatz zur Vermietung",c:30000,h:18},{k:"i5",n:"Beteiligung an einer Charterfirma",c:60000,h:35}];
 const SKP=[{n:5,c:500},{n:10,c:900},{n:15,c:1300}];
 // Weiterbildung dauert echte Tage
 const EDUD={e1:0,e2:0,e3:0,e4:0,e5:0};
@@ -600,7 +600,7 @@ const eduBonus=()=>S.edu.reduce((s,k)=>s+((EDU.find(e=>e.k===k)||{}).x||0),0)+ho
 const appBonus=()=>houseOf().ap+carOf().ap+(S.gear||[]).reduce((s,k)=>s+((GEAR.find(e=>e.k===k)||{}).ap||0),0);
 const liveMonth=()=>LIVE_BASE+houseOf().m+carOf().m+(S.gear||[]).reduce((s,k)=>s+((GEAR.find(e=>e.k===k)||{}).m||0),0);
 const medOk=()=>(S.med||0)>Date.now();
-const invWeek=()=>S.inv.reduce((s,k)=>s+((INV.find(e=>e.k===k)||{}).w||0),0);
+const invHour=()=>S.inv.reduce((s,k)=>s+((INV.find(e=>e.k===k)||{}).h||0),0);
 function lenFactor(km){if(!km)return .2;const nm=km/1.852;return nm<50?.2:nm<150?.5:nm<600?.8:nm<2500?1:1.2}
 const xpFor=(score,km)=>Math.round(score*lenFactor(km)*(1+eduBonus()));
 const SMALL=["ATR","DH8","C208"];
@@ -622,11 +622,13 @@ const trCost=k=>k!=="BIZ"&&!S.tr.some(t=>t!=="BIZ")&&!(S.trPend||[]).some(t=>t.k
 const trOk=a=>famsOf(a).some(f=>S.tr.includes(f));
 // realistisch: Monatsgrundgehalt nach Sternen und Rang plus Zulage je Blockstunde
 const RFAC=[1,1.2,1.45,2,2.4],SBASE={1:2800,2:3300,3:3800,4:4300,5:5000};
-const baseOf=a=>Math.round(SBASE[stars(a)]*RFAC[rankLv()]*(1+.03*Math.max(0,rankIdx()-4))/50)*50;
-const rateOf=a=>15+5*stars(a)+5*rankLv();
-const baseNow=()=>{const a=S.emp&&alOf(S.emp.al);return a?Math.round(baseOf(a)*(inProb()?.9:1)):0};
-const payTxt=a=>eur(baseOf(a))+" im Monat + "+eur(rateOf(a))+" je Blockstunde";
-const rateNow=()=>{const a=S.emp&&alOf(S.emp.al);return a?rateOf(a):0};
+// Bezahlung wie bei APL v2: nur pro Blockstunde. (Pilotenrang x 5 + Airline-Sterne x 5 + 10 + Verfügbarkeitsbonus) x PAYX, wöchentlich montags
+const PAYX=3;
+const availOf=a=>{const n=a.real?a.nroutes:(a.dest||[]).length;return n<40?10:n<120?5:0};
+const rateParts=a=>({rank:5*(rankLv()+1),star:5*stars(a),fix:10,av:availOf(a)});
+const rateOf=a=>{const p=rateParts(a);return (p.rank+p.star+p.fix+p.av)*PAYX};
+const rateNow=()=>{const a=S.emp&&alOf(S.emp.al);return a?Math.round(rateOf(a)*(inProb()?.9:1)):0};
+const payTxt=a=>eur(rateOf(a))+" je Blockstunde";
 const lockLeft=()=>S.emp?Math.max(0,S.emp.since+NOTICE-Date.now()):0;
 const inProb=()=>!!(S.emp&&S.emp.prob&&Date.now()<S.emp.prob);
 const bondLeft=()=>S.emp&&S.emp.bond&&S.emp.bond>Date.now()?Math.round(BOND_C*(S.emp.bond-Date.now())/BOND/50)*50:0;
@@ -782,12 +784,12 @@ function weekTick(){
   if(!S.week){S.week={k:mk,min:0,n:0,gross:0};return}
   if(S.week.k>=mk)return;
   // Woche(n) abrechnen
-  const w=S.week,e=S.emp,c=e?CT[e.ct]:null;let gross=w.gross,adj=0,info="";const bw=e&&(e.ct!=="free"||w.n>0)?Math.round(baseNow()*12/52):0;
+  const w=S.week,e=S.emp,c=e?CT[e.ct]:null;let gross=w.gross,adj=0,info="";const bw=0;
   if(c&&c.t&&w.gross>0){const hit=e.ct==="hours"?w.min>=c.t:w.n>=c.t;adj=Math.round(gross*(hit?c.b:-c.b));info=hit?"Ziel erreicht":"Ziel verfehlt"}
-  const weeks=Math.min(52,Math.round((mk-w.k)/WEEK)),inv=invWeek()*weeks;
-  if(bw>0)addTx("Grundgehalt: KW "+kw(w.k),bw);if(gross>0)addTx("Blockstundenzulage: KW "+kw(w.k),gross);gross+=bw;
+  const weeks=Math.min(52,Math.round((mk-w.k)/WEEK)),inv=Math.round(invHour()*w.min/60);
+  if(bw>0)addTx("Grundgehalt: KW "+kw(w.k),bw);if(gross>0)addTx("Lohn: KW "+kw(w.k)+" ("+hm(w.min)+" h)",gross);gross+=bw;
   if(adj)addTx("Vertragsbonus: "+info+" KW "+kw(w.k),adj);
-  if(inv)addTx("Investitionen: "+weeks+" Woche"+(weeks>1?"n":""),inv);
+  if(inv)addTx("Investitionen: KW "+kw(w.k)+" ("+hm(w.min)+" h)",inv);
   const live=Math.round(liveMonth()*12/52)*weeks;if(live)addTx("Lebenshaltung: "+(weeks>1?weeks+" Wochen bis ":"")+"KW "+kw(w.k),-live);
   if(gross||inv)S.pays.unshift({k:w.k,gross,adj,inv,min:w.min,n:w.n});
   if(S.pays.length>60)S.pays.length=60;
@@ -1085,7 +1087,7 @@ function flightHTML(){
   '<div class="route"><div class="ap"><b>'+esc(A[0])+'</b><span>'+esc(A[1])+'</span></div><div class="ln"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z" transform="rotate(90 12 12)"/></svg></div><div class="ap to"><b>'+esc(B[0])+'</b><span>'+esc(B[1])+'</span></div></div>'+
   (function(){const id=flightId(c);return '<div class="facts fid"><div><small>'+(c.al?"Airline":"Betreiber")+'</small><b>'+esc(id.op)+'</b></div>'+(id.fn?'<div><small>Flugnummer</small><b>'+esc(id.fn)+'</b></div>':'<div><small>Kennzeichen</small><b>'+esc(id.cs||"–")+'</b></div>')+'<div><small>Rufzeichen (ATC)</small><b>'+esc(id.fn?id.cs:(id.cs||"").replace("-",""))+'</b></div></div>'})()+
   '<div class="facts"><div><small>Flugzeug</small><b>'+esc(c.ac)+'</b></div><div><small>Distanz</small><b>'+(c.km?num(c.km)+" km":"lokal")+'</b></div><div><small>Geplante Blockzeit</small><b>'+hm(c.plan)+' h</b></div>'+(V?'<div><small>Wendepunkt</small><b>'+esc(V[0]+" · "+V[1])+'</b></div>':'')+
-  '<div><small>'+(c.cost?"Kosten ca.":c.src==="airline"?"Zulage ca.":c.src==="check"?"Prüfung":"Bezahlung bis")+'</small><b>'+(c.cost?eur(c.cost):c.src==="airline"?eur(rateNow()*c.plan/60):c.pay?eur(c.pay):"nur XP")+'</b></div><div><small>XP bei Note 100</small><b>'+num(xpFor(100,c.km))+'</b></div>'+(c.pax?'<div><small>Passagiere</small><b>'+c.pax+'</b></div>':'')+'</div>'+
+  '<div><small>'+(c.cost?"Kosten ca.":c.src==="airline"?"Lohn ca.":c.src==="check"?"Prüfung":"Bezahlung bis")+'</small><b>'+(c.cost?eur(c.cost):c.src==="airline"?eur(rateNow()*c.plan/60):c.pay?eur(c.pay):"nur XP")+'</b></div><div><small>XP bei Note 100</small><b>'+num(xpFor(100,c.km))+'</b></div>'+(c.pax?'<div><small>Passagiere</small><b>'+c.pax+'</b></div>':'')+'</div>'+
   '<p class="note">In MSFS 2024 '+esc(c.ac)+' wählen, Start in <b>'+esc(A[0])+'</b>, Ziel <b>'+esc(B[0])+'</b>'+(V?', mit Landung oder Überflug in <b>'+esc(V[0])+'</b>':'')+'. Fehlt das Muster, nimm ein ähnliches.</p>'+
   '<div class="row"><a class="btn" href="'+esc(sb)+'" target="_blank" rel="noopener noreferrer">Flugplan in SimBrief öffnen</a><button class="btn sec" data-act="copy-sb">SimBrief-Link kopieren</button></div>'+
   '<label class="f">Falls sich nichts öffnet: Link kopieren und im Browser einfügen<input type="text" id="sb-url" readonly value="'+esc(sb)+'"></label>'+
@@ -1146,13 +1148,13 @@ function contractHTML(a,src){
   (function(){const first=!S.worked.length,st=stars(a),bs=a.hubs.includes(S.cBase)?S.cBase:a.hubs[0];
   return (a.hubs.length>1?'<label class="f">Stationierung<select id="c-base">'+a.hubs.map(h=>'<option value="'+h+'"'+(h===bs?" selected":"")+'>'+esc(icao(h)+" · "+city(h))+'</option>').join("")+'</select></label>':'')+
   '<div class="facts"><div><small>Position</small><b>'+esc(rankName())+'</b></div><div><small>Stationierung</small><b>'+esc(icao(bs)+" "+city(bs))+'</b></div><div><small>Vertragsbeginn</small><b>'+dt(Date.now())+'</b></div>'+
-  '<div><small>Laufzeit</small><b>'+(first&&st<=2?"befristet auf 2 Jahre":"unbefristet")+'</b></div><div><small>Probezeit</small><b>6 Monate, Grundgehalt −10 %</b></div><div><small>Kündigungsfrist</small><b>2 Wochen</b></div>'+
+  '<div><small>Laufzeit</small><b>'+(first&&st<=2?"befristet auf 2 Jahre":"unbefristet")+'</b></div><div><small>Probezeit</small><b>6 Monate, Stundenlohn −10 %</b></div><div><small>Kündigungsfrist</small><b>2 Wochen</b></div>'+
   '<div><small>Dienstmuster</small><b>'+(WIDE.test(a.fleet.join(" "))?"Langstrecke, ca. 4 Umläufe im Monat":"5 Tage Dienst, 4 Tage frei")+'</b></div><div><small>Urlaub</small><b>'+(st>=4?32:30)+' Tage im Jahr</b></div>'+
   (first?'<div><small>Line Training</small><b>'+LT_N+' Flüge mit Trainingskapitän</b></div><div><small>Schulungsbindung</small><b>12 Monate, bis '+eur(BOND_C)+'</b></div>':'')+'</div>'})()+
   '<div class="facts">'+
-  '<div><small>Grundgehalt</small><b>'+eur(baseOf(a))+' im Monat</b></div><div><small>Zulage</small><b>'+eur(rate)+' je Blockstunde</b></div><div><small>Auszahlung</small><b>wöchentlich, montags</b></div><div><small>Wochenziel</small><b>'+(ct.t?(pct==="hours"?"5 Blockstunden":"10 Flüge")+", ±"+Math.round(ct.b*100)+" %":"keins")+'</b></div>'+
+  '<div><small>Stundenlohn</small><b>'+eur(rate)+' je Blockstunde</b></div><div><small>So setzt er sich zusammen</small><b>'+(function(){const q=rateParts(a);return "("+q.rank+" Rang + "+q.star+" Sterne + 10"+(q.av?" + "+q.av+" Verfügbarkeit":"")+") × "+PAYX})()+'</b></div><div><small>Auszahlung</small><b>wöchentlich, montags</b></div><div><small>Wochenziel</small><b>'+(ct.t?(pct==="hours"?"5 Blockstunden":"10 Flüge")+", ±"+Math.round(ct.b*100)+" %":"keins")+'</b></div>'+
   '<div><small>Muster</small><b>'+esc(famsOf(a).filter(f=>S.tr.includes(f)).map(f=>TRS[f]?TRS[f].n:"Cessna 208").join(", "))+'</b></div></div>'+
-  '<ol class="small muted" style="margin:0;padding-left:18px;display:grid;gap:4px"><li>Grundgehalt und Zulage richten sich nach deinem Rang und den Sternen der Airline und steigen mit jeder Beförderung. Das Grundgehalt wird anteilig jede Woche gezahlt, bei Sorgenfrei nur in Wochen mit mindestens einem Flug.</li><li>Geflogen werden die Umläufe aus deinem Dienstplan. Pro Monat sind 5 Skips frei.</li><li>Ohne Flüge endet der Vertrag: bei Sorgenfrei nach 3 Monaten, sonst nach einem Monat.</li><li>Probezeit 6 Monate: Liegt deine Durchschnittsnote nach mindestens 5 Flügen unter 75, kündigt dir die Airline.</li>'+(!S.worked.length?'<li>Line Training: Deine ersten '+LT_N+' Flüge fliegst du mit Trainingskapitän. Jeder braucht mindestens Note 70.</li><li>Schulungsbindung: Die Airline zahlt deine Einweisung. Kündigst du in den ersten 12 Monaten, zahlst du anteilig bis zu '+eur(BOND_C)+' zurück.</li>':'')+'</ol>'+
+  '<ol class="small muted" style="margin:0;padding-left:18px;display:grid;gap:4px"><li>Bezahlt wird nur pro Blockstunde. Der Stundenlohn richtet sich nach deinem Rang, den Sternen der Airline und ihrer Verfügbarkeit und steigt mit jeder Beförderung. Abgerechnet wird jeden Montag für die Vorwoche. Ticket-Flüge und freie Jobs zählen nicht.</li><li>Geflogen werden die Umläufe aus deinem Dienstplan. Pro Monat sind 5 Skips frei.</li><li>Ohne Flüge endet der Vertrag: bei Sorgenfrei nach 3 Monaten, sonst nach einem Monat.</li><li>Probezeit 6 Monate: Liegt deine Durchschnittsnote nach mindestens 5 Flügen unter 75, kündigt dir die Airline.</li>'+(!S.worked.length?'<li>Line Training: Deine ersten '+LT_N+' Flüge fliegst du mit Trainingskapitän. Jeder braucht mindestens Note 70.</li><li>Schulungsbindung: Die Airline zahlt deine Einweisung. Kündigst du in den ersten 12 Monaten, zahlst du anteilig bis zu '+eur(BOND_C)+' zurück.</li>':'')+'</ol>'+
   (old?'<p class="note">Mit der Unterschrift endet dein Vertrag bei '+esc(old.n)+'. Dein aktueller Dienstplan wird verworfen.'+(bondLeft()?' Wegen der Schulungsbindung zahlst du '+eur(bondLeft())+' zurück.':'')+'</p>':'')+
   '<label class="chk"><input type="checkbox" id="c-ok"'+(cOk?" checked":"")+'> Ich habe die Bedingungen gelesen und bin einverstanden.</label>'+
   '<label class="f">Unterschrift (dein Name)<input type="text" id="c-sig" autocomplete="off" class="sig" value="'+esc(cSig)+'"></label>'+
@@ -1201,9 +1203,9 @@ function shopHTML(){
   '<div class="card flush"><div class="ch"><h3>Mobilität</h3><span class="small muted">altes Auto wird zur Hälfte angerechnet</span></div>'+sel(CARS,S.car||"v0","car",it=>it.c-Math.round(carOf().c*.5),it=>(it.c?eur(it.c)+" · ":"")+eur(it.m)+" im Monat · "+esc(it.d))+'</div>'+
   '<div class="card flush"><div class="ch"><h3>Ausrüstung</h3><span class="small muted">einmalig</span></div>'+GEAR.map(e=>row(e,(S.gear||[]).includes(e.k),esc(e.d),"gear")).join("")+
   '<div class="lic"><div><h4>Medical Klasse 1 verlängern</h4><p>Fliegerärztliche Untersuchung, gilt 12 Monate'+(S.med&&medOk()?" · noch "+medLeft+" Tage":"")+'</p></div><button class="btn sm" data-act="med"'+(S.money>=MED_C?"":" disabled")+'>'+eur(MED_C)+'</button></div></div></div>';
-  return life+'<div class="kpis"><div class="kpi"><small>XP-Bonus gesamt</small><b>+'+Math.round(eduBonus()*100)+' %</b></div><div class="kpi"><small>Wocheneinkommen aus Investitionen</small><b>'+eur(invWeek())+'</b><span>Auszahlung montags</span></div><div class="kpi"><small>Skips übrig</small><b>'+skipsLeft()+'</b><span>5 frei pro Monat, gekaufte verfallen nicht</span></div></div>'+
+  return life+'<div class="kpis"><div class="kpi"><small>XP-Bonus gesamt</small><b>+'+Math.round(eduBonus()*100)+' %</b></div><div class="kpi"><small>Bonus aus Investitionen</small><b>+'+eur(invHour())+' je Blockstunde</b><span>Auszahlung montags</span></div><div class="kpi"><small>Skips übrig</small><b>'+skipsLeft()+'</b><span>5 frei pro Monat, gekaufte verfallen nicht</span></div></div>'+
   '<div class="grid g3"><div class="card flush"><div class="ch"><h3>Weiterbildung</h3><span class="small muted">mehr XP pro Flug</span></div>'+EDU.map(e=>{const pd=(S.eduPend||[]).find(x=>x.k===e.k);return pd?'<div class="lic"><div><h4>'+esc(e.n)+'</h4><p>+'+Math.round(e.x*100)+' % XP · dauert '+EDUD[e.k]+' Tage</p></div><span class="tag">ab '+esc(dt(pd.at))+'</span></div>':row(e,S.edu.includes(e.k),"+"+Math.round(e.x*100)+" % XP auf jeden Flug ","edu")}).join("")+'</div>'+
-  '<div class="card flush"><div class="ch"><h3>Investitionen</h3><span class="small muted">festes Wocheneinkommen</span></div>'+INV.map(e=>row(e,S.inv.includes(e.k),eur(e.w)+" pro Woche","inv")).join("")+'</div>'+
+  '<div class="card flush"><div class="ch"><h3>Investitionen</h3><span class="small muted">mehr Lohn pro Blockstunde</span></div>'+INV.map(e=>row(e,S.inv.includes(e.k),"+"+eur(e.h)+" je Blockstunde","inv")).join("")+'</div>'+
   '<div class="card flush"><div class="ch"><h3>Skip-Pakete</h3><span class="small muted">Dienstplan-Legs überspringen</span></div>'+SKP.map((p,i)=>'<div class="lic"><div><h4>'+p.n+' Skips</h4><p>'+eur(p.c/p.n)+' pro Skip</p></div><button class="btn sec sm" data-act="skp" data-k="'+i+'"'+(S.money>=p.c?"":" disabled")+'>'+eur(p.c)+'</button></div>').join("")+'</div></div>'}
 
 function statsHTML(){
@@ -1216,7 +1218,7 @@ function statsHTML(){
   return '<div class="kpis"><div class="kpi"><small>Kontostand</small><b class="'+(S.money<0?"neg":"")+'">'+eur(S.money)+'</b></div><div class="kpi"><small>Einnahmen</small><b>'+eur(inc)+'</b></div><div class="kpi"><small>Ausgaben</small><b class="neg">'+eur(out)+'</b></div><div class="kpi"><small>Erfolge</small><b>'+got+' / '+ACH.length+'</b></div></div>'+
   '<div class="card"><div class="ch"><h3>Erfolge</h3><span class="small muted">'+got+' von '+ACH.length+' freigeschaltet</span></div><div class="achs">'+ACH.map(([k,n,d])=>'<div class="ach'+(S.ach[k]?" on":"")+'"><i>'+(S.ach[k]?"✓":"")+'</i><b>'+esc(n)+'</b><span>'+esc(d)+'</span>'+(S.ach[k]?'<small>'+dt(S.ach[k])+'</small>':'')+'</div>').join("")+'</div></div>'+
   '<div class="grid g2"><div class="card"><h3>Wochenabrechnungen</h3>'+(wk.length?'<div class="wk">'+wk.map(p=>'<div title="'+esc("KW "+kw(p.k)+": "+eur(p.gross+p.adj+p.inv))+'"><span style="height:'+((p.gross+p.adj+p.inv)/wmx*100).toFixed(1)+'%"></span><small>KW '+kw(p.k)+'</small></div>').join("")+'</div>'+
-  '<div class="scroll"><table class="stack"><thead><tr><th>Woche</th><th class="r">Stunden</th><th class="r">Flüge</th><th class="r">Lohn</th><th class="r">Bonus</th><th class="r">Investitionen</th></tr></thead><tbody>'+S.pays.slice(0,12).map(p=>'<tr><td data-l="Woche">KW '+kw(p.k)+'</td><td data-l="Stunden" class="r">'+hm(p.min)+'</td><td data-l="Flüge" class="r">'+p.n+'</td><td data-l="Lohn" class="r">'+eur(p.gross)+'</td><td data-l="Bonus" class="r '+(p.adj<0?"neg":"")+'">'+eur(p.adj)+'</td><td data-l="Investitionen" class="r">'+eur(p.inv)+'</td></tr>').join("")+'</tbody></table></div>':'<p class="muted" style="margin:0">Die erste Abrechnung kommt am Montag nach deinem ersten Airline-Flug oder deiner ersten Investition.</p>')+'</div>'+
+  '<div class="scroll"><table class="stack"><thead><tr><th>Woche</th><th class="r">Stunden</th><th class="r">Flüge</th><th class="r">Lohn</th><th class="r">Bonus</th><th class="r">Investitionen</th></tr></thead><tbody>'+S.pays.slice(0,12).map(p=>'<tr><td data-l="Woche">KW '+kw(p.k)+'</td><td data-l="Stunden" class="r">'+hm(p.min)+'</td><td data-l="Flüge" class="r">'+p.n+'</td><td data-l="Lohn" class="r">'+eur(p.gross)+'</td><td data-l="Bonus" class="r '+(p.adj<0?"neg":"")+'">'+eur(p.adj)+'</td><td data-l="Investitionen" class="r">'+eur(p.inv)+'</td></tr>').join("")+'</tbody></table></div>':'<p class="muted" style="margin:0">Die erste Abrechnung kommt am Montag nach deinem ersten Airline-Flug.</p>')+'</div>'+
   '<div class="card"><h3>Nach Bereich</h3><div class="fin">'+(Object.keys(cats).length?Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,v])=>'<div><span>'+esc(c)+'</span><span class="b'+(v<0?" neg":"")+'" style="width:'+(Math.abs(v)/mx*100)+'%"></span><span class="'+(v<0?"neg":"")+'" style="text-align:right">'+eur(v)+'</span></div>').join(""):'<span class="muted">Noch nichts gebucht.</span>')+'</div></div></div>'+
   '<div class="card flush"><div class="ch"><h3>Buchungen</h3></div>'+(S.tx.length?'<div class="scroll"><table class="stack"><thead><tr><th>Datum</th><th>Buchung</th><th class="r">Betrag</th></tr></thead><tbody>'+S.tx.slice(0,80).map(t=>'<tr><td data-l="Datum" class="nw">'+esc(dt(t.ts))+'</td><td data-l="Buchung">'+esc(t.t)+'</td><td data-l="Betrag" class="r nw '+(t.a<0?"neg":"")+'">'+eur(t.a)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">Noch keine Buchungen.</div>')+'</div>'}
 
@@ -1269,7 +1271,7 @@ function finish(){
   else if(c.src==="check"){const ap=S.apps.find(p=>p.al===c.al&&p.res==="inv"),al=alOf(c.al);
     if(ap){ap.at=Date.now();if(!crash&&r.score>=80){ap.res="yes";ap.why=["Prüfungsflug bestanden mit Note "+r.score+"."];S.offers.unshift({al:c.al,ts:Date.now(),exp:Date.now()+WEEK,src:"app"});note="Bestanden. Das Vertragsangebot von "+(al?al.n:"")+" liegt im Jobmarkt."}
       else{ap.res="no";ap.why=["Prüfungsflug nicht bestanden (Note "+r.score+", nötig 80)."];note="Nicht bestanden. Du kannst dich nach 14 Tagen erneut bewerben."}}}
-  else if(c.src==="airline"){const pay=Math.round(rateNow()*act/60);S.week=S.week||{k:monday(Date.now()),min:0,n:0,gross:0};S.week.gross+=pay;S.week.min+=act;S.week.n++;S.am+=act;amt=pay;note=eur(pay)+" Zulage kommen mit der Abrechnung am Montag.";
+  else if(c.src==="airline"){const pay=Math.round(rateNow()*act/60);S.week=S.week||{k:monday(Date.now()),min:0,n:0,gross:0};S.week.gross+=pay;S.week.min+=act;S.week.n++;S.am+=act;amt=pay;note=eur(pay)+" Lohn"+(invHour()?" plus "+eur(Math.round(invHour()*act/60))+" aus Investitionen":"")+" kommen mit der Abrechnung am Montag.";
     if(S.emp&&S.emp.lt>0){if(!crash&&r.score>=70){S.emp.lt--;note+=S.emp.lt?" Line Training: noch "+S.emp.lt+" Flüge mit Trainingskapitän.":" Line Training bestanden, du fliegst jetzt allein als First Officer im Liniendienst.";}else note+=" Line-Check nicht bestanden (unter 70), der Flug zählt nicht fürs Line Training.";}
     if(S.emp&&inProb()){S.emp.ps=(S.emp.ps||0)+(crash?0:r.score);S.emp.pn=(S.emp.pn||0)+1;
       if(S.emp.pn>=5&&S.emp.ps/S.emp.pn<75){const al0=alOf(S.emp.al);S.emp=null;S.sch=null;note+=" "+(al0?al0.n:"Die Airline")+" hat dich in der Probezeit gekündigt (Durchschnittsnote unter 75).";}}
@@ -1280,7 +1282,7 @@ function finish(){
   if(S.flights.length>400)S.flights.length=400;
   if(typeof dnote==="string")note=dnote+" "+note;
   S.last={title:c.fn?c.fn+" "+c.title:c.title,from:c.from,to:altK||c.to,score:r.score,amt,xp,parts:r.parts,note};
-  if(rankIdx()>before)S.promo="Beförderung: "+rankName()+"."+(S.emp?" Dein Gehalt steigt auf "+eur(baseNow())+" im Monat.":"");
+  if(rankIdx()>before)S.promo="Beförderung: "+rankName()+"."+(S.emp?" Dein Stundenlohn steigt auf "+eur(rateNow())+" je Blockstunde.":"");
   if(c.src==="lesson"&&lesDone()===LES.length)S.promo="Flugschule abgeschlossen. Jetzt kannst du die PPL erwerben.";
   S.cur=null;genJobs();tick();tab="home";commit();try{window.scrollTo(0,0)}catch(e){}}
 function msg(t){const m=$("bk-msg");if(m){m.textContent=t;m.classList.remove("hide")}}
