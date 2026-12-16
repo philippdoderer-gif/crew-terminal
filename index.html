@@ -673,6 +673,11 @@ const OPS={
  USW:{rund:["Grand Canyon Airlines","Scenic Airlines"],foto:["Grand Canyon Airlines","Scenic Airlines"],skyd:["Skydive Perris","Skydive Arizona"],frt:["Ameriflight","Empire Airlines (FedEx Feeder)"],ferry:["Ameriflight"],amb:["Care Flight","Guardian Flight"],biz:["Boutique Air","Surf Air"],jet:["NetJets","Wheels Up"]},
  AK:{rund:["Rust's Flying Service","K2 Aviation"],foto:["Rust's Flying Service","K2 Aviation"],skyd:["Skydive Alaska"],frt:["Everts Air Cargo","Wright Air Service"],bush:["Wright Air Service","Grant Aviation","Ryan Air (Alaska)"],ferry:["Grant Aviation"],amb:["LifeMed Alaska","Guardian Flight"],biz:["Ravn Alaska Charter","Grant Aviation"],jet:["NetJets"]}};
 const regionOf=k=>{if(GA[k]&&GA[k][4])return GA[k][4];if(isAK(k))return"AK";const p=ALLAP[k];if(!p)return"DE";if(p[3]<-100)return"USW";if(p[2]<48.2&&p[3]>5.8&&p[3]<16.5)return"ALP";return"DE"};
+const L3=()=>Array.from({length:3},()=>"ABCDEFGHIJKLMNOPQRSTUVWXYZ"[Math.floor(Math.random()*26)]).join("");
+function mkReg(k){const r=regionOf(k);if(r==="USW"||r==="AK")return "N"+rnd(100,999)+L3().slice(0,2);if(r==="ALP")return (ALLAP[k]&&ALLAP[k][0].startsWith("LO")?"OE-K":"HB-")+L3().slice(0,r==="ALP"&&ALLAP[k]&&ALLAP[k][0].startsWith("LO")?2:3);return "D-E"+L3()}
+function flightId(c){if(!c)return null;const alid=c.al||"";
+  if(alid&&c.fn){const a=alOf(alid),ic=ALICAO[alid]||"",num_=c.fn.slice(alid.length);return{op:a?a.n:alid,fn:alid+" "+num_,cs:ic?ic+num_:c.fn}}
+  const op=c.src==="lesson"||c.src==="priv"?"Flugschule "+icao(S.home):(String(c.title).split(" · ")[1]||"Privat");return{op,fn:"",cs:c.reg||""}}
 const opFor=(jk,k)=>{const r=OPS[regionOf(k)]||OPS.DE,l=r[jk]||OPS.USW[jk]||OPS.AK[jk];return l?pick(l):""};
 function genJobs(){
   const out=[],types=JT.filter(t=>hasAll(t.need)&&(!t.ak||isAK(S.loc)));
@@ -830,7 +835,7 @@ function sbURL(c){
   const mins=c.via?Math.round(c.plan/2):c.real?Math.max(20,c.plan-20):c.plan,dep=Math.ceil((now.getHours()*60+now.getMinutes())/5)*5;
   const pax=c.pax!=null&&c.pax?c.pax:t[1]?Math.min(t[1],c.k==="skyd"?t[1]:c.k==="rund"?3:c.src==="lesson"?1:Math.max(1,Math.round(t[1]*.8))):0;
   const q={type:t[0],orig:A[0],dest:B[0],date:String(now.getDate()).padStart(2,"0")+M[now.getMonth()]+String(now.getFullYear()).slice(2),deph:Math.floor(dep/60)%24,depm:dep%60,steh:Math.floor(mins/60),stem:mins%60,pax,units:"KGS",navlog:1,cpt:S.name,manualrmk:"Crew Terminal: "+(c.fn?c.fn+" ":"")+c.title};
-  if(al){q.airline=al;q.fltnum=fn;q.callsign=al+fn}
+  if(al){q.airline=al;q.fltnum=fn;q.callsign=al+fn}else if(c.reg){q.callsign=c.reg.replace("-","");q.reg=c.reg}
   return "https://dispatch.simbrief.com/options/custom?"+Object.entries(q).filter(([k,v])=>v!==""&&v!=null).map(([k,v])=>k+"="+encodeURIComponent(v)).join("&")}
 
 /* ---------- Speichern und Sync ---------- */
@@ -844,7 +849,8 @@ function profsHTML(){
     (on||PR.list.length<2?'':(profAsk===p.id?'<button class="btn" data-act="prof-del-yes" data-id="'+p.id+'">Wirklich löschen</button><button class="btn sec" data-act="prof-del-no">Abbrechen</button>':'<button class="btn sec" data-act="prof-del" data-id="'+p.id+'">Löschen</button>'))+
     '</div></div>'}).join("")+'</div>'+
   '<div class="row"><button class="btn" data-act="prof-new">Neues Profil anlegen</button></div></div>'}
-function commit(){if(S.cur&&!S.cur.start)S.cur.start=Date.now();S.updatedAt=Date.now();saveLocal();clearTimeout(pushT);pushT=setTimeout(pushRemote,900);render()}
+function commit(){if(S.cur&&!S.cur.start)S.cur.start=Date.now();
+  if(S.cur&&!S.cur.al&&!S.cur.reg){if(S.cur.src==="lesson"||S.cur.src==="priv"){S.reg=S.reg||mkReg(S.home);S.cur.reg=S.reg}else S.cur.reg=mkReg(S.cur.from)}S.updatedAt=Date.now();saveLocal();clearTimeout(pushT);pushT=setTimeout(pushRemote,900);render()}
 async function pushRemote(){if(!ref)return;try{await ref.set({json:JSON.stringify(S),updatedAt:S.updatedAt});remoteOk=true;renderSync()}catch(e){}}
 function renderSync(){const el=$("sync");if(!el)return;el.className="sync"+(remoteOk?" on":"");el.lastChild.textContent=remoteOk?"auf allen Geräten gespeichert":"nur dieses Gerät"}
 async function initSync(){
@@ -1031,6 +1037,7 @@ function flightHTML(){
   const phs=PH.map(ph=>ph.it.map((t,i)=>'<label class="chk"><input type="checkbox" id="ck-'+ph.k+i+'" checked> '+esc(t)+'</label>').join("")).join("");
   return '<div class="grid g2"><div class="grid"><div class="card"><div class="ch"><span class="tag red">'+lab+'</span><span class="small muted">'+esc((c.fn?c.fn+" · ":"")+c.title)+'</span></div>'+
   '<div class="route"><div class="ap"><b>'+esc(A[0])+'</b><span>'+esc(A[1])+'</span></div><div class="ln"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z" transform="rotate(90 12 12)"/></svg></div><div class="ap to"><b>'+esc(B[0])+'</b><span>'+esc(B[1])+'</span></div></div>'+
+  (function(){const id=flightId(c);return '<div class="facts fid"><div><small>'+(c.al?"Airline":"Betreiber")+'</small><b>'+esc(id.op)+'</b></div>'+(id.fn?'<div><small>Flugnummer</small><b>'+esc(id.fn)+'</b></div>':'<div><small>Kennzeichen</small><b>'+esc(id.cs||"–")+'</b></div>')+'<div><small>Rufzeichen (ATC)</small><b>'+esc(id.fn?id.cs:(id.cs||"").replace("-",""))+'</b></div></div>'})()+
   '<div class="facts"><div><small>Flugzeug</small><b>'+esc(c.ac)+'</b></div><div><small>Distanz</small><b>'+(c.km?num(c.km)+" km":"lokal")+'</b></div><div><small>Geplante Blockzeit</small><b>'+hm(c.plan)+' h</b></div>'+(V?'<div><small>Wendepunkt</small><b>'+esc(V[0]+" · "+V[1])+'</b></div>':'')+
   '<div><small>'+(c.cost?"Kosten ca.":c.src==="airline"?"Zulage ca.":c.src==="check"?"Prüfung":"Bezahlung bis")+'</small><b>'+(c.cost?eur(c.cost):c.src==="airline"?eur(rateNow()*c.plan/60):c.pay?eur(c.pay):"nur XP")+'</b></div><div><small>XP bei Note 100</small><b>'+num(xpFor(100,c.km))+'</b></div>'+(c.pax?'<div><small>Passagiere</small><b>'+c.pax+'</b></div>':'')+'</div>'+
   '<p class="note">In MSFS 2024 '+esc(c.ac)+' wählen, Start in <b>'+esc(A[0])+'</b>, Ziel <b>'+esc(B[0])+'</b>'+(V?', mit Landung oder Überflug in <b>'+esc(V[0])+'</b>':'')+'. Fehlt das Muster, nimm ein ähnliches.</p>'+
@@ -1220,7 +1227,7 @@ function finish(){
       if(S.emp.pn>=5&&S.emp.ps/S.emp.pn<75){const al0=alOf(S.emp.al);S.emp=null;S.sch=null;note+=" "+(al0?al0.n:"Die Airline")+" hat dich in der Probezeit gekündigt (Durchschnittsnote unter 75).";}}
     if(S.emp)S.emp.last=Date.now();if(S.sch)S.sch.i++;if(S.sch&&S.sch.i>=S.sch.legs.length){S.sch=null;note+=" Dienstplan abgeschlossen."}}
   S.xp+=xp;S.min+=act;S.loc=c.to;S.scSum+=r.score;S.nAll++;
-  S.flights.unshift({ts:Date.now(),src:c.src,title:c.fn?c.fn+" "+c.title:c.title,from:c.from,to:c.to,via:c.via||"",km:c.km||0,ac:c.ac,act,fpm:f.fpm,g:f.g,pit:f.pit,bnk:f.bnk,ias:f.ias,est:f.est,crash,score:r.score,amt,xp});
+  S.flights.unshift({ts:Date.now(),src:c.src,title:c.fn?c.fn+" "+c.title:c.reg?c.reg+" · "+c.title:c.title,from:c.from,to:c.to,via:c.via||"",km:c.km||0,ac:c.ac,act,fpm:f.fpm,g:f.g,pit:f.pit,bnk:f.bnk,ias:f.ias,est:f.est,crash,score:r.score,amt,xp});
   if(S.flights.length>400)S.flights.length=400;
   S.last={title:c.fn?c.fn+" "+c.title:c.title,from:c.from,to:c.to,score:r.score,amt,xp,parts:r.parts,note};
   if(rankIdx()>before)S.promo="Beförderung: "+rankName()+"."+(S.emp?" Dein Gehalt steigt auf "+eur(baseNow())+" im Monat.":"");
