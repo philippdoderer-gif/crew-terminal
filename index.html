@@ -181,6 +181,8 @@ td b{font-weight:700}
 .grid.g2{align-items:start}
 .stars,.al h4 span.stars{color:var(--red);letter-spacing:1px;font-size:13px;white-space:nowrap}
 .lnk{background:none;border:0;padding:0;color:var(--red);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+.plist{display:flex;flex-direction:column;gap:8px;margin-top:6px}.prow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line,#e3e5ea);border-radius:10px}.prow.on{border-color:var(--red)}.prow>div:first-child{display:flex;flex-direction:column;gap:2px}.prow .btn{padding:7px 12px}
+#sname .sw{display:block;margin-top:4px;font-size:12px;color:#fff;opacity:.7}#sname .sw:hover{opacity:1}
 .toast{border:1px solid var(--red);border-left-width:4px;background:var(--pan);border-radius:10px;padding:12px 16px;font-weight:600}
 .evr{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
 .evr:first-child{border-top:0;padding-top:0}
@@ -502,7 +504,16 @@ const LFEEL=[["",""],["butter","Butterweich, kaum gespürt",90],["normal","Norma
 const fresh=()=>({v:2,v3:true,name:"",home:"",loc:"",money:START_MONEY,min:0,am:0,xp:0,scSum:0,nAll:0,lic:{},les:{},tr:[],emp:null,flights:[],tx:[],jobs:[],cur:null,last:null,promo:"",
   offers:[],offGen:0,offLock:0,apps:[],sch:null,schOpt:{len:"all",mode:"round",n:4},skipM:"",skipUsed:0,skipBought:0,edu:[],inv:[],ach:{},week:null,pays:[],worked:[],events:{},updatedAt:0});
 let S=fresh(),tab="home",ref=null,remoteOk=false,pushT=0,confirmReset=false,mode="",fq="",frg="",fonly=false,repo="",pend=null,pct="free",cErr="",cSig="",cOk=false,confirmQuit=false,alSeg="off",draft=null,toast="";
-try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.v===2)S=migrate(Object.assign(fresh(),o))}}catch(e){}
+/* ---------- Profile ---------- */
+const PKEY="xb-career-profiles";
+let PR={act:"p1",list:[{id:"p1",name:""}]},profAsk="",profNew=false;
+try{const r=JSON.parse(localStorage.getItem(PKEY)||"null");if(r&&Array.isArray(r.list)&&r.list.length)PR=r}catch(e){}
+if(!PR.list.some(p=>p.id===PR.act))PR.act=PR.list[0].id;
+const pkey=id=>id==="p1"?KEY:KEY+":"+id;
+function savePR(){try{localStorage.setItem(PKEY,JSON.stringify(PR))}catch(e){}}
+function loadProf(id){let o=null;try{o=JSON.parse(localStorage.getItem(pkey(id))||"null")}catch(e){}return o&&o.v===2?migrate(Object.assign(fresh(),o)):fresh()}
+function profMeta(id,st){const p=PR.list.find(x=>x.id===id);if(!p)return;p.name=st.name||"";p.stage=st.name?stage():"";p.xp=st.xp||0;p.at=st.updatedAt||0}
+S=loadProf(PR.act);
 function migrate(s){
   if(!s.v3){s.v3=true;s.xp=s.flights.reduce((a,f)=>a+Math.round(f.score*.8),0);s.scSum=s.flights.reduce((a,f)=>a+f.score,0);s.nAll=s.flights.length;
     if(s.emp){s.emp.ct=CT[s.emp.ct]?s.emp.ct:"free";s.emp.last=Date.now()}}
@@ -774,13 +785,22 @@ function sbURL(c){
   return "https://dispatch.simbrief.com/options/custom?"+Object.entries(q).filter(([k,v])=>v!==""&&v!=null).map(([k,v])=>k+"="+encodeURIComponent(v)).join("&")}
 
 /* ---------- Speichern und Sync ---------- */
-function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function saveLocal(){try{localStorage.setItem(pkey(PR.act),JSON.stringify(S))}catch(e){}try{profMeta(PR.act,S);savePR()}catch(e){}}
+function switchProf(id){if(id===PR.act)return;saveLocal();PR.act=id;savePR();S=loadProf(id);tab="home";mode="";draft=null;pend=null;confirmReset=false;profAsk="";remoteOk=false;ref=null;
+  if(S.name&&!S.jobs.length)genJobs();tick();render();if(id==="p1")initSync();else renderSync()}
+function profsHTML(){
+  return '<div class="card"><div class="ch"><h3>Profile</h3><span class="small muted">'+PR.list.length+(PR.list.length===1?" Profil":" Profile")+' auf diesem Gerät</span></div>'+
+  '<div class="plist">'+PR.list.map(p=>{const on=p.id===PR.act;return '<div class="prow'+(on?" on":"")+'"><div><b>'+esc(p.name||"Neues Profil")+'</b><span class="small muted">'+(on?"aktiv · ":"")+esc(p.name?(p.stage||"")+" · "+num(p.xp||0)+" XP":"noch nicht gestartet")+'</span></div><div class="row" style="margin:0">'+
+    (on?'':'<button class="btn sec" data-act="prof-go" data-id="'+p.id+'">Wechseln</button>')+
+    (on||PR.list.length<2?'':(profAsk===p.id?'<button class="btn" data-act="prof-del-yes" data-id="'+p.id+'">Wirklich löschen</button><button class="btn sec" data-act="prof-del-no">Abbrechen</button>':'<button class="btn sec" data-act="prof-del" data-id="'+p.id+'">Löschen</button>'))+
+    '</div></div>'}).join("")+'</div>'+
+  '<div class="row"><button class="btn" data-act="prof-new">Neues Profil anlegen</button></div></div>'}
 function commit(){S.updatedAt=Date.now();saveLocal();clearTimeout(pushT);pushT=setTimeout(pushRemote,900);render()}
 async function pushRemote(){if(!ref)return;try{await ref.set({json:JSON.stringify(S),updatedAt:S.updatedAt});remoteOk=true;renderSync()}catch(e){}}
 function renderSync(){const el=$("sync");if(!el)return;el.className="sync"+(remoteOk?" on":"");el.lastChild.textContent=remoteOk?"auf allen Geräten gespeichert":"nur dieses Gerät"}
 async function initSync(){
   try{
-    if(!window.claude||!claude.use)return;
+    if(!window.claude||!claude.use||PR.act!=="p1")return;
     const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
     if(!db||!user)return;
     const id=await user.id();if(!id)return;
@@ -832,7 +852,7 @@ const SUBS={home:"Dein Weg vom Flugschüler zum Senior Captain",jobs:"Flüge ab 
 function renderNav(){
   const badge={flight:S.cur?1:0,airlines:S.offers.length+S.apps.filter(p=>p.res==='inv').length};
   $("nav").innerHTML=TABS.map(([k,n])=>'<button role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+ICONS[k]+'</svg>'+n+(badge[k]?'<em>'+badge[k]+'</em>':'')+'</button>').join("");
-  $("sname").innerHTML=S.name?'<b>'+esc(S.name)+'</b><span>'+esc(stage())+'</span>':'<span>Noch kein Pilot</span>';
+  $("sname").innerHTML=(S.name?'<b>'+esc(S.name)+'</b><span>'+esc(stage())+'</span>':'<span>Noch kein Pilot</span>')+(PR.list.length>1||S.name?'<button class="lnk sw" data-go="prof">Profil wechseln</button>':'');
   $("ttl").textContent=TABS.find(t=>t[0]===tab)[1];
   $("sub").textContent=SUBS[tab];
   $("chips").innerHTML=S.name?
@@ -847,7 +867,7 @@ function startHTML(){
   '<label class="f" style="flex:1 1 260px">Flugschule (Heimatplatz)<select id="hm">'+groups+'</select></label></div>'+
   '<div class="row"><button class="btn" data-act="start">Ausbildung beginnen</button></div>'+
   '<p class="small muted">Alles läuft ohne Verbindung zum Simulator. Du fliegst in MSFS 2024 und füllst danach den Flugbericht aus.</p></div>'+
-  '<div class="card"><h3>So läuft deine Karriere</h3>'+pathHTML()+'</div></div>'}
+  '<div class="card"><h3>So läuft deine Karriere</h3>'+pathHTML()+'</div></div>'+(PR.list.length>1?profsHTML():"")}
 
 function pathHTML(){
   const st=[
@@ -1084,7 +1104,7 @@ function statsHTML(){
 
 function profHTML(){
   if(!S.name)return startHTML();
-  return '<div class="grid g2"><div class="card"><h3>'+esc(S.name)+'</h3><p class="muted" style="margin:0">'+esc(stage())+' · '+num(S.xp)+' XP · Rating '+rating().toFixed(1)+' · Heimatplatz '+esc(icao(S.home)+" "+city(S.home))+' · Lizenzen '+(LIC.filter(l=>S.lic[l.k]).map(l=>l.n).join(", ")||"keine")+' · Muster '+(S.tr.filter(t=>TRS[t]).map(t=>TRS[t].n).join(", ")||"keine")+'</p>'+
+  return profsHTML()+'<div class="grid g2"><div class="card"><h3>'+esc(S.name)+'</h3><p class="muted" style="margin:0">'+esc(stage())+' · '+num(S.xp)+' XP · Rating '+rating().toFixed(1)+' · Heimatplatz '+esc(icao(S.home)+" "+city(S.home))+' · Lizenzen '+(LIC.filter(l=>S.lic[l.k]).map(l=>l.n).join(", ")||"keine")+' · Muster '+(S.tr.filter(t=>TRS[t]).map(t=>TRS[t].n).join(", ")||"keine")+'</p>'+
   '<h3 style="margin-top:8px">Backup</h3><p class="small muted" style="margin:0">Kopiere den Text, um deine Karriere auf einem anderen Gerät einzufügen. Wenn die Seite dich anmeldet, gleicht sie sich sonst von selbst ab.</p>'+
   '<textarea id="bk" aria-label="Backup" spellcheck="false">'+esc(JSON.stringify(S))+'</textarea><div class="row"><button class="btn sec" data-act="copy">Kopieren</button><button class="btn sec" data-act="import">Einfügen und laden</button></div><p class="small muted hide" id="bk-msg"></p></div>'+
   ('<div class="card"><h3>Ausbildung überspringen</h3><p class="muted" style="margin:0">Setzt dich direkt auf ATPL mit allen Lizenzen und 40 Flugstunden, damit du den Jobmarkt ansehen kannst. Dein Konto wird auf mindestens 20.000 € aufgefüllt. Ein offener Flug wird dabei abgebrochen.</p><div class="row"><button class="btn" data-act="skip-train">Ausbildung überspringen</button></div></div>')+
@@ -1189,6 +1209,11 @@ document.addEventListener("click",e=>{
   else if(a==="skip-train"){S.cur=null;LES.forEach(l=>S.les[l.k]=S.les[l.k]||true);LIC.forEach(l=>S.lic[l.k]=true);if(S.min<2400)S.min=2400;if(S.money<20000)addTx("Ausbildung übersprungen: Startkapital",20000-S.money);S.offGen=0;genJobs();tick();toast="Ausbildung übersprungen. Kauf unter Ausbildung eine Musterlizenz, dann schau in den Jobmarkt.";tab="train";commit()}
   else if(a==="reset"){confirmReset=true;render()}
   else if(a==="reset-no"){confirmReset=false;render()}
+  else if(a==="prof-go"){switchProf(b.dataset.id);toast="Profil gewechselt.";render()}
+  else if(a==="prof-new"){const id="p"+Date.now().toString(36);PR.list.push({id,name:""});switchProf(id)}
+  else if(a==="prof-del"){profAsk=b.dataset.id;render()}
+  else if(a==="prof-del-no"){profAsk="";render()}
+  else if(a==="prof-del-yes"){const id=b.dataset.id;if(id!==PR.act){PR.list=PR.list.filter(p=>p.id!==id);try{localStorage.removeItem(pkey(id))}catch(x){}savePR()}profAsk="";render()}
   else if(a==="reset-yes"){S=fresh();confirmReset=false;tab="home";commit()}
 });
 document.addEventListener("input",e=>{
