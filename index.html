@@ -1523,7 +1523,8 @@ const ALC={"EKC":["#2b2b2b", "#d71921"],"QRC":["#5c0632", "#a3195b"],"CXC":["#00
 const OWNC=["#e3342f","#f97316","#f9b000","#16a34a","#0d9488","#0284c7","#4f46e5","#9333ea","#db2777","#64748b"];
 const lum=h=>{const n=parseInt(h.slice(1),16),c=[n>>16,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]};
 const shade=(h,f)=>{const n=parseInt(h.slice(1),16);return "#"+[n>>16,n>>8&255,n&255].map(v=>Math.round(f<0?v*(1+f):v+(255-v)*f).toString(16).padStart(2,"0")).join("")};
-function themeOf(){if(S.own&&(S.gm==="own"||!S.emp)){const a=S.own.col||"#e3342f";return{side:shade(a,-.78),acc:a,name:S.own.name,code:S.own.code}}
+let PREV="";
+function themeOf(){if(PREV){const a=alOf(PREV);if(a){const c=ALC[a.id]||(()=>{const h=hsh(a.id)%360;return["hsl("+h+",55%,14%)","hsl("+h+",75%,50%)"]})();return{side:c[0],acc:c[1],name:a.n,code:a.id,disp:a.fc||a.id}}}if(S.own&&(S.gm==="own"||!S.emp)){const a=S.own.col||"#e3342f";return{side:shade(a,-.78),acc:a,name:S.own.name,code:S.own.code}}
   const a=S.emp&&alOf(S.emp.al);if(a){const c=ALC[a.id]||(()=>{const h=hsh(a.id)%360;return["hsl("+h+",55%,14%)","hsl("+h+",75%,50%)"]})();return{side:c[0],acc:c[1],name:a.n,code:a.id,disp:a.fc||a.id}}
   return{side:"#0a0b0d",acc:"#e3342f",name:"",code:""}}
 const LGK="xb-career-logos";let LGS={};try{LGS=JSON.parse(localStorage.getItem(LGK)||"{}")||{}}catch(e){LGS={}}
@@ -1536,6 +1537,8 @@ function lgImport(files){const ids=new Set((typeof AL!=="undefined"?AL:[]).map(a
     const put=u=>{LGS[code]=u;n++;left--;done()};
     rd.onload=()=>{if(/svg/.test(file.type)||/\.svg$/i.test(file.name)){put(rd.result);return}const im=new Image();im.onload=()=>{const sc=Math.min(1,256/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));c.getContext("2d").drawImage(im,0,0,c.width,c.height);put(c.toDataURL("image/png"))};im.onerror=()=>{left--;skip.push(file.name);done()};im.src=rd.result};rd.readAsDataURL(file)});
   done()}
+function prevHTML(){const L=AL.slice().sort((x,y)=>x.n.localeCompare(y.n,"de"));
+  return '<div class="card"><div class="ch"><h3>Design-Vorschau</h3>'+(PREV?'<button class="btn sec sm" data-act="prev-x">Vorschau beenden</button>':'')+'</div><p class="small muted" style="margin:0">Sieh dir an, wie die App bei jeder Airline aussieht. Dein Spielstand ändert sich dabei nicht.</p><div class="row"><select id="th-prev" aria-label="Airline für die Vorschau"><option value="">Eigenes Design</option>'+L.map(a=>'<option value="'+a.id+'"'+(PREV===a.id?" selected":"")+'>'+esc(a.n)+'</option>').join("")+'</select><button class="btn sec sm" data-act="prev-n" aria-label="Nächste Airline">Nächste</button></div></div>'}
 function logoHTML(){const t=themeOf(),k=logoKey(),cnt=Object.keys(LGS).filter(x=>!/^OWN:/.test(x)).length;
   const imp='<div class="card"><div class="ch"><h3>Logo-Paket importieren</h3></div><p class="small muted">Entpacke dein Logo-Paket und wähle alle Dateien auf einmal aus (Strg+A). Jede Datei wird über das Kürzel am Anfang des Namens ihrer Airline zugeordnet, z. B. LH_Lufthansa.svg. Gespeichert wird nur in diesem Browser.'+(cnt?' Aktuell gespeichert: '+cnt+' Logos.':'')+'</p><div class="row" style="gap:12px;flex-wrap:wrap"><label class="btn">Dateien wählen<input type="file" id="lg-imp" accept="image/*,.svg" multiple style="display:none"></label>'+(cnt?'<button class="btn sec" data-act="lg-clr">Alle Logos entfernen</button>':'')+'</div></div>';
   if(!k)return imp;const u=LGS[k];
@@ -1908,7 +1911,7 @@ function statsHTML(){
 
 function profHTML(){
   if(!S.name)return startHTML();
-  return profsHTML()+logoHTML()+tlHTML()+'<div class="card"><div class="ch"><h3>Profil gestalten</h3></div><div class="phead">'+avHTML(S,64)+'<div><b>'+esc(S.name)+(S.call?' · „'+esc(S.call)+'“':'')+'</b><span class="small muted">'+esc([S.tit,S.nat,S.diff&&DIFF[S.diff]?"Schwierigkeit "+DIFF[S.diff].n:""].filter(Boolean).join(" · "))+'</span>'+(S.bio?'<p class="small" style="margin:4px 0 0">'+esc(S.bio)+'</p>':'')+'</div></div>'+
+  return prevHTML()+profsHTML()+logoHTML()+tlHTML()+'<div class="card"><div class="ch"><h3>Profil gestalten</h3></div><div class="phead">'+avHTML(S,64)+'<div><b>'+esc(S.name)+(S.call?' · „'+esc(S.call)+'“':'')+'</b><span class="small muted">'+esc([S.tit,S.nat,S.diff&&DIFF[S.diff]?"Schwierigkeit "+DIFF[S.diff].n:""].filter(Boolean).join(" · "))+'</span>'+(S.bio?'<p class="small" style="margin:4px 0 0">'+esc(S.bio)+'</p>':'')+'</div></div>'+
   '<label class="f">Name<input type="text" id="pf-name" maxlength="30" value="'+esc(S.name)+'"></label>'+profFields(S,false)+'<div class="row"><button class="btn" data-act="prof-save">Speichern</button></div></div>'+'<div class="grid g2"><div class="card"><h3>'+esc(S.name)+'</h3><p class="muted" style="margin:0">'+esc(stage())+' · '+num(S.xp)+' XP · Rating '+rating().toFixed(1)+' · Heimatplatz '+esc(icao(S.home)+" "+city(S.home))+' · Lizenzen '+(LIC.filter(l=>S.lic[l.k]).map(l=>l.n).join(", ")||"keine")+' · Muster '+(S.tr.filter(t=>TRS[t]).map(t=>TRS[t].n).join(", ")||"keine")+'</p>'+
   '<h3 style="margin-top:8px">Backup</h3><p class="small muted" style="margin:0">Kopiere den Text, um deine Karriere auf einem anderen Gerät einzufügen. Wenn die Seite dich anmeldet, gleicht sie sich sonst von selbst ab.</p>'+
   '<textarea id="bk" aria-label="Backup" spellcheck="false">'+esc(JSON.stringify(S))+'</textarea><div class="row"><button class="btn sec" data-act="copy">Kopieren</button><button class="btn sec" data-act="import">Einfügen und laden</button></div><p class="small muted hide" id="bk-msg"></p></div>'+
@@ -2111,7 +2114,8 @@ frg=S.worked.length?"":S.pref||"";
 if(S.cur)setTimeout(()=>wxUpdate(true),300);
 if(S.name&&!S.jobs.length)genJobs();
 try{LOGO0=document.querySelector(".logo").innerHTML}catch(e){}
-document.addEventListener("change",e=>{if(e.target.id==="lg-imp"&&e.target.files)lgImport(e.target.files)});
+document.addEventListener("change",e=>{if(e.target.id==="lg-imp"&&e.target.files)lgImport(e.target.files);if(e.target.id==="th-prev"){PREV=e.target.value;render()}});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act=prev-x],[data-act=prev-n]");if(!b)return;if(b.dataset.act==="prev-x")PREV="";else{const L=AL.slice().sort((x,y)=>x.n.localeCompare(y.n,"de")),i=L.findIndex(a=>a.id===PREV);PREV=L[(i+1)%L.length].id}render()});
 document.addEventListener("change",e=>{const f=e.target;if(f.id!=="lg-file"||!f.files||!f.files[0])return;const file=f.files[0],k=f.dataset.k,rd=new FileReader();
   if(/svg/.test(file.type)){rd.onload=()=>saveLogo(k,rd.result);rd.readAsDataURL(file);return}
   rd.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,256/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));c.getContext("2d").drawImage(im,0,0,c.width,c.height);saveLogo(k,c.toDataURL("image/png"))};im.onerror=()=>alert("Bild konnte nicht gelesen werden.");im.src=rd.result};rd.readAsDataURL(file)});
