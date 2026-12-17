@@ -295,6 +295,7 @@ main>*:nth-child(2){animation-delay:.04s}main>*:nth-child(3){animation-delay:.08
 .logo b.mono.img{background:#fff;padding:4px}.logo b.mono img{width:100%;height:100%;object-fit:contain}.lgprev{max-height:64px;max-width:200px;object-fit:contain;background:#fff;border-radius:10px;padding:6px;border:1px solid var(--line)}.hero .hlogo{position:absolute;right:28px;top:24px;max-height:56px;max-width:180px;object-fit:contain;background:rgba(255,255,255,.92);border-radius:12px;padding:8px 12px;z-index:2}
 @media(max-width:700px){.hero .hlogo{position:static;order:-1;max-height:40px}}
 .lgi{height:22px;max-width:70px;object-fit:contain;vertical-align:middle;margin-right:8px;background:#fff;border-radius:5px;padding:2px 4px}
+.sigpad{position:relative;border:1.5px dashed var(--line);border-radius:12px;background:#fff;overflow:hidden}.sigpad canvas{display:block;width:100%;height:150px;touch-action:none;cursor:crosshair;background:linear-gradient(transparent 108px,#c9ced8 108px,#c9ced8 110px,transparent 110px)}.sigpad em{position:absolute;left:16px;top:14px;font-style:normal;font-size:13px;color:#98a0ad;pointer-events:none}.sigpad.has em{display:none}.sigpad .btn{position:absolute;right:8px;top:8px}
 .fanote{font-size:11px;color:rgba(255,255,255,.4);margin-top:6px;line-height:1.35}
 </style>
 </head>
@@ -1693,7 +1694,8 @@ function contractHTML(a,src){
   '<ol class="small muted" style="margin:0;padding-left:18px;display:grid;gap:4px"><li>Bezahlt wird nur pro Blockstunde. Der Stundenlohn richtet sich nach deinem Rang, den Sternen der Airline und ihrer Verfügbarkeit und steigt mit jeder Beförderung. Abgerechnet wird jeden Montag für die Vorwoche. Ticket-Flüge und freie Jobs zählen nicht.</li><li>Geflogen werden die Umläufe aus deinem Dienstplan. Pro Monat sind 5 Skips frei.</li><li>Ohne Flüge endet der Vertrag: bei Sorgenfrei nach 3 Monaten, sonst nach einem Monat.</li><li>Probezeit 6 Monate: Liegt deine Durchschnittsnote nach mindestens 5 Flügen unter 75, kündigt dir die Airline.</li>'+(!S.worked.length?'<li>Line Training: Deine ersten '+LT_N+' Flüge fliegst du mit Trainingskapitän. Jeder braucht mindestens Note 70.</li><li>Schulungsbindung: Die Airline zahlt deine Einweisung. Kündigst du in den ersten 12 Monaten, zahlst du anteilig bis zu '+eur(BOND_C)+' zurück.</li>':'')+'</ol>'+
   (old?'<p class="note">Mit der Unterschrift endet dein Vertrag bei '+esc(old.n)+'. Dein aktueller Dienstplan wird verworfen.'+(bondLeft()?' Wegen der Schulungsbindung zahlst du '+eur(bondLeft())+' zurück.':'')+'</p>':'')+
   '<label class="chk"><input type="checkbox" id="c-ok"'+(cOk?" checked":"")+'> Ich habe die Bedingungen gelesen und bin einverstanden.</label>'+
-  '<label class="f">Unterschrift (dein Name)<input type="text" id="c-sig" autocomplete="off" class="sig" value="'+esc(cSig)+'"></label>'+
+  '<div class="f"><span>Unterschrift</span><div class="sigpad"><canvas id="c-pad" width="900" height="220" aria-label="Unterschriftenfeld"></canvas><em>Hier mit Maus, Stift oder Finger unterschreiben</em><button type="button" class="btn sec sm" data-act="pad-clr">Löschen</button></div></div>'+
+  '<label class="f">oder Namen tippen<input type="text" id="c-sig" autocomplete="off" class="sig" value="'+esc(cSig)+'"></label>'+
   (cErr?'<p class="err">'+esc(cErr)+'</p>':'')+
   '<div class="row"><button class="btn" data-act="sign" data-id="'+a.id+'">Vertrag unterzeichnen</button><button class="btn sec" data-act="decline" data-id="'+a.id+'">Angebot ablehnen</button></div></div>'+
   '<div class="grid">'+mapCard("Streckennetz "+a.n,pts,lines,a.hubs.concat(a.dest.slice(0,60)),'<span><i></i>'+(net?num(a.nroutes)+" echte Strecken":"typische Strecken")+'</span><span><i class="r"></i>Hubs und Flugzeuge in der Luft</span>',aiFlightsOf(a,16,Date.now()))+fleetHTML(a)+
@@ -1775,8 +1777,14 @@ function render(){
   if(/^(f-|ck-|nm|hm|bk|fq|frg|fonly|repo|c-|sb-|o-)/.test(id)&&$("main").contains(ae)){if(/^(fq|frg|fonly)$/.test(id))$("al-list").innerHTML=alItems();return}
   renderDlg();
   $("main").innerHTML=(toast?'<div class="toast" role="status">'+esc(toast)+'</div>':'')+(tab==="home"&&S.name?heroHTML():'')+VIEWS[tab]();
-  toast="";
+  toast="";padInit();
 }
+let cPad="",PADD=null;
+function padInit(){const c=$("c-pad");if(!c||!cPad)return;const im=new Image();im.onload=()=>c.getContext("2d").drawImage(im,0,0);im.src=cPad;c.parentNode.classList.add("has")}
+function padPt(c,e){const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]}
+document.addEventListener("pointerdown",e=>{const c=e.target.closest&&e.target.closest("#c-pad");if(!c)return;e.preventDefault();c.setPointerCapture&&c.setPointerCapture(e.pointerId);const x=c.getContext("2d");x.lineWidth=4;x.lineCap=x.lineJoin="round";x.strokeStyle="#0b1d4a";const p=padPt(c,e);x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(p[0]+.1,p[1]+.1);x.stroke();PADD={c,x,p};c.parentNode.classList.add("has")});
+document.addEventListener("pointermove",e=>{if(!PADD)return;const p=padPt(PADD.c,e),q=PADD.p,m=[(p[0]+q[0])/2,(p[1]+q[1])/2];PADD.x.quadraticCurveTo(q[0],q[1],m[0],m[1]);PADD.x.stroke();PADD.x.beginPath();PADD.x.moveTo(m[0],m[1]);PADD.p=p});
+document.addEventListener("pointerup",()=>{if(!PADD)return;cPad=PADD.c.toDataURL("image/png");PADD=null});
 function go(t){if(t==="flight"&&S.cur)setTimeout(()=>wxUpdate(),50);if(t!=="airlines"){pend=null;confirmQuit=false}tab=t;confirmReset=false;const a=document.activeElement;if(a&&a.blur)a.blur();render();try{window.scrollTo(0,0)}catch(e){}}
 function pendTick(){const now=Date.now(),done=[];
   S.trPend=(S.trPend||[]).filter(t=>{if(t.at>now)return true;if(!S.tr.includes(t.k))S.tr.push(t.k);done.push(TRS[t.k]?TRS[t.k].n:t.k);return false});
@@ -1852,6 +1860,7 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b)return;
   const a=b.dataset.act;
   if(a.startsWith("own-")&&ownAct(a,b))return;
+  if(a==="pad-clr"){cPad="";const c=$("c-pad");if(c){c.getContext("2d").clearRect(0,0,c.width,c.height);c.parentNode.classList.remove("has")}return}
   if(a==="lg-clr"){Object.keys(LGS).forEach(x=>{if(!/^OWN:/.test(x))delete LGS[x]});saveLogo("_","");return}
   if(a==="lg-del"){saveLogo(b.dataset.k,"");return}
   if(a==="tj"){timeJump(+b.dataset.v);tick();toast="Zeit vorgespult. Spielzeit jetzt "+dtt(Date.now())+".";commit();return}
@@ -1889,13 +1898,15 @@ document.addEventListener("click",e=>{
   else if(a==="inv"){const it=INV.find(x=>x.k===b.dataset.k);if(!it||S.inv.includes(it.k)||S.money<it.c)return;S.inv.push(it.k);addTx("Shop: "+it.n,-it.c);tick();commit()}
   else if(a==="skp"){const p=SKP[+b.dataset.k];if(!p||S.money<p.c)return;S.skipBought+=p.n;addTx("Shop: "+p.n+" Skips",-p.c);commit()}
   else if(a==="apply"){const al=alOf(b.dataset.id);if(!al||applyWhy(al).length)return;S.apps.unshift({al:al.id,ts:Date.now(),d:rnd(3,7)});if(S.apps.length>60)S.apps.length=60;toast="Bewerbung an "+al.n+" gesendet. Antwort in 3 bis 7 Werktagen.";alSeg="app";commit()}
-  else if(a==="offer"){pend=b.dataset.id;pct="free";cErr="";cSig="";cOk=false;go("airlines")}
+  else if(a==="offer"){pend=b.dataset.id;pct="free";cErr="";cSig="";cPad="";cOk=false;go("airlines")}
   else if(a==="c-close"){pend=null;cErr="";go("airlines")}
   else if(a==="decline"){S.offers=S.offers.filter(o=>o.al!==b.dataset.id);pend=null;commit()}
   else if(a==="sign"){const al=alOf(b.dataset.id);if(!al)return;
     const sig=$("c-sig").value.trim();cSig=sig;cOk=$("c-ok").checked;
     if(!cOk){cErr="Bestätige zuerst, dass du die Bedingungen gelesen hast.";render();return}
-    if(sig.toLowerCase()!==S.name.trim().toLowerCase()){cErr="Die Unterschrift muss deinem Pilotennamen entsprechen: "+S.name;render();return}
+    if(!cPad&&!sig){cErr="Bitte unterschreibe im Feld oder tippe deinen Namen.";render();return}
+    if(!cPad&&sig.toLowerCase()!==S.name.trim().toLowerCase()){cErr="Die Unterschrift muss deinem Pilotennamen entsprechen: "+S.name;render();return}
+    if(cPad&&!lockLeft()){S.sigImg=cPad;cPad=""}
     if(lockLeft()){cErr="Kündigungsfrist bei deinem aktuellen Arbeitgeber: noch "+Math.ceil(lockLeft()/DAY)+" Tage.";render();return}
     const bl=bondLeft(),oldAl=S.emp&&alOf(S.emp.al);if(bl)addTx("Rückzahlung Schulungskosten: "+(oldAl?oldAl.n:"alter Arbeitgeber"),-bl);
     const first=!S.worked.length,base=al.hubs.includes(S.cBase)?S.cBase:al.hubs[0];
