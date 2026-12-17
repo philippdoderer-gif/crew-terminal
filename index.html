@@ -1805,7 +1805,7 @@ function flightHTML(){
   '<label class="f">Falls sich nichts öffnet: Link kopieren und im Browser einfügen<input type="text" id="sb-url" readonly value="'+esc(sb)+'"></label>'+
   '<p class="small muted" style="margin:0" id="sb-msg">Typ, Strecke, Datum, Abflugzeit, Flugzeit'+(c.src==="airline"?", Airline, Flugnummer":"")+(c.cgo?' und Fracht':' und Passagiere')+' sind schon eingetragen. Bei SimBrief musst du eingeloggt sein.</p></div>'+
   mapCard("Route",pts,lines,null,'<span><i class="r"></i>Route</span>')+'</div>'+
-  wxHTML()+'<div class="card"><h3>Flugbericht</h3>'+(c.start?'<p class="note" style="margin:0 0 8px">Echtzeit: Flug begonnen '+esc(dtt(c.start))+'. Bericht frühestens ab <b>'+esc(dtt(c.start+c.plan*.75*60000))+'</b>.</p>'+(Date.now()<c.start+c.plan*60000?'<div class="row" style="margin:0 0 10px"><button class="btn sec sm" data-act="tj-flight">Zeit bis zur Landung vorspulen ('+hm(Math.max(0,(c.start+c.plan*60000-Date.now())/60000))+' h)</button></div>':''):'')+''+'<p class="small muted" style="margin:0">Du startest mit 100 Punkten. Abzug gibt es für harte Landungen, hohe G-Kraft, schlechten Pitch oder Querneigung beim Aufsetzen und eine Flugzeit weit neben dem Plan.</p>'+
+  wxHTML()+'<div class="card" id="fx-card">'+fxHTML()+'</div><div class="card"><h3>Flugbericht</h3>'+(c.start?'<p class="note" style="margin:0 0 8px">Echtzeit: Flug begonnen '+esc(dtt(c.start))+'. Bericht frühestens ab <b>'+esc(dtt(c.start+c.plan*.75*60000))+'</b>.</p>'+(Date.now()<c.start+c.plan*60000?'<div class="row" style="margin:0 0 10px"><button class="btn sec sm" data-act="tj-flight">Zeit bis zur Landung vorspulen ('+hm(Math.max(0,(c.start+c.plan*60000-Date.now())/60000))+' h)</button></div>':''):'')+''+'<p class="small muted" style="margin:0">Du startest mit 100 Punkten. Abzug gibt es für harte Landungen, hohe G-Kraft, schlechten Pitch oder Querneigung beim Aufsetzen und eine Flugzeit weit neben dem Plan.</p>'+
   (S.noTlp?
   '<div class="row"><label class="f" style="flex:1 1 120px">Blockzeit (Min.)<input type="number" id="f-min" inputmode="numeric" min="1" value="'+c.plan+'"></label><label class="f" style="flex:2 1 200px">Wie war die Landung?<select id="f-feel">'+LFEEL.map(x=>'<option value="'+x[0]+'">'+(x[1]||"Bitte wählen")+'</option>').join("")+'</select></label></div>'+
   '<p class="small muted" style="margin:0">Ohne Track Log Pro wird die Landung nach deinem Gefühl bewertet. <button class="lnk" data-act="tlp-on">Mit Track Log Pro bewerten</button></p>'
@@ -1956,8 +1956,54 @@ function render(){
   if(/^(f-|ck-|nm|hm|bk|fq|frg|fonly|repo|c-|sb-|o-)/.test(id)&&$("main").contains(ae)){if(/^(fq|frg|fonly)$/.test(id))$("al-list").innerHTML=alItems();return}
   renderDlg();
   $("main").innerHTML=(toast?'<div class="toast" role="status">'+esc(toast)+'</div>':'')+(tab==="home"&&S.name?heroHTML():'')+VIEWS[tab]();
-  toast="";padInit();
+  toast="";padInit();fxSync();
 }
+
+/* ---------- Live-Daten über FS2EFB und die PC-Brücke ---------- */
+const FX={ok:false,live:false,timer:null,since:0,n:0,last:null,busy:false};
+const FXURL="http://localhost:5544/live";
+const fxKm=(a,b)=>{const r=Math.PI/180,d=Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lon-a.lon)*r/2)**2;return 12742*Math.asin(Math.sqrt(d))};
+function fxNear(s){let best=null,bd=9;for(const k in ALLAP){const q=ALLAP[k];if(!q||q.length<4)continue;const d=fxKm(s,{lat:q[2],lon:q[3]});if(d<bd){bd=d;best=k}}return best}
+function fxSync(){const want=!!(S.cur&&S.fxOn);if(want&&!FX.timer){FX.since=Math.max(FX.since,Date.now()-60000);FX.timer=setInterval(fxPoll,1000);fxPoll()}else if(!want&&FX.timer){clearInterval(FX.timer);FX.timer=null;FX.ok=FX.live=false}}
+async function fxPoll(){if(FX.busy)return;FX.busy=true;
+  try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),2500);
+    const r=await fetch(FXURL+"?since="+FX.since,{cache:"no-store",signal:ctl.signal});clearTimeout(to);const j=await r.json();
+    FX.ok=true;FX.n=j.n||0;FX.live=j.age>=0&&j.age<5000;
+    (j.s||[]).forEach(d=>{const n=k=>{const v=parseFloat(d[k]);return isNaN(v)?0:v};const t=+d.t||Date.now();if(t<=FX.since)return;FX.since=t;
+      const x={t,lat:n("lat"),lon:n("long"),alt:n("GPSalt")*3.28084,gs:n("GRspeed")*1.94384,ias:n("IAS")*1.94384,vs:n("VS")*196.85,pit:n("pitch"),bnk:n("bank"),hdg:n("GPStrack")};
+      FX.last=x;fxTrack(x)});
+  }catch(e){FX.ok=false;FX.live=false}
+  FX.busy=false;fxPaint()}
+function fxTouch(b){const g=b[b.length-1].alt;let i=b.length-1;while(i>0&&b[i-1].alt<=g+15)i--;
+  const w=b.slice(Math.max(0,i-1),i+1);let m=w[0];w.forEach(x=>{if(x.vs<m.vs)m=x});
+  return{fpm:Math.round(Math.abs(m.vs)),pit:Math.round(Math.abs(m.pit)*10)/10,bnk:Math.round(Math.abs(m.bnk)*10)/10,lias:Math.round(m.ias),ldg:b[i].t}}
+function fxTrack(x){const c=S.cur;if(!c)return;const T=c.trk||(c.trk={ph:"pre",b:[]});const b=T.b;b.push(x);if(b.length>90)b.shift();let ch=false;
+  if(T.ph==="pre"&&x.gs>3){T.ph="taxi";T.offb=x.t;T.dep=fxNear(x);ch=true}
+  if((T.ph==="pre"||T.ph==="taxi")&&x.gs>40&&T.roll==null)T.roll=x.alt;
+  if((T.ph==="pre"||T.ph==="taxi")&&T.roll!=null&&x.gs>50&&x.alt>T.roll+80){T.ph="air";T.toff=x.t;T.offb=T.offb||x.t;ch=true}
+  if(T.ph==="air"){T.max=Math.max(T.max||0,Math.round(x.alt));if(T.lp)T.km=(T.km||0)+fxKm(T.lp,x);T.lp={lat:x.lat,lon:x.lon};
+    if(x.gs<40&&b.length>5){Object.assign(T,fxTouch(b));T.ph="land";T.arr=fxNear(x);ch=true}}
+  if(T.ph==="land"){if(x.gs<1){T.st=(T.st||0)+1;if(T.st>=15){T.ph="park";T.onb=x.t;ch=true}}else T.st=0}
+  if(ch){T.b=b.slice(-90);saveLocal()}}
+const FXPH={pre:"Am Gate",taxi:"Rollen",air:"In der Luft",land:"Gelandet, rollt zum Gate",park:"Abgestellt"};
+function fxHTML(){const c=S.cur;if(!c)return"";
+  if(!S.fxOn)return'<div class="ch"><h3>Live-Verbindung</h3></div><p class="small muted" style="margin:0 0 10px">Mit FS2EFB im Simulator und der Live-Brücke auf deinem PC erkennt die App Start, Landung, Zeiten und Landerate selbst.</p><div class="row"><button class="btn sec sm" data-act="fx-on">Live-Verbindung einschalten</button></div>';
+  return'<div class="ch"><h3>Live-Verbindung</h3><button class="lnk" data-act="fx-off">Ausschalten</button></div><div id="fx-box">'+fxBox()+'</div>'}
+function fxBox(){const c=S.cur,T=(c&&c.trk)||{ph:"pre"},x=FX.last,B=ALLAP[c.to];
+  let h=!FX.ok?'<p class="note" style="margin:0">Keine Verbindung zur Live-Brücke. Starte auf diesem PC <b>Live-Bruecke-starten.bat</b> und lass das Fenster offen. <a href="https://philippdoderer-gif.github.io/crew-terminal/live/Crew-Terminal-Live-Bruecke.zip">Brücke herunterladen</a></p>'
+   :!FX.live?'<p class="note" style="margin:0">Die Brücke läuft, aber es kommen gerade keine Daten aus MSFS. Trag im FS2EFB-Panel im Simulator die IP-Adresse aus dem Brückenfenster ein (mit :5544).</p>'
+   :'<p class="small" style="margin:0 0 8px"><b style="color:var(--ok,#16a34a)">●</b> Live verbunden · '+esc(FXPH[T.ph]||"")+'</p>';
+  if(FX.live&&x)h+='<div class="facts"><div><small>Höhe</small><b>'+num(Math.round(x.alt))+' ft</b></div><div><small>Groundspeed</small><b>'+Math.round(x.gs)+' kt</b></div><div><small>Vertikal</small><b>'+Math.round(x.vs)+' ft/min</b></div>'+(B&&B.length>3?'<div><small>Bis '+esc(B[0])+'</small><b>'+num(Math.round(fxKm(x,{lat:B[2],lon:B[3]})))+' km</b></div>':'')+'</div>';
+  const t=k=>T[k]?new Date(T[k]).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}):"–";
+  if(T.offb)h+='<div class="facts"><div><small>Abblock</small><b>'+t("offb")+'</b></div><div><small>Start</small><b>'+t("toff")+'</b></div><div><small>Landung</small><b>'+t("ldg")+'</b></div><div><small>Anblock</small><b>'+t("onb")+'</b></div></div>';
+  if(T.fpm!=null){const wrong=T.arr&&T.arr!==c.to&&T.arr!==c.via;
+    h+='<p class="note" style="margin:8px 0">Landung erkannt'+(T.arr?' in <b>'+esc(icao(T.arr))+'</b>':'')+': <b>'+T.fpm+' ft/min</b>, Pitch '+String(T.pit).replace(".",",")+'°, Querneigung '+String(T.bnk).replace(".",",")+'°, '+T.lias+' kt.'+(wrong?' <b>Achtung:</b> Das ist nicht dein Zielflughafen.':'')+'</p><div class="row"><button class="btn sm" data-act="fx-fill">In den Flugbericht übernehmen</button></div>'}
+  return h}
+function fxPaint(){const e=$("fx-box");if(e)e.innerHTML=fxBox()}
+function fxFill(){const c=S.cur,T=c&&c.trk;if(!T)return;if(S.noTlp){S.noTlp=false;commit()}
+  const end=T.onb||Date.now(),st=T.offb||T.toff,set=(id,v)=>{const e=$(id);if(e&&v!=null)e.value=String(v).replace(".",",")};
+  if(st)set("f-min",Math.max(1,Math.round((end-st)/60000)));set("f-fpm",T.fpm);set("f-pit",T.pit);set("f-bnk",T.bnk);set("f-ias",T.lias);
+  const m=$("f-tlpmsg");if(m)m.textContent="Live-Werte übernommen."}
 let cPad="",PADD=null;
 function padInit(){const c=$("c-pad");if(!c||!cPad)return;const im=new Image();im.onload=()=>c.getContext("2d").drawImage(im,0,0);im.src=cPad;c.parentNode.classList.add("has")}
 function padPt(c,e){const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]}
@@ -2066,6 +2112,8 @@ document.addEventListener("click",e=>{
     if(!l){alertMsg("Für den Prüfungsflug fehlt dir die Lizenz für ein Muster der Flotte.");return}
     S.loc=hub;S.cur=Object.assign(l,{src:"check",title:"Prüfungsflug "+al.n});go("flight");commit()}
   else if(a==="tlp-on"||a==="tlp-off"){S.noTlp=a==="tlp-off";commit()}
+  else if(a==="fx-on"||a==="fx-off"){S.fxOn=a==="fx-on";commit()}
+  else if(a==="fx-fill"){fxFill()}
   else if(a==="repo"){const k=$("repo").value,c=Math.round(40+dist(S.loc,k)*0.12);if(S.money<c){alertMsg("Dafür reicht dein Kontostand nicht.");return}addTx("Umsetzen: "+icao(S.loc)+" → "+icao(k),-c);S.loc=k;repo="";genJobs();commit()}
   else if(a==="lic"){const l=LIC.find(x=>x.k===b.dataset.k);if(!l||!licReady(l)||S.money<l.c)return;S.lic[l.k]=true;tl(l.n+" erworben");if(l.k==="atpl"&&!medOk())S.med=Date.now()+365*DAY;addTx("Ausbildung: "+l.n+" "+l.l,-l.c);S.promo=l.n+" erworben. Neu: "+l.u+".";genJobs();tick();tab="home";commit()}
   else if(a==="tr"){const k=b.dataset.k,t=TRS[k];const tc=trCost(k);if(!t||S.tr.includes(k)||S.money<tc)return;if((S.trPend||[]).some(x=>x.k===k))return;S.trPend=S.trPend||[];const at=Date.now()+TR_DAYS(k)*DAY;S.trPend.push({k,at});if(tc)addTx("Musterberechtigung: "+t.n,-tc);toast="Musterberechtigung "+t.n+" erworben.";tick();commit()}
