@@ -355,6 +355,11 @@ body,.main,main{background:light-dark(color-mix(in srgb,var(--pri) 6%,#eef0f3),c
 
 .next .btn:disabled,.hero .btn:disabled{opacity:1;background:transparent;color:rgba(255,255,255,.55);border:1px dashed rgba(255,255,255,.35);box-shadow:none}
 @media(max-width:600px){.kpis{grid-template-columns:1fr 1fr;gap:10px}.kpi b{font-size:24px}.kpi span{font-size:12.5px}}
+
+.plist.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.pgrid .prow{flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px}
+.pgrid .prow>div{display:flex;flex-direction:column;gap:2px}
+.fleetc{grid-column:1/-1}.fleetc label.f{max-width:360px}
 </style>
 </head>
 <body>
@@ -1161,15 +1166,15 @@ function startOpc(){if(!S.emp||S.cur)return;if(S.emp.opcRetry&&Date.now()<S.emp.
 function crewHTML(){const e=S.emp,a=alOf(e.al);if(!a)return"";const pct=Math.round(senPct()*100),fams=famsOf(a).filter(f=>TRS[f]),cur=e.fam||fams.find(f=>S.tr.includes(f));
   const opcIn=e.opc?Math.ceil((e.opc-Date.now())/DAY):0;
   let h='<div class="grid g2"><div class="card"><div class="ch"><h3>Laufbahn bei '+esc(a.n)+'</h3><span class="small muted">Seniorität</span></div>'+
-  '<div class="facts"><div><small>Senioritätsnummer</small><b>#'+num(e.sen||0)+' von '+num(e.senN||0)+'</b></div><div><small>Position</small><b>Top '+pct+' %</b></div><div><small>Passagierzufriedenheit</small><b>'+(satAvg()==null?"–":satAvg()+" %")+'</b></div><div><small>Abmahnungen</small><b>'+(e.warn||0)+'</b></div></div>'+
+  '<div class="facts"><div><small>Senioritätsnummer</small><b>#'+num(e.sen||0)+' von '+num(e.senN||0)+'</b></div><div><small>Position</small><b>Top '+pct+' %</b></div><div><small>'+(a.r==="CG"?"Kundenbewertung":"Passagierzufriedenheit")+'</small><b>'+(satAvg()==null?"–":satAvg()+" %")+'</b></div><div><small>Abmahnungen</small><b>'+(e.warn||0)+'</b></div></div>'+
   '<p class="small muted" style="margin:0">Du rückst jede Woche nach, schneller mit vielen Blockstunden. Captain-Upgrade ab Top '+Math.round(UPG_SEN*100)+' %, Langstrecke ab Top '+Math.round(WIDE_SEN*100)+' %.</p>';
   if(!S.cptOk&&rankIdx()>=2){const xpOk=S.xp>=RANKS[3].x,sOk=senPct()<=UPG_SEN;
     h+='<h3 style="margin-top:10px">Command Upgrade</h3><div class="req"><span class="tag'+(xpOk?" on":"")+'">'+num(RANKS[3].x)+' XP</span><span class="tag'+(sOk?" on":"")+'">Seniorität Top '+Math.round(UPG_SEN*100)+' %</span><span class="tag'+(e.upg&&e.upg.st>1?" on":"")+'">Simulator-Check ≥ 80</span><span class="tag">Line Check ≥ 85</span></div>'+
     (upgReady()?'<div class="row"><button class="btn" data-act="upg"'+(S.cur||(e.upg&&e.upg.retry>Date.now())?" disabled":"")+'>'+(e.upg&&e.upg.st===2?"Line Check fliegen":"Simulator-Check fliegen")+'</button>'+(e.upg&&e.upg.retry>Date.now()?'<span class="small muted">Wiederholung ab '+dtt(e.upg.retry)+'</span>':'')+'</div>':'')}
   h+='</div><div class="card"><h3>Simulator-Check (OPC/LPC)</h3><p class="'+(opcDue()?"neg":"muted")+'" style="margin:0">'+(opcDue()?"Fällig. Bis du ihn bestanden hast, darfst du keine Linienflüge fliegen.":"Nächster Check in "+opcIn+" Tagen ("+dt(e.opc)+"). Alle 6 Monate, Note mindestens 75.")+'</p>'+
   '<div class="row"><button class="btn'+(opcDue()?"":" sec")+'" data-act="opc"'+(S.cur||(e.opcRetry&&Date.now()<e.opcRetry)?" disabled":"")+'>'+(opcDue()?"OPC jetzt fliegen":"OPC vorziehen")+'</button>'+(e.opcRetry&&Date.now()<e.opcRetry?'<span class="small muted">Wiederholung ab '+dtt(e.opcRetry)+'</span>':'')+'</div>'+
-  '<h3 style="margin-top:10px">Basis und Flotte</h3>'+(a.hubs.length>1?'<label class="f">Basis<select id="e-base">'+a.hubs.map(x=>'<option value="'+x+'"'+((e.base||a.hubs[0])===x?" selected":"")+'>'+esc(icao(x)+" · "+city(x))+'</option>').join("")+'</select></label>':'<p class="small muted" style="margin:0">Basis '+esc(icao(a.hubs[0]))+'</p>')+
-  '<div class="plist">'+fams.map(f=>{const wide=WIDE.test(a.fleet.filter(t=>fam(t)===f).join(" ")),ok=!wide||senPct()<=WIDE_SEN;return '<div class="prow'+(f===cur?" on":"")+'"><div><b>'+esc(TRS[f].n)+'</b><span class="small muted">'+(wide?"Langstrecke":"Kurz- und Mittelstrecke")+(S.tr.includes(f)?" · Lizenz vorhanden":" · Typerating zahlt die Airline, 12 Monate Bindung")+'</span></div>'+(f===cur?'<span class="tag on">aktuell</span>':'<button class="btn sec sm" data-act="fleet" data-k="'+f+'"'+(ok&&!S.cur?"":" disabled")+'>'+(ok?"Wechseln":"ab Top "+Math.round(WIDE_SEN*100)+" %")+'</button>')+'</div>'}).join("")+'</div></div></div>';
+  '</div><div class="card fleetc"><h3>Basis und Flotte</h3>'+(a.hubs.length>1?'<label class="f">Basis<select id="e-base">'+a.hubs.map(x=>'<option value="'+x+'"'+((e.base||a.hubs[0])===x?" selected":"")+'>'+esc(icao(x)+" · "+city(x))+'</option>').join("")+'</select></label>':'<p class="small muted" style="margin:0">Basis '+esc(icao(a.hubs[0]))+'</p>')+
+  '<div class="plist pgrid">'+fams.map(f=>{const wide=WIDE.test(a.fleet.filter(t=>fam(t)===f).join(" ")),ok=!wide||senPct()<=WIDE_SEN;return '<div class="prow'+(f===cur?" on":"")+'"><div><b>'+esc(TRS[f].n)+'</b><span class="small muted">'+(wide?"Langstrecke":"Kurz- und Mittelstrecke")+(S.tr.includes(f)?" · Lizenz vorhanden":" · Typerating zahlt die Airline, 12 Monate Bindung")+'</span></div>'+(f===cur?'<span class="tag on">aktuell</span>':'<button class="btn sec sm" data-act="fleet" data-k="'+f+'"'+(ok&&!S.cur?"":" disabled")+'>'+(ok?"Wechseln":"ab Top "+Math.round(WIDE_SEN*100)+" %")+'</button>')+'</div>'}).join("")+'</div></div></div>';
   return h}
 
 /* ---------- Ausbildungskredit ---------- */
