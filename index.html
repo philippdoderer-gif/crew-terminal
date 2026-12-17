@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0b0d">
 <title>Airline-Karriere für Xbox</title>
 <meta name="claude:search" content="Karrieremodus für Flugsimulator-Piloten auf der Xbox ohne Verbindung zum Simulator. Start als Flugschüler, Lizenzen PPL bis ATPL, Typeratings, XP-Ränge bis Senior Captain und Pilot-Rating. Jobmarkt mit Airline-Angeboten, Bewerbungen und Arbeitsverträgen mit Wochenlohn, Dienstpläne mit echten Strecken, Skips und Tickets, vorausgefüllte SimBrief-Flugpläne, Bewertung nach Flugphasen, Shop und Erfolge. Airlines mit 1 bis 5 Sternen und Einstellungsanforderungen, Absagen mit Begründung. Ähnlich wie A Pilot's Life oder eine virtuelle Airline.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -229,6 +230,69 @@ fieldset.ph legend{font-weight:700;padding:0 6px}
 .wk div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px;min-width:0}
 .wk span{display:block;width:100%;max-width:34px;background:var(--ink);border-radius:4px 4px 0 0;min-height:2px}
 .wk small{font-size:11px;color:var(--mute);white-space:nowrap}
+
+/* ===== Portal-Design 2026 ===== */
+:root{--accInk:#fff;--side2:#16181c;--side3:#1f2329;--accSoft:rgba(227,52,47,.13);--neg:#dc2626;--r:16px;--sh:0 1px 2px rgba(15,18,24,.06),0 8px 24px -12px rgba(15,18,24,.18);--sh2:0 2px 4px rgba(15,18,24,.08),0 18px 40px -16px rgba(15,18,24,.3);--bg:light-dark(#f1f3f6,#07080a);--pan:light-dark(#ffffff,#111317);--pan2:light-dark(#f6f7f9,#181b20);--line:light-dark(#e3e6eb,#23272e)}
+body{background:radial-gradient(1200px 500px at 80% -200px,var(--accSoft),transparent 70%),var(--bg);background-attachment:fixed;transition:background .4s}
+.side{background:linear-gradient(180deg,var(--side3) 0%,var(--side) 38%,var(--side) 100%);box-shadow:inset -1px 0 0 rgba(255,255,255,.06);transition:background .4s}
+.logo{padding:6px 8px 14px;border-bottom:1px solid rgba(255,255,255,.08);font-size:17px;line-height:1.15}
+.logo b.mono{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--red),color-mix(in srgb,var(--red) 60%,#000));color:var(--accInk);font:800 15px/1 "Inter Tight",sans-serif;letter-spacing:.02em;box-shadow:0 6px 18px -6px var(--red)}
+.logo small{color:rgba(255,255,255,.55)}
+.nav button{color:rgba(255,255,255,.62);border-radius:10px;transition:background .15s,color .15s}
+.nav button:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav button[aria-selected=true]{background:linear-gradient(90deg,color-mix(in srgb,var(--red) 28%,transparent),rgba(255,255,255,.05));color:#fff}
+.nav button[aria-selected=true] svg{color:var(--red)}
+.nav button[aria-selected=true]::before{background:var(--red);box-shadow:0 0 12px var(--red)}
+.nav em{background:var(--red);color:var(--accInk)}
+.sfoot{border-top-color:rgba(255,255,255,.08);color:rgba(255,255,255,.55)}
+.sfoot b{color:#fff}
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--pan) 82%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px)}
+.top h1{letter-spacing:-.025em}
+.chip{border-radius:12px;background:var(--pan);box-shadow:var(--sh);border-color:var(--line)}
+.chip.loc{background:linear-gradient(135deg,var(--side),var(--side3));border-color:transparent}
+.chip.loc small{color:rgba(255,255,255,.6)}.chip.loc b{color:#fff}
+.card,.kpi{border-radius:var(--r);box-shadow:var(--sh);transition:box-shadow .2s,transform .2s,border-color .2s}
+.card:hover{box-shadow:var(--sh2)}
+.kpi{position:relative;overflow:hidden}.kpi::before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:linear-gradient(90deg,var(--red),transparent)}
+.flush .ch{background:linear-gradient(180deg,var(--pan2),var(--pan))}
+.ch h3{letter-spacing:-.01em}
+.btn{border-radius:10px;background:linear-gradient(180deg,color-mix(in srgb,var(--red) 88%,#fff),var(--red));border-color:var(--red);color:var(--accInk);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 6px 16px -8px var(--red);transition:transform .12s,filter .15s,box-shadow .15s}
+.btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn.sec{background:var(--pan);box-shadow:none;color:var(--ink)}
+.btn.sec:hover{border-color:var(--red);color:var(--ink)}
+.lvz .btn,.lvz .btn:hover{background:#fff;color:#0c0d10;transform:none;filter:none}
+input[type=text],input[type=number],input[type=search],select,textarea{border-radius:10px;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px var(--accSoft)}
+.tag.on{background:var(--red);border-color:var(--red);color:var(--accInk)}
+.bar{height:8px;border-radius:6px;border:0;background:var(--pan2)}.bar div{border-radius:6px;background:linear-gradient(90deg,color-mix(in srgb,var(--red) 70%,#fff),var(--red))}
+.neg,.err,.score.bad{color:var(--neg)}.fin span.b.neg{background:var(--neg)}
+.toast{border-color:var(--red);box-shadow:var(--sh)}
+.next{background:linear-gradient(135deg,var(--side),var(--side3));border:0;color:#fff;box-shadow:var(--sh2)}
+.paper,.dlg{border-top-color:var(--red)}
+.facts{border-radius:12px}
+.route .ln svg{color:var(--red)}
+.ps.cur i{background:var(--red);border-color:var(--red);color:var(--accInk)}
+.stars,.al h4 span.stars{color:var(--red)}
+.ach.on i{background:var(--red);border-color:var(--red);color:var(--accInk)}
+.wk span{background:linear-gradient(180deg,var(--red),color-mix(in srgb,var(--red) 55%,var(--side)))}
+.al{transition:background .15s}.al:hover{background:var(--pan2)}
+tbody tr{transition:background .12s}
+/* Begrüßung */
+.hero{position:relative;overflow:hidden;border-radius:20px;padding:26px 28px;color:#fff;background:radial-gradient(600px 260px at 100% 0,color-mix(in srgb,var(--red) 55%,transparent),transparent 70%),linear-gradient(120deg,var(--side) 0%,var(--side3) 60%,color-mix(in srgb,var(--red) 40%,var(--side)) 100%);box-shadow:var(--sh2);display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.hero .hpl{position:absolute;right:-30px;top:-40px;width:260px;height:260px;color:#fff;opacity:.07;transform:rotate(35deg);animation:hfly 9s ease-in-out infinite alternate}
+@keyframes hfly{from{transform:rotate(35deg) translate(0,0)}to{transform:rotate(35deg) translate(-14px,10px)}}
+.hero small{color:rgba(255,255,255,.65);font-size:13px;text-transform:capitalize}
+.hero h2{font-size:clamp(26px,3.4vw,38px);font-weight:800;letter-spacing:-.025em;margin:4px 0 6px}
+.hero p{margin:0;color:rgba(255,255,255,.8)}
+.hero .hr{display:flex;gap:10px;flex-wrap:wrap;position:relative}
+.hx{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);border-radius:14px;padding:10px 14px;min-width:170px;display:flex;flex-direction:column}
+.hx b{font-size:17px;font-weight:700}.hx span{font-size:12px;color:rgba(255,255,255,.65)}
+/* sanftes Einblenden */
+main>*{animation:rise .35s cubic-bezier(.2,.7,.2,1) both}
+main>*:nth-child(2){animation-delay:.04s}main>*:nth-child(3){animation-delay:.08s}main>*:nth-child(4){animation-delay:.12s}main>*:nth-child(n+5){animation-delay:.16s}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.fanote{font-size:11px;color:rgba(255,255,255,.4);margin-top:6px;line-height:1.35}
 </style>
 </head>
 <body>
@@ -236,7 +300,7 @@ fieldset.ph legend{font-weight:700;padding:0 6px}
   <aside class="side">
     <div class="logo"><b><svg viewBox="0 0 512 512" aria-hidden="true" width="34" height="34"><path d="M92 410 C 180 408, 250 370, 300 300" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="30" stroke-linecap="round"/><g transform="translate(352 214) rotate(42) scale(10) translate(-12 -12)"><path fill="#fff" d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z"/></g></svg></b><div>Crew Terminal<small>Karriere für MSFS 2024</small></div></div>
     <nav class="nav" role="tablist" aria-label="Bereiche" id="nav"></nav>
-    <div class="sfoot"><div id="sname"></div><div class="sync" id="sync"><i></i><span>nur dieses Gerät</span></div></div>
+    <div class="sfoot"><div id="sname"></div><div class="sync" id="sync"><i></i><span>nur dieses Gerät</span></div><div class="fanote">Fanprojekt für MSFS 2024. Nicht mit den gezeigten Airlines verbunden.</div></div>
   </aside>
   <div class="app">
     <header class="top"><div><h1 id="ttl">Übersicht</h1><p id="sub"></p></div><div class="chips" id="chips"></div></header>
@@ -1217,7 +1281,7 @@ function ownFoundHTML(){const free=S.gm==="own",okLic=!!(S.lic.atpl),cap=OWN_CAP
   (free?'<p><b>Startkapital von Investoren: '+eur(cap)+'</b></p>':'<p class="small">Voraussetzungen: ATPL '+(okLic?"✓":"✗")+' · mindestens '+eur(OWN_MIN)+' eigenes Geld '+(S.money>=OWN_MIN?"✓":"✗")+' · kein laufender Arbeitsvertrag '+(!S.emp?"✓":"✗")+'. Investoren legen das '+OWN_X+'-Fache deiner Einlage dazu.</p>')+
   '<div class="row"><label class="f" style="flex:2 1 220px">Name der Airline<input type="text" id="o-name" maxlength="28" autocomplete="off" placeholder="z. B. Alpenblick Air"></label>'+
   '<label class="f" style="flex:1 1 90px">Code (2)<input type="text" id="o-code" maxlength="2" autocomplete="off" placeholder="AB"></label>'+
-  '<label class="f" style="flex:1 1 110px">Rufzeichen-Code (3)<input type="text" id="o-icao" maxlength="3" autocomplete="off" placeholder="ABX"></label></div>'+
+  '<div class="f" style="flex:1 1 100%">Airline-Farbe<div class="sw-row">'+OWNC.map((c,i)=>'<label class="swc"><input type="radio" name="o-col" value="'+c+'"'+(i===0?" checked":"")+'><i style="background:'+c+'"></i></label>').join("")+'</div></div>'+'<label class="f" style="flex:1 1 110px">Rufzeichen-Code (3)<input type="text" id="o-icao" maxlength="3" autocomplete="off" placeholder="ABX"></label></div>'+
   '<div class="row"><label class="f" style="flex:2 1 240px">Drehkreuz<select id="o-hub">'+OHUBS.map(k=>'<option value="'+k+'"'+(k==="FRA"?" selected":"")+'>'+esc(icao(k)+" · "+city(k))+'</option>').join("")+'</select></label>'+
   (free?'':'<label class="f" style="flex:1 1 160px">Deine Einlage (€)<input type="number" id="o-cap" min="'+OWN_MIN+'" step="50000" value="'+Math.max(OWN_MIN,Math.min(Math.floor(S.money/50000)*50000,2e6))+'"></label>')+'</div>'+
   '<p class="small neg" id="o-err"></p><div class="row"><button class="btn" data-act="own-found"'+(can?"":" disabled")+'>Airline gründen</button></div></div>'+
@@ -1282,7 +1346,7 @@ function ownAct(a,b){const A=S.own;
     const bad=!nm?"Gib deiner Airline einen Namen.":!/^[A-Z0-9]{2}$/.test(cd)?"Der Code braucht genau 2 Zeichen, z. B. AB.":!/^[A-Z]{3}$/.test(ic)?"Der Rufzeichen-Code braucht genau 3 Buchstaben, z. B. ABX.":!free&&(cap<OWN_MIN||cap>S.money)?"Deine Einlage muss zwischen "+eur(OWN_MIN)+" und deinem Kontostand liegen.":"";
     if(bad){err.textContent=bad;return true}
     const total=free?cap:cap*(1+OWN_X);if(!free)addTx("Einlage in "+nm,-cap);
-    S.own={name:nm,code:cd,icao:ic,hub,cash:total,founded:Date.now(),last:Date.now(),rep:40,fleet:[],pilots:[],routes:[],ledger:[],sat:[],cc:ALLAP[hub]&&ALLAP[hub][0][0]==="K"?"N":ALLAP[hub]&&ALLAP[hub][0].startsWith("ED")?"D-A":"",seq:1};
+    S.own={col:(document.querySelector('input[name="o-col"]:checked')||{}).value||"#e3342f",name:nm,code:cd,icao:ic,hub,cash:total,founded:Date.now(),last:Date.now(),rep:40,fleet:[],pilots:[],routes:[],ledger:[],sat:[],cc:ALLAP[hub]&&ALLAP[hub][0][0]==="K"?"N":ALLAP[hub]&&ALLAP[hub][0].startsWith("ED")?"D-A":"",seq:1};
     if(!S.own.cc){const p=ALLAP[hub][0].slice(0,2);S.own.cc=({EG:"G-",LF:"F-",EH:"PH-",LE:"EC-",LI:"I-",LS:"HB-",LO:"OE-",EK:"OY-",EI:"EI-",LP:"CS-",LG:"SX-",LT:"TC-",OM:"A6-",OT:"A7-",CY:"C-",MM:"XA-",SB:"PR-",SA:"LV-",SC:"CC-",FA:"ZS-",HE:"SU-",VI:"VT-",VA:"VT-",VT:"HS-",WS:"9V-",VH:"B-",RJ:"JA",RK:"HL",YS:"VH-",YM:"VH-",NZ:"ZK-",PH:"N",BI:"TF-",EN:"LN-",ES:"SE-",EF:"OH-",EP:"SP-",LK:"OK-",LH:"HA-",PA:"N"})[p]||"D-A"}
     S.loc=hub;tl("Airline "+nm+" ("+cd+") gegründet, Drehkreuz "+icao(hub));dlg("hr","Willkommen als Geschäftsführer von "+nm+"! Auf dem Konto liegen "+eur(total)+". Least dein erstes Flugzeug, stell Piloten ein und eröffne eine Strecke.",[{t:"Los geht's",e:""}]);commit();return true}
   if(!A)return false;
@@ -1311,6 +1375,32 @@ function ownInput(e){const A=S.own;if(!A)return false;const d=e.target.dataset;
 function ownFlights(now){const A=S.own,al=ownAl();if(!A||!al||!al.dest.length||!A.pilots.length)return[];
   const n=Math.max(1,A.fleet.filter(f=>A.routes.some(r=>r.ac===f.id&&r.freq)).length);
   return aiFlightsOf(al,n,now).map(p=>Object.assign(p,{fn:A.code+p.fn.slice(3),cs:A.icao+p.cs.slice(3)}))}
+
+/* ---------- Airline-Farben und Portal-Design ---------- */
+// [Grundfarbe für Seitenleiste und Kopfbereich, Akzentfarbe] – nur Farben, keine Logos
+const ALC={EN:["#0b2d6b","#e30613"],WA:["#00334a","#00a1de"],WF:["#00402c","#3fb37f"],A5:["#1f3f7a","#e4007c"],GQ:["#1d2c4c","#3fc1d9"],OA:["#0b3c7d","#f2b705"],EW:["#3c0b3f","#d4006b"],DE:["#1d1d1b","#fdc82f"],U2:["#2b2b2b","#ff6600"],FR:["#073590","#f1c933"],W6:["#2c0a3d","#c6007e"],VY:["#333333","#ffcc00"],OS:["#3a0f12","#e30613"],LX:["#1b1b1b","#e30613"],AZ:["#0a1a3c","#1f8fe0"],A3:["#0c2a52","#4fa9e0"],EI:["#004e3b","#2bb673"],SK:["#000f3c","#4a6cff"],DY:["#1b2a3a","#d81939"],HV:["#002c5c","#00c968"],X3:["#092a5e","#e30613"],LS:["#1b1b2f","#e5201d"],PC:["#2b2b2b","#fdc300"],VF:["#0f1e3d","#e30a17"],UX:["#0b2045","#00a3e0"],XZ:["#0f2a4a","#c8102e"],SU:["#0a2a6b","#f37021"],IB:["#6b0f17","#ffcc00"],TP:["#0f3d1f","#e5001b"],TK:["#2b0a0a","#c8102e"],AY:["#0b1560","#3f7ee8"],LH:["#05164d","#f9b000"],KL:["#003145","#00a1de"],AF:["#00205b","#e4002b"],BA:["#0a1f44","#eb2226"],VS:["#3a0012","#da0530"],EK:["#3b0a0a","#d71921"],QR:["#5c0632","#a3195b"],EY:["#2a2219","#bd8b13"],FZ:["#0a2c5a","#f26722"],GF:["#3a2a10","#c6a05b"],KU:["#0b2a5e","#2a77c9"],XY:["#0a2f2f","#a6ce39"],ME:["#0a3322","#e31b23"],J2:["#0b2a55","#00a3e0"],SV:["#0a3d2b","#c8a24a"],LY:["#0a2a5c","#1a6dd9"],PK:["#0b3d1f","#2ca02c"],MS:["#0a2240","#e2b100"],ET:["#0a3d1f","#f5c400"],SA:["#0b2a4a","#0071ce"],WB:["#0b2a5e","#00a3e0"],AH:["#3a0a0a","#d71920"],DT:["#3a0a0a","#e30613"],P4:["#0b2a5e","#e30613"],HM:["#0b2a5e","#e30613"],UU:["#0b3a4a","#22a8c9"],SQ:["#0a1f44","#f4a51c"],CX:["#003c35","#00a08f"],NH:["#0a1f4e","#1867d6"],JL:["#2a0a0a","#cc0000"],KE:["#0a3a5a","#4fa8dc"],OZ:["#3a2a1a","#d2232a"],BR:["#0b3b2a","#f59e0b"],CI:["#0b2052","#d6337c"],CA:["#2a0a0a","#d71920"],MU:["#0b2052","#c8102e"],CZ:["#0b2a5e","#1a7fd6"],HO:["#3a0a0a","#c8102e"],AQ:["#3a0a0a","#e30613"],TG:["#2e0a3d","#d4a017"],VN:["#00353f","#c9a227"],PR:["#0b2052","#e30613"],AK:["#2a0a0a","#ff1a1a"],"6E":["#0a1660","#3b5bdb"],AI:["#3a0a0a","#da0e29"],ID:["#3a0a0a","#a51c30"],QG:["#0b3a1f","#84c341"],MM:["#3a0a2a","#e5007e"],QLK:["#3a0a0a","#e40000"],ZL:["#0b2a5e","#e30613"],VA:["#2a0a2a","#e10a0a"],JQ:["#1a1a1a","#ff5a00"],QF:["#3a0a0a","#e40000"],NZ:["#0b0b0b","#00a3ad"],"7H":["#0b2a5e","#e30613"],DL:["#0a1f44","#e3132c"],UA:["#0a2266","#1e6fd9"],AA:["#1b2a3a","#0078d2"],AC:["#1b1b1b","#d22630"],RV:["#2a0a0a","#e31837"],AS:["#01426a","#64ccc9"],WN:["#1a2a5a","#f9b612"],B6:["#0a1a3a","#3d7df5"],NK:["#1a1a1a","#ffec00"],F9:["#0b3b1f","#00a650"],G4:["#0b2a5e","#f6a01a"],SY:["#1a1a3a","#f58025"],WS:["#003a3a","#00aaa5"],F8:["#1a1a1a","#a6ce39"],HA:["#3a0a3a","#d6006f"],AM:["#0b1a3a","#3a6ff0"],Y4:["#2a0a3a","#c0007e"],VB:["#0b3a1a","#00a651"],AD:["#0a2a5e","#1a8ad6"],LA:["#0b1a4a","#e8114b"],JA:["#0b2a5e","#e30613"],H2:["#1a0a3a","#7c3aed"],AV:["#3a0a0a","#e30613"],AR:["#0b2a5e","#4fa8dc"],CV:["#0b2a5e","#e30613"],FX:["#2a0a4a","#ff6200"],"5X":["#2a1a0a","#ffb500"],QY:["#3a2a00","#ffcc00"],"5Y":["#0b2a5e","#e30613"],LHC:["#05164d","#f9b000"],AMZ:["#1a1a2a","#ff9900"]};
+const OWNC=["#e3342f","#f97316","#f9b000","#16a34a","#0d9488","#0284c7","#4f46e5","#9333ea","#db2777","#64748b"];
+const lum=h=>{const n=parseInt(h.slice(1),16),c=[n>>16,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const shade=(h,f)=>{const n=parseInt(h.slice(1),16);return "#"+[n>>16,n>>8&255,n&255].map(v=>Math.round(f<0?v*(1+f):v+(255-v)*f).toString(16).padStart(2,"0")).join("")};
+function themeOf(){if(S.own&&(S.gm==="own"||!S.emp)){const a=S.own.col||"#e3342f";return{side:shade(a,-.78),acc:a,name:S.own.name,code:S.own.code}}
+  const a=S.emp&&alOf(S.emp.al);if(a){const c=ALC[a.id]||(()=>{const h=hsh(a.id)%360;return["hsl("+h+",55%,14%)","hsl("+h+",75%,50%)"]})();return{side:c[0],acc:c[1],name:a.n,code:a.id}}
+  return{side:"#0a0b0d",acc:"#e3342f",name:"",code:""}}
+let THK="";
+function applyTheme(){const t=themeOf(),k=t.side+t.acc;if(k===THK)return;THK=k;const r=document.documentElement.style,hex=/^#/.test(t.acc);
+  let side=t.side;if(/^#/.test(side)&&lum(side)>.08)side=shade(side,-.55);
+  r.setProperty("--red",t.acc);r.setProperty("--accInk",hex&&lum(t.acc)>.45?"#0c0d10":"#ffffff");r.setProperty("--side",side);r.setProperty("--side2",/^#/.test(side)?shade(side,.1):side);r.setProperty("--side3",/^#/.test(side)?shade(side,.18):side);
+  r.setProperty("--accSoft",hex?t.acc+"22":"rgba(227,52,47,.13)");
+  const lg=document.querySelector(".logo");if(lg)lg.innerHTML=t.code?'<b class="mono">'+esc(t.code)+'</b><div>'+esc(t.name)+'<small>Crew-Portal</small></div>':LOGO0;
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=side}
+let LOGO0="";
+function heroHTML(){const t=themeOf(),h=new Date().getHours(),gr=h<5?"Gute Nacht":h<11?"Guten Morgen":h<17?"Guten Tag":h<22?"Guten Abend":"Gute Nacht";
+  const rk=S.gm==="own"&&S.own?"Chef":rankName(),nm=S.name.split(" ")[0];
+  const leg=S.cur||(S.sch&&S.sch.legs[S.sch.i]);
+  const nx=leg?'<div class="hx"><small>'+(S.cur?"Aktueller Flug":"Nächster Flug")+'</small><b>'+esc((leg.fn?(flightId(leg)||{}).fn+" · ":"")+icao(leg.from)+" → "+icao(leg.to))+'</b><span>'+esc(leg.ac||"")+(leg.plan?" · "+hm(leg.plan)+" h":"")+'</span></div>':'<div class="hx"><small>Nächster Flug</small><b>Kein Flug geplant</b><span>Dienstplan und Jobs öffnen</span></div>';
+  const sub=S.gm==="own"&&S.own?esc(S.own.name)+" · Drehkreuz "+esc(icao(S.own.hub)):S.emp?esc(t.name)+" · Basis "+esc(icao(S.emp.base||(alOf(S.emp.al)||{hubs:[""]}).hubs[0]))+(inProb()?" · Probezeit":""):esc(stage());
+  return '<section class="hero"><svg class="hpl" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z"/></svg>'+
+  '<div class="hl"><small>'+esc(new Date().toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"}))+'</small><h2>'+gr+', '+esc(rk==="Chef"?nm:rk+" "+nm)+'</h2><p>'+sub+'</p></div>'+
+  '<div class="hr">'+nx+'<div class="hx"><small>Blockstunden</small><b>'+hm(S.min)+' h</b><span>Rating '+rating().toFixed(1)+'</span></div></div></section>'}
 
 /* ---------- Karte ---------- */
 const MAPK=10;
@@ -1373,7 +1463,7 @@ const ICONS={own:'<path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M9 21v-5h6v5M1
 const TABS=[["home","Übersicht"],["jobs","Dienstplan und Jobs"],["flight","Aktueller Flug"],["log","Logbuch"],["train","Ausbildung"],["airlines","Jobmarkt"],["live","Live-Karte"],["own","Eigene Airline"],["shop","Shop"],["stats","Statistik und Erfolge"],["prof","Profil"]];
 const SUBS={own:"Flotte, Strecken, Piloten und Bilanzen deiner Airline",live:"Wo die Piloten aller Airlines gerade fliegen",home:"Dein Weg vom Flugschüler zum Senior Captain",jobs:"Flüge ab deinem Standort, Dienstplan und Tickets",flight:"Briefing, SimBrief und Flugbericht",log:"Alle Flüge deiner Karriere",train:"Lizenzen und Musterberechtigungen",airlines:"Angebote, Bewerbungen und Verträge",shop:"Wohnen, Mobilität, Ausrüstung, Weiterbildung und Investitionen",stats:"Finanzen, Wochenabrechnungen und Erfolge",prof:"Daten, Backup und Neustart"};
 
-function renderNav(){
+function renderNav(){applyTheme();
   const badge={flight:S.cur?1:0,airlines:S.offers.length+S.apps.filter(p=>p.res==='inv').length};
   $("nav").innerHTML=TABS.filter(([k])=>!(S.gm==="own"&&k==="airlines")).map(([k,n])=>'<button role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+ICONS[k]+'</svg>'+n+(badge[k]?'<em>'+badge[k]+'</em>':'')+'</button>').join("");
   $("sname").innerHTML=(S.name?'<div class="sav">'+avHTML(S,34)+'<div><b>'+esc(S.name)+(S.call?' <small>„'+esc(S.call)+'“</small>':'')+'</b><span>'+esc(stage())+'</span></div></div>':'<span>Noch kein Pilot</span>')+(PR.list.length>1||S.name?'<button class="lnk sw" data-go="prof">Profil wechseln</button>':'');
@@ -1665,7 +1755,7 @@ function render(){
   const ae=document.activeElement,id=ae&&ae.id||"";
   if(/^(f-|ck-|nm|hm|bk|fq|frg|fonly|repo|c-|sb-|o-)/.test(id)&&$("main").contains(ae)){if(/^(fq|frg|fonly)$/.test(id))$("al-list").innerHTML=alItems();return}
   renderDlg();
-  $("main").innerHTML=(toast?'<div class="toast" role="status">'+esc(toast)+'</div>':'')+VIEWS[tab]();
+  $("main").innerHTML=(toast?'<div class="toast" role="status">'+esc(toast)+'</div>':'')+(tab==="home"&&S.name?heroHTML():'')+VIEWS[tab]();
   toast="";
 }
 function go(t){if(t==="flight"&&S.cur)setTimeout(()=>wxUpdate(),50);if(t!=="airlines"){pend=null;confirmQuit=false}tab=t;confirmReset=false;const a=document.activeElement;if(a&&a.blur)a.blur();render();try{window.scrollTo(0,0)}catch(e){}}
@@ -1841,6 +1931,7 @@ if(S.emp&&!alOf(S.emp.al))S.emp=null;
 frg=S.worked.length?"":S.pref||"";
 if(S.cur)setTimeout(()=>wxUpdate(true),300);
 if(S.name&&!S.jobs.length)genJobs();
+try{LOGO0=document.querySelector(".logo").innerHTML}catch(e){}
 tick();
 render();
 initSync();
