@@ -360,6 +360,40 @@ body,.main,main{background:light-dark(color-mix(in srgb,var(--pri) 6%,#eef0f3),c
 .pgrid .prow{flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px}
 .pgrid .prow>div{display:flex;flex-direction:column;gap:2px}
 .fleetc{grid-column:1/-1}.fleetc label.f{max-width:360px}
+
+/* Feinschliff 2026-12-17: ruhiger, präziser, weniger Effekte */
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+:root{--r:10px;--sh:0 1px 2px rgba(15,18,24,.05);--sh2:0 1px 3px rgba(15,18,24,.07),0 8px 20px -14px rgba(15,18,24,.2)}
+.card,.kpi{border-radius:var(--r);box-shadow:var(--sh);transition:none}
+.card:hover{box-shadow:var(--sh)}
+.card h3,.ch h3{font-weight:700;letter-spacing:-.015em}
+.kpi::before{display:none}
+.kpi{padding:16px 18px}
+.kpi small{font-size:12.5px;font-weight:500;letter-spacing:.01em}
+.kpi b{font-weight:700;letter-spacing:-.025em;font-size:30px}
+.btn{border-radius:8px;background:var(--red);box-shadow:none;font-weight:600;letter-spacing:.005em}
+.btn:hover{background:color-mix(in srgb,var(--red) 88%,#000)}
+.btn.sec{background:var(--pan);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn.sec:hover{background:var(--pan2)}
+.next .btn.sec{background:transparent;color:#fff;border-color:rgba(255,255,255,.3)}
+.hero{border-radius:14px;padding:30px 32px}
+.hero::after{display:none}
+.hero h2{font-weight:700;letter-spacing:-.03em}
+.hero .hx{border-radius:10px;background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.12)}
+.next{border-radius:var(--r);box-shadow:none}
+.flush .ch{background:var(--pan)!important}
+.top{box-shadow:0 3px 0 -1px var(--red),0 5px 0 -1px var(--pri),0 6px 0 -1px var(--red)!important;margin-bottom:8px}
+.top .chip{border-radius:8px}
+.logo b.mono{border-radius:9px;background:var(--red);box-shadow:none}
+.promo{border-radius:var(--r);border-left-width:1px;box-shadow:var(--sh)}
+.promo .pi{background:var(--accSoft)}
+.facts{border-radius:8px}
+.seg span,.prow,input[type=text],input[type=number],input[type=search],select,textarea{border-radius:8px}
+.tag{border-radius:6px;font-weight:600}
+.nav button{border-radius:8px}
+@media(max-width:860px){.hero{padding:22px 20px}.top{margin-bottom:8px}}
+.promo{border-left:1px solid var(--line)}
+.kpi small{display:flex;align-items:center;gap:7px}.kpi small::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--red)}
 </style>
 </head>
 <body>
