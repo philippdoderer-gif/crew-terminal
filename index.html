@@ -343,6 +343,18 @@ body,.main,main{background:light-dark(color-mix(in srgb,var(--pri) 6%,#eef0f3),c
 .card h3,.ch h3{color:light-dark(color-mix(in srgb,var(--pri) 70%,#0c0d10),var(--ink))}
 .nav button[aria-selected=true]{background:color-mix(in srgb,var(--red) 16%,transparent)!important}
 @media(max-width:860px){.hero::before{width:46%;right:-14%}.hero::after{display:none}.top{margin-bottom:11px}}
+
+.fcard h4{margin:0;padding:12px 18px 4px;font-size:13px;font-weight:600;color:var(--mute)}
+.fl{list-style:none;margin:0;padding:0 0 6px}
+.fl li{display:flex;justify-content:space-between;gap:12px;padding:9px 18px;border-top:1px solid var(--line)}
+.fl li:first-child{border-top:0}
+.fl li>div{display:flex;flex-direction:column;min-width:0}
+.fl li b{font-size:15px;font-variant-numeric:tabular-nums}
+.fl li span{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl li .r{text-align:right;align-items:flex-end;flex:none}
+
+.next .btn:disabled,.hero .btn:disabled{opacity:1;background:transparent;color:rgba(255,255,255,.55);border:1px dashed rgba(255,255,255,.35);box-shadow:none}
+@media(max-width:600px){.kpis{grid-template-columns:1fr 1fr;gap:10px}.kpi b{font-size:24px}.kpi span{font-size:12.5px}}
 </style>
 </head>
 <body>
@@ -737,7 +749,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const icao=k=>ALLAP[k]?ALLAP[k][0]:k;
 const city=k=>ALLAP[k]?ALLAP[k][1]:k;
 const alOf=id=>AL.find(a=>a.id===id)||ALGONE.find(a=>a.id===id);
-const fnD=(x,al)=>{const a=al&&alOf(al);return a&&a.fc&&x&&String(x).startsWith(a.id)?a.fc+" "+String(x).slice(a.id.length):x};
+const fnD=(x,al)=>{const a=al&&alOf(al);return a&&x&&String(x).startsWith(a.id)&&/^\d/.test(String(x).slice(a.id.length))?(a.fc||a.id)+" "+String(x).slice(a.id.length):x};
 const has=x=>x==="BIZ"?S.tr.includes("BIZ"):!!S.lic[x];
 const hasAll=a=>a.every(has);
 const isAK=k=>{const p=ALLAP[k];return p&&p[2]>54&&p[3]<-129};
@@ -794,6 +806,7 @@ const rateParts=a=>({base:RTAR[rankLv()],fac:SFAC[stars(a)]||.7,av:availOf(a),se
 const rateOf=a=>{const p=rateParts(a);return Math.round(p.base*p.fac*(1+p.av/100)*(1+.03*p.sen))};
 const rateNow=()=>{const a=S.emp&&alOf(S.emp.al);return a?Math.round(rateOf(a)*(inProb()?.9:1)):0};
 const payTxt=a=>eur(rateOf(a))+" pro Stunde";
+const myPayTxt=()=>eur(rateNow())+" pro Stunde"+(inProb()?" (Probezeit −10 %)":"");
 const lockLeft=()=>S.emp?Math.max(0,S.emp.since+NOTICE-Date.now()):0;
 const inProb=()=>!!(S.emp&&S.emp.prob&&Date.now()<S.emp.prob);
 const bondLeft=()=>S.emp&&S.emp.bond&&S.emp.bond>Date.now()?Math.round(BOND_C*(S.emp.bond-Date.now())/BOND/50)*50:0;
@@ -1616,15 +1629,23 @@ function homeHTML(){
   else if(S.sch&&S.sch.i<S.sch.legs.length)S.sch.legs.slice(S.sch.i).forEach((l,i)=>{pts.push({k:l.from,lab:i===0||undefined},{k:l.to});lines.push({a:l.from,b:l.to,cur:i===0})});
   else (S.lic.atpl?[]:S.lic.ppl?S.jobs:lessonOffers()).forEach(o=>{if(o.to!==S.loc){pts.push({k:o.to});lines.push({a:o.from,b:o.to})}else if(o.via){pts.push({k:o.via});lines.push({a:o.from,b:o.via})}});
   let h='<div class="kpis"><div class="kpi"><small>Status</small><b style="font-size:20px;white-space:normal">'+esc(stage())+'</b>'+xpBar()+'</div>'+
-   '<div class="kpi"><small>Kontostand</small><b class="'+(S.money<0?"neg":"")+'">'+eur(S.money)+'</b>'+(S.emp?'<span>Du verdienst '+eur(rateNow())+' pro Stunde · diese Woche '+eur(S.week?S.week.gross:0)+'</span>':'')+'</div>'+
+   '<div class="kpi"><small>Kontostand</small><b class="'+(S.money<0?"neg":"")+'">'+eur(S.money)+'</b>'+(S.emp?'<span>Du verdienst '+myPayTxt()+' · diese Woche '+eur(S.week?S.week.gross:0)+'</span>':'')+'</div>'+
    '<div class="kpi"><small>Pilot-Rating</small><b>'+rating().toFixed(1)+'</b><span>'+S.nAll+' Flüge · Start bei 90</span></div>'+
    '<div class="kpi"><small>Flugzeit gesamt</small><b>'+hm(S.min)+' h</b>'+(S.am?'<span>davon Airline '+hm(S.am)+' h</span>':'')+'</div></div>';
   if(S.promo)h+='<div class="promo" role="status"><span class="pi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><p>'+esc(S.promo)+'</p><button class="px" data-act="promo-x" aria-label="Hinweis schließen">×</button></div>';
-  h+='<div class="grid g2"><div class="grid">'+mapCard(S.cur?"Aktueller Flug":S.sch&&S.sch.i<S.sch.legs.length?"Dein Dienstplan":"Angebote ab "+icao(S.loc),pts,lines,null,'<span><i class="r"></i>Nächster Flug</span><span><i></i>Weitere</span>')+lastHTML()+'</div><div class="grid">'+
+  h+='<div class="grid g2"><div class="grid">'+mapCard(S.cur?"Aktueller Flug":S.sch&&S.sch.i<S.sch.legs.length?"Dein Dienstplan":"Angebote ab "+icao(S.loc),pts,lines,null,'<span><i class="r"></i>Nächster Flug</span><span><i></i>Weitere</span>')+lastHTML()+flightsCard()+'</div><div class="grid">'+
    (ns?'<div class="card next"><span class="small muted">Nächster Schritt</span><h3>'+esc(ns.t)+'</h3><p class="muted" style="margin:0">'+esc(ns.d)+'</p><div class="row"><button class="btn" data-go="'+ns.go+'">'+esc(ns.b)+'</button></div></div>':'')+
    '<div class="card"><div class="ch"><h3>Karrierepfad</h3></div>'+pathHTML()+'</div></div></div>';
   return h}
 
+function flightsCard(){
+  const up=S.sch&&S.sch.ok?S.sch.legs.slice(S.sch.i).slice(0,4):[],past=S.flights.slice(0,4);
+  if(!up.length&&!past.length)return '<div class="card"><div class="ch"><h3>Deine Flüge</h3></div><p class="muted" style="margin:0">Noch keine Flüge. Dein erster Flug erscheint hier, sobald du ihn abgeschlossen hast.</p></div>';
+  const row=(fn,a,b,r1,r2)=>'<li><div><b>'+esc(fn)+'</b><span>'+esc(a)+' → '+esc(b)+'</span></div><div class="r"><b>'+r1+'</b><span>'+r2+'</span></div></li>';
+  let h='<div class="card flush fcard"><div class="ch"><h3>Deine Flüge</h3>'+(up.length?'<button class="btn sec sm" data-go="jobs">Dienstplan</button>':'<button class="btn sec sm" data-go="log">Logbuch</button>')+'</div>';
+  if(up.length)h+='<h4>Als Nächstes</h4><ul class="fl">'+up.map((l,i)=>row(fnD(l.fn,l.al)||l.title,icao(l.from),icao(l.to),hm(l.plan)+' h',(i===0?(S.cur?'läuft · ':'jetzt fällig · '):'')+esc(l.ac))).join("")+'</ul>';
+  if(past.length)h+='<h4>Zuletzt geflogen</h4><ul class="fl">'+past.map(f=>row(String(f.title||"").split(" · ")[0],icao(f.from),icao(f.to),f.score!=null?'Note '+Math.round(f.score):'–',dt(f.ts))).join("")+'</ul>';
+  return h+'</div>'}
 function lastHTML(){
   if(!S.last)return '';
   const L=S.last,bad=L.score<60;
@@ -1651,7 +1672,7 @@ function schedHTML(){
     return h}
   const o=S.schOpt;
   const opt=(k,v,n)=>'<button data-so="'+k+':'+v+'" aria-pressed="'+(o[k]==v)+'">'+n+'</button>';
-  h+='<div class="card"><div class="ch"><h3>Dienstplan erstellen · '+esc(a.n)+'</h3><span class="small muted">'+esc(payTxt(alOf(S.emp.al)))+' · '+esc(CT[S.emp.ct].n)+'</span></div>'+
+  h+='<div class="card"><div class="ch"><h3>Dienstplan erstellen · '+esc(a.n)+'</h3><span class="small muted">'+esc(myPayTxt())+' · '+esc(CT[S.emp.ct].n)+'</span></div>'+
   '<div class="row"><span class="small muted" style="width:110px">Streckenlänge</span><div class="seg">'+opt("len","all","Alle")+opt("len","short","Kurz")+opt("len","mid","Mittel")+opt("len","long","Lang")+'</div></div>'+
   '<div class="row"><span class="small muted" style="width:110px">Art</span><div class="seg">'+opt("mode","round","Rundreisen ab Basis")+opt("mode","rand","Zufällig")+opt("mode","cont","Fortlaufend")+'</div></div>'+
   '<div class="row"><span class="small muted" style="width:110px">Flüge</span><div class="seg">'+opt("n",2,"2")+opt("n",4,"4")+opt("n",6,"6")+opt("n",8,"8")+'</div></div>'+
@@ -1791,7 +1812,7 @@ function airlinesHTML(){
   let h='';
   if(S.emp){const a=alOf(S.emp.al),c=CT[S.emp.ct],w=S.week||{min:0,n:0,gross:0},ll=lockLeft();
     const prog=c.t?(S.emp.ct==="hours"?w.min/c.t:w.n/c.t):0;
-    h+='<div class="card next"><span class="small muted">Dein Arbeitgeber</span><h3>'+esc(a.n)+' · '+esc(rankName())+'</h3><p class="muted" style="margin:0">'+esc(c.n)+' · '+esc(payTxt(alOf(S.emp.al)))+' · seit '+dt(S.emp.since)+' · Basis '+esc(a.hubs.map(icao).join(", "))+'</p>'+
+    h+='<div class="card next"><span class="small muted">Dein Arbeitgeber</span><h3>'+esc(a.n)+' · '+esc(rankName())+'</h3><p class="muted" style="margin:0">'+esc(c.n)+' · '+esc(myPayTxt())+' · seit '+dt(S.emp.since)+' · Basis '+esc(a.hubs.map(icao).join(", "))+'</p>'+
     '<p class="small" style="margin:0">Diese Woche: '+hm(w.min)+' h, '+w.n+' Flüge, '+eur(w.gross)+' verdient'+(c.t?' · Ziel '+(S.emp.ct==="hours"?"5 h":"10 Flüge")+' zu '+Math.min(100,Math.round(prog*100))+' % erreicht':'')+'. Auszahlung am Montag.</p>'+
     (c.t?'<div class="bar" style="border-color:#3a3f46;background:#1c1f24"><div style="width:'+Math.min(100,prog*100)+'%"></div></div>':'')+
     (confirmQuit?'<p class="small" style="margin:0">Wirklich kündigen? Dein Dienstplan wird verworfen.</p><div class="row"><button class="btn" data-act="quit-yes">Kündigen</button><button class="btn sec" data-act="quit-no">Doch nicht</button></div>':
@@ -1924,7 +1945,7 @@ function finish(){
   if(typeof dnote==="string")note=dnote+" "+note;
   S.last={title:c.fn?c.fn+" "+c.title:c.title,from:c.from,to:altK||c.to,score:r.score,amt,xp,parts:r.parts,note};
   satCheck();if(rankIdx()>before)tl("Beförderung zum "+rankName());
-  if(rankIdx()>before)S.promo="Beförderung: "+rankName()+"."+(S.emp?" Du verdienst jetzt "+eur(rateNow())+" pro Stunde.":"");
+  if(rankIdx()>before)S.promo="Beförderung: "+rankName()+"."+(S.emp?" Du verdienst jetzt "+myPayTxt()+".":"");
   if(c.src==="lesson"&&lesDone()===LES.length)S.promo="Flugschule abgeschlossen. Jetzt kannst du die PPL erwerben.";
   S.cur=null;genJobs();tick();tab="home";commit();try{window.scrollTo(0,0)}catch(e){}}
 function msg(t){const m=$("bk-msg");if(m){m.textContent=t;m.classList.remove("hide")}}
