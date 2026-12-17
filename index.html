@@ -296,6 +296,29 @@ main>*:nth-child(2){animation-delay:.04s}main>*:nth-child(3){animation-delay:.08
 @media(max-width:700px){.hero .hlogo{position:static;order:-1;max-height:40px}}
 .lgi{height:22px;max-width:70px;object-fit:contain;vertical-align:middle;margin-right:8px;background:#fff;border-radius:5px;padding:2px 4px}
 .sigpad{position:relative;border:1.5px dashed var(--line);border-radius:12px;background:#fff;overflow:hidden}.sigpad canvas{display:block;width:100%;height:150px;touch-action:none;cursor:crosshair;background:linear-gradient(transparent 108px,#c9ced8 108px,#c9ced8 110px,transparent 110px)}.sigpad em{position:absolute;left:16px;top:14px;font-style:normal;font-size:13px;color:#98a0ad;pointer-events:none}.sigpad.has em{display:none}.sigpad .btn{position:absolute;right:8px;top:8px}
+/* Design-Durchgang 2026-12-17 */
+.promo{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;background:var(--pan);border:1px solid var(--line);border-left:4px solid var(--red);box-shadow:var(--sh);animation:rise .35s ease-out both}
+.promo p{margin:0;flex:1;font-weight:600;line-height:1.45}
+.promo .pi{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--accSoft,rgba(227,52,47,.13));color:var(--red)}
+.promo .pi svg{width:18px;height:18px}
+.promo .px{flex:none;width:36px;height:36px;border:0;border-radius:10px;background:transparent;color:var(--mute);font-size:22px;line-height:1;cursor:pointer}
+.promo .px:hover{background:var(--pan2);color:var(--ink)}
+.facts{gap:0;background:var(--pan2);grid-template-columns:repeat(auto-fit,minmax(105px,1fr))}
+.facts div{box-shadow:inset -1px 0 0 var(--line),inset 0 -1px 0 var(--line)}
+.row>.seg:not(:has(input)){flex:0 1 auto;max-width:100%;overflow-x:auto}
+.chips b,.facts b,td.r,.hx b,.kpi b{font-variant-numeric:tabular-nums}
+.btn{transition:transform .12s ease,box-shadow .15s ease,background-color .15s ease}
+.btn:active:not(:disabled){transform:scale(.97)}
+.sigpad em{right:100px}
+@media(max-width:860px){
+ .nav{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);scroll-snap-type:x proximity;padding-right:24px}
+ .nav button{scroll-snap-align:start}
+ .chips{display:flex;flex-wrap:nowrap;gap:6px;width:100%}
+ .chips>*{flex:1 1 auto;min-width:0;padding:7px 8px!important}
+ .chips small,.chips span{font-size:11px!important}
+ .chips b{font-size:13.5px!important;white-space:nowrap;display:block}
+ .promo{padding:12px 12px 12px 14px}
+}
 .fanote{font-size:11px;color:rgba(255,255,255,.4);margin-top:6px;line-height:1.35}
 </style>
 </head>
@@ -1489,6 +1512,7 @@ function renderNav(){applyTheme();
   $("sname").innerHTML=(S.name?'<div class="sav">'+avHTML(S,34)+'<div><b>'+esc(S.name)+(S.call?' <small>„'+esc(S.call)+'“</small>':'')+'</b><span>'+esc(stage())+'</span></div></div>':'<span>Noch kein Pilot</span>')+(PR.list.length>1||S.name?'<button class="lnk sw" data-go="prof">Profil wechseln</button>':'');
   $("ttl").textContent=TABS.find(t=>t[0]===tab)[1];
   $("sub").textContent=S.gm==="own"&&tab==="home"?"Deine Airline auf einen Blick":SUBS[tab];
+  {const nv=$("nav"),sel=nv&&nv.querySelector('[aria-selected="true"]');if(sel&&nv.scrollWidth>nv.clientWidth+4){const l=sel.offsetLeft-nv.offsetLeft;if(l<nv.scrollLeft||l+sel.offsetWidth>nv.scrollLeft+nv.clientWidth-30)nv.scrollLeft=Math.max(0,l-16)}}
   $("chips").innerHTML=S.name?
    '<div class="chip loc"><small>Standort</small><b>'+esc(icao(S.loc))+'</b></div><div class="chip"><small>Konto</small><b class="'+(S.money<0?"neg":"")+'">'+eur(S.money)+'</b></div>'+(TOFF?'<div class="chip"><small>Spielzeit</small><b>'+esc(new Date().toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})+" "+new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}))+'</b></div>':'')+'<div class="chip"><small>XP</small><b>'+num(S.xp)+'</b></div><div class="chip"><small>Rating</small><b>'+rating().toFixed(1)+'</b></div>':"";
 }
@@ -1535,7 +1559,7 @@ function homeHTML(){
    '<div class="kpi"><small>Kontostand</small><b class="'+(S.money<0?"neg":"")+'">'+eur(S.money)+'</b>'+(S.emp?'<span>diese Woche verdient '+eur(S.week?S.week.gross:0)+', Auszahlung Montag</span>':'')+'</div>'+
    '<div class="kpi"><small>Pilot-Rating</small><b>'+rating().toFixed(1)+'</b><span>'+S.nAll+' Flüge · Start bei 90</span></div>'+
    '<div class="kpi"><small>Flugzeit gesamt</small><b>'+hm(S.min)+' h</b>'+(S.am?'<span>davon Airline '+hm(S.am)+' h</span>':'')+'</div></div>';
-  if(S.promo)h+='<div class="card next"><h3>'+esc(S.promo)+'</h3></div>';
+  if(S.promo)h+='<div class="promo" role="status"><span class="pi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><p>'+esc(S.promo)+'</p><button class="px" data-act="promo-x" aria-label="Hinweis schließen">×</button></div>';
   h+='<div class="grid g2"><div class="grid">'+mapCard(S.cur?"Aktueller Flug":S.sch&&S.sch.i<S.sch.legs.length?"Dein Dienstplan":"Angebote ab "+icao(S.loc),pts,lines,null,'<span><i class="r"></i>Nächster Flug</span><span><i></i>Weitere</span>')+lastHTML()+'</div><div class="grid">'+
    (ns?'<div class="card next"><span class="small muted">Nächster Schritt</span><h3>'+esc(ns.t)+'</h3><p class="muted" style="margin:0">'+esc(ns.d)+'</p><div class="row"><button class="btn" data-go="'+ns.go+'">'+esc(ns.b)+'</button></div></div>':'')+
    '<div class="card"><div class="ch"><h3>Karrierepfad</h3></div>'+pathHTML()+'</div></div></div>';
@@ -1860,6 +1884,7 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b)return;
   const a=b.dataset.act;
   if(a.startsWith("own-")&&ownAct(a,b))return;
+  if(a==="promo-x"){S.promo="";commit();return}
   if(a==="pad-clr"){cPad="";const c=$("c-pad");if(c){c.getContext("2d").clearRect(0,0,c.width,c.height);c.parentNode.classList.remove("has")}return}
   if(a==="lg-clr"){Object.keys(LGS).forEach(x=>{if(!/^OWN:/.test(x))delete LGS[x]});saveLogo("_","");return}
   if(a==="lg-del"){saveLogo(b.dataset.k,"");return}
