@@ -394,6 +394,7 @@ html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 @media(max-width:860px){.hero{padding:22px 20px}.top{margin-bottom:8px}}
 .promo{border-left:1px solid var(--line)}
 .kpi small{display:flex;align-items:center;gap:7px}.kpi small::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--red)}
+.side{background:var(--side)!important}
 </style>
 </head>
 <body>
@@ -1543,7 +1544,7 @@ let THK="";
 function applyTheme(){const t=themeOf(),lu=LGS[logoKey()]||"",k=t.side+t.acc+(t.code||"")+lu.length;if(k===THK)return;THK=k;const r=document.documentElement.style,hex=/^#/.test(t.acc);
   let side=t.side;if(/^#/.test(side)&&lum(side)>.08)side=shade(side,-.55);
   r.setProperty("--red",t.acc);r.setProperty("--accInk",hex&&lum(t.acc)>.45?"#0c0d10":"#ffffff");r.setProperty("--side",side);r.setProperty("--side2",/^#/.test(side)?shade(side,.1):side);r.setProperty("--side3",/^#/.test(side)?shade(side,.18):side);
-  r.setProperty("--pri",/^#/.test(side)?shade(side,.08):side);r.setProperty("--accSoft",hex?t.acc+"22":"rgba(227,52,47,.13)");
+  r.setProperty("--pri",side);r.setProperty("--accSoft",hex?t.acc+"22":"rgba(227,52,47,.13)");
   const lg=document.querySelector(".logo");if(lg)lg.innerHTML=t.code?(lu?'<b class="mono img"><img alt="" src="'+esc(lu)+'"></b>':'<b class="mono">'+esc(t.disp||t.code)+'</b>')+'<div>'+esc(t.name)+'<small>Crew-Portal</small></div>':LOGO0;
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=side}
 let LOGO0="";
