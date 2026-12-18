@@ -240,6 +240,7 @@ td b{font-weight:700}
 .atc-help{border-left:3px solid var(--red)}
 .atc-hs{margin:0 0 8px}.atc-hs small{display:block;color:var(--mute);font-size:12px;margin-bottom:2px}.atc-hs q{display:block;font-size:15px;line-height:1.4;quotes:none;font-weight:600}.atc-hs b{font-size:15px}
 .atc-help[hidden]{display:none}
+.fp-box{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.fp-box h4{margin:0 0 4px;font-size:14px}
 /* Aktueller Flug: Briefing oben, darunter links Funkhilfe/Wetter/Bericht, rechts ATC/Live/Karte */
 .fl-page{display:grid;gap:18px}
 .fl-cols{display:grid;grid-template-columns:minmax(300px,.85fr) minmax(0,1.35fr);gap:18px;align-items:start}
@@ -2053,7 +2054,10 @@ function flightHTML(){
   (c.scn?'<p class="note"><b>Prüfungsprogramm:</b> '+esc(c.scn.join(" · "))+'. Stell die Störungen in MSFS unter den Ausfällen ein, soweit möglich, und flieg eine Platzrunde ab '+esc(icao(c.from))+'.</p>':'')+'<p class="note">In MSFS 2024 '+esc(c.ac)+' wählen, Start in <b>'+esc(A[0])+'</b>, Ziel <b>'+esc(B[0])+'</b>'+(V?', mit Landung oder Überflug in <b>'+esc(V[0])+'</b>':'')+'. Fehlt das Muster, nimm ein ähnliches.</p>'+
   '<div class="row"><a class="btn" href="'+esc(sb)+'" target="_blank" rel="noopener noreferrer">Flugplan in SimBrief öffnen</a><button class="btn sec" data-act="copy-sb">SimBrief-Link kopieren</button></div>'+
   '<details class="small"><summary class="muted" style="cursor:pointer">Falls sich nichts öffnet</summary><label class="f">Link kopieren und im Browser einfügen<input type="text" id="sb-url" readonly value="'+esc(sb)+'"></label></details>'+
-  '<p class="small muted" style="margin:0" id="sb-msg">Typ, Strecke, Datum, Abflugzeit, Flugzeit'+(c.src==="airline"?", Airline, Flugnummer":"")+(c.cgo?' und Fracht':' und Passagiere')+' sind schon eingetragen. Bei SimBrief musst du eingeloggt sein.</p></div>'+
+  '<p class="small muted" style="margin:0" id="sb-msg">Typ, Strecke, Datum, Abflugzeit, Flugzeit'+(c.src==="airline"?", Airline, Flugnummer":"")+(c.cgo?' und Fracht':' und Passagiere')+' sind schon eingetragen. Bei SimBrief musst du eingeloggt sein.</p>'+
+  '<div class="fp-box"><h4>Flugplan für den MSFS Flight Planner (auch Xbox)</h4><p class="small muted" style="margin:0 0 8px">1. Plan oben in SimBrief erstellen. 2. Route hier kopieren. 3. Im Flight Planner neuen Plan anlegen, Route als Text einfügen und speichern. 4. Im Sim: EFB → Flugplan laden → aus dem Web, dann an Avionik und ATC senden.</p>'+
+  '<div class="row" style="align-items:flex-end"><label class="f" style="flex:1 1 160px;margin:0">SimBrief-Benutzername<input type="text" id="fp-sbu" autocomplete="off" value="'+esc((S.atcSet&&S.atcSet.sb)||"")+'"></label><button class="btn sec" data-act="fp-copy">Route kopieren</button><a class="btn sec" href="https://planner.flightsimulator.com/" target="_blank" rel="noopener noreferrer">Flight Planner öffnen</a></div>'+
+  '<p class="small muted" style="margin:6px 0 0" id="fp-msg"></p></div></div>'+
   '<div class="fl-cols"><div class="fl-l">'+(function(){const h=window.ATC&&ATC.help?ATC.help():"";return '<div class="card atc-help" id="atc-help"'+(h?'':' hidden')+'>'+h+'</div>'})()+wxHTML()+'<div class="card fl-rep"><h3>Flugbericht</h3>'+(c.start?'<p class="note" style="margin:0 0 8px">Echtzeit: Flug begonnen '+esc(dtt(c.start))+'. Bericht frühestens ab <b>'+esc(dtt(c.start+c.plan*.75*60000))+'</b>.</p>'+(Date.now()<c.start+c.plan*60000?'<div class="row" style="margin:0 0 10px"><button class="btn sec sm" data-act="tj-flight">Zeit bis zur Landung vorspulen ('+hm(Math.max(0,(c.start+c.plan*60000-Date.now())/60000))+' h)</button></div>':''):'')+''+'<p class="small muted" style="margin:0">Du startest mit 100 Punkten. Abzug gibt es für harte Landungen, hohe G-Kraft, schlechten Pitch oder Querneigung beim Aufsetzen und eine Flugzeit weit neben dem Plan.</p>'+
   (function(){const T=c.trk,lv=!!(T&&T.fpm!=null),f=v=>v==null?"":String(v).replace(".",","),bm=T&&(T.offb||T.toff)?Math.max(1,Math.round(((T.onb||Date.now())-(T.offb||T.toff))/60000)):c.plan;
   if(!lv&&S.fxOn)return '<p class="note" style="margin:0">Läuft automatisch: Die Live-Verbindung misst Blockzeit, Sinkrate, G-Kraft, Pitch und Querneigung. Nach dem Aufsetzen stehen die Werte hier, nach dem Anblocken auch die Blockzeit. Du musst nichts eintragen.</p>'+
@@ -2350,6 +2354,16 @@ function crewTick(){const e=S.emp;if(!e)return;const a=alOf(e.al);if(!a)return;i
   if(e.opc&&e.opc-Date.now()<14*DAY&&e.opcMsg!==e.opc){e.opcMsg=e.opc;dlg("tr","Dein halbjährlicher Simulator-Check (OPC/LPC) ist am "+dt(e.opc)+" fällig. Ohne gültigen Check darfst du danach keine Linienflüge mehr fliegen.",[{t:"Check jetzt fliegen",e:"opc"},{t:"Später",e:""}])}}
 function tick(){if(!S.name)return;pendTick();weekTick();marketTick();crewTick();ownTick();achTick()}
 
+/* Route für den MSFS Flight Planner aus dem letzten SimBrief-Plan */
+async function fpCopy(){const c=S.cur,m=$("fp-msg"),say=t=>{if(m)m.textContent=t};if(!c)return;const u=(($("fp-sbu")||{}).value||"").trim();
+  if(!u){say("Trag deinen SimBrief-Benutzernamen ein.");return}S.atcSet=S.atcSet||{fx:1};S.atcSet.sb=u;saveLocal();say("Lade SimBrief-Plan …");
+  try{const r=await fetch("https://www.simbrief.com/api/xml.fetcher.php?username="+encodeURIComponent(u)+"&json=1");const j=await r.json();
+    if(j.fetch&&/error/i.test(j.fetch.status||""))throw new Error(j.fetch.status);
+    const o=(j.origin||{}).icao_code,d=(j.destination||{}).icao_code,fi=icao(c.from),ti=icao(c.via||c.to);
+    if(o!==fi||d!==ti){say("Dein letzter SimBrief-Plan geht von "+o+" nach "+d+". Erstelle zuerst den Plan für "+fi+" → "+ti+" über den SimBrief-Knopf.");return}
+    const rt=String((j.general||{}).route||"").trim(),txt=(o+" "+(rt||"DCT")+" "+d).replace(/\s+/g," ");
+    try{await navigator.clipboard.writeText(txt);say("Kopiert: "+txt)}catch(e){say("Bitte selbst kopieren: "+txt)}
+  }catch(e){say("SimBrief-Plan konnte nicht geladen werden. Prüfe den Benutzernamen.")}}
 /* ---------- Aktionen ---------- */
 function finish(){
   const c=S.cur;if(!c)return;
@@ -2480,6 +2494,7 @@ document.addEventListener("click",e=>{
   else if(a==="quit"){confirmQuit=true;render()}
   else if(a==="quit-no"){confirmQuit=false;render()}
   else if(a==="quit-yes"){if(lockLeft())return;if(S.emp){const al0=alOf(S.emp.al);tl("Vertrag bei "+(al0?al0.n:"der Airline")+" gekündigt")}S.emp=null;S.sch=null;confirmQuit=false;mode="ga";genJobs();commit()}
+  else if(a==="fp-copy"){fpCopy()}
   else if(a==="copy-sb"){const t=$("sb-url"),m=$("sb-msg");t.focus();t.select();const done=x=>{if(m)m.textContent=x};try{navigator.clipboard.writeText(t.value).then(()=>done("Link kopiert. Jetzt im Browser einfügen."),()=>done("Link ist markiert. Kopiere ihn mit Strg+C oder Teilen."))}catch(x){done("Link ist markiert. Kopiere ihn mit Strg+C oder Teilen.")}}
   else if(a==="copy"){const t=$("bk");t.select();let ok=false;try{navigator.clipboard.writeText(t.value).then(()=>msg("Kopiert."),()=>msg("Text ist markiert. Kopiere ihn mit Teilen oder Strg+C."));ok=true}catch(x){}if(!ok)msg("Text ist markiert. Kopiere ihn mit Teilen oder Strg+C.")}
   else if(a==="import"){try{const o=JSON.parse($("bk").value);if(!o||o.v!==2||!Array.isArray(o.flights))throw 0;S=migrate(Object.assign(fresh(),o));tick();commit();msg("Karriere geladen.")}catch(x){msg("Der Text ist kein gültiges Backup.")}}
