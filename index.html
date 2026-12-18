@@ -2543,8 +2543,8 @@ function act(k,voice){const z=ctx();if(!z)return;const{a,c,T,x,o,b,cs}=z;const H
   if(k==="push"&&(a.st==="push"||a.st==="del")){if(a.st==="del"){note("Hol dir zuerst die Streckenfreigabe.");return}const g=a.nx||(a.fr&&/R|G/.test(a.fr.t)?a.fr:station(o,a.us?["G"]:["R","G"]));setFr(g);a.nx=null;
     if(!voice)msg("pil",g.n+", "+cs.d+", stand, request pushback and start-up.");
     H(()=>{a.st="taxi";a.clr.push=now();msg("atc",cs.s+", pushback and start-up approved"+(a.drw?", runway "+rwSay(a.drw):"")+".",g.t,[{k:"kw",v:"push|start|approved",lab:"pushback and start-up approved"}])});return}
-  if(k==="taxi"&&(a.st==="taxi"||a.st==="push")){const g=station(o,["G","R"]);if(!a.fr||a.fr.t!==g.t)setFr(g);if(!voice)msg("pil",g.n+", "+cs.d+", request taxi.");a.st="taxiw";
-    route(o,x,"dep").then(r=>{a.taxi=r;const hp=r&&r.hp?"holding point "+r.hp.replace(/^([A-Z])(\d+)$/,"«$1$2»")+" ":"holding point ";const via=r&&r.names.length?" via "+r.names.map(n=>"«"+n+"»").join(", "):"";
+  if(k==="taxi"&&(a.st==="taxi"||a.st==="push")){const g=station(o,["G","R"]);if(!a.fr||a.fr.t!==g.t)setFr(g);if(!voice)msg("pil",g.n+", "+cs.d+", request taxi.");a.st="taxiw";const sbT=setTimeout(()=>msg("atc",cs.s+", standby.",g.t),2500);
+    route(o,x,"dep").then(r=>{clearTimeout(sbT);a.taxi=r;const hp=r&&r.hp?"holding point "+r.hp.replace(/^([A-Z])(\d+)$/,"«$1$2»")+" ":"holding point ";const via=r&&r.names.length?" via "+r.names.map(n=>"«"+n+"»").join(", "):"";
       const cr=r&&r.cross.length?", cross runway "+r.cross.map(rwSay).join(" and "):"";
       const items=[{k:"rw",v:a.drw,lab:"runway "+rwSay(a.drw)}];if(r&&r.names.length)items.push({k:"tw",v:r.names,lab:"via "+r.names.join(", ")});
       a.st="hold";a.clr.taxi=now();msg("atc",cs.s+", taxi to "+hp+"runway "+rwSay(a.drw)+via+cr+(r&&r.names.length?"":"")+".",g.t,items);if(!r||!r.names.length)note(r&&r.err?r.err:"Für diesen Flughafen gibt es keine Rollwege aus OpenStreetMap. Roll selbstständig zum Rollhalt der Piste "+a.drw+".")});return}
@@ -2603,7 +2603,7 @@ function sample(x){const z=ctx();if(!z)return;const{a,c,T,o,b,cs}=z;const t=now(
   if(a.st==="gin"&&ar&&!onRwy(ar,x,25)&&!a.tinReq&&x.gs<25){a.tinReq=1;arrTaxi()}
   if(T.ph==="park"&&a.st!=="end"&&a.st!=="del"&&a.st!=="push"&&a.clr.ifr&&T.onb){a.st="end";K().saveLocal();paint()}
   if(t-(a.pT||0)>2000){a.pT=t;paint()}}
-function arrTaxi(){const z=ctx();if(!z)return;const{a,b,x,cs}=z;route(b,x,"arr").then(r=>{a.taxi=r;a.st="tin";const via=r&&r.names.length?" via "+r.names.map(n=>"«"+n+"»").join(", "):"";
+function arrTaxi(){const z=ctx();if(!z)return;const{a,b,x,cs}=z;const sbT=setTimeout(()=>msg("atc",cs.s+", standby.",a.fr&&a.fr.t),2500);route(b,x,"arr").then(r=>{clearTimeout(sbT);a.taxi=r;a.st="tin";const via=r&&r.names.length?" via "+r.names.map(n=>"«"+n+"»").join(", "):"";
   msg("atc",cs.s+", taxi to "+(r&&r.stand?"stand «"+r.stand+"»":"the apron")+via+(r&&r.cross.length?", cross runway "+r.cross.map(rwSay).join(" and "):"")+".",a.fr.t,r&&r.names.length?[{k:"tw",v:r.names,lab:"via "+r.names.join(", ")}]:null)})}
 function polyD(P,x){let best=1e9;const kx=111320*Math.cos(x.lat*R2),ky=110540;for(let i=1;i<P.length;i++){const ax=(P[i-1][1]-x.lon)*kx,ay=(P[i-1][0]-x.lat)*ky,bx=(P[i][1]-x.lon)*kx,by=(P[i][0]-x.lat)*ky,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let u=L?-(ax*dx+ay*dy)/L:0;u=Math.max(0,Math.min(1,u));const px=ax+u*dx,py=ay+u*dy,d=Math.sqrt(px*px+py*py);if(d<best)best=d}return best}
 
@@ -2614,7 +2614,7 @@ async function osm(o){if(!o||!o.rw.length)return null;if(OSM[o.ic])return OSM[o.
   const q='[out:json][timeout:40];(way["aeroway"~"^(taxiway|taxilane|runway|parking_position)$"]('+bb+');node["aeroway"~"^(holding_position|parking_position)$"]('+bb+'););(._;>;);out body;';
   const key="https://crew-terminal.local/osm/"+o.ic+"/v1";let j=null,cache=null;
   try{cache=await caches.open("ct-osm");const hit=await cache.match(key);if(hit){const d=await hit.json();if(d&&d.t&&Date.now()-d.t<30*864e5)j=d.j}}catch(e){}
-  if(!j)for(let k=0;k<2&&!j;k++)for(const u of ["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),45000);const r=await fetch(u,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"},signal:ctl.signal});clearTimeout(to);if(r.ok){const t=await r.text();if(t.charAt(0)==="{"){j=JSON.parse(t);if(cache)try{await cache.put(key,new Response(JSON.stringify({t:Date.now(),j})))}catch(e){}break}}}catch(e){}}
+  if(!j)for(let k=0;k<3&&!j;k++){if(k)await new Promise(r=>setTimeout(r,6000*k));for(const u of ["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),45000);const r=await fetch(u,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"},signal:ctl.signal});clearTimeout(to);if(r.ok){const t=await r.text();if(t.charAt(0)==="{"){j=JSON.parse(t);if(cache)try{await cache.put(key,new Response(JSON.stringify({t:Date.now(),j})))}catch(e){}break}}}catch(e){}}}
   if(!j)return null;return OSM[o.ic]=graph(j)}
 const OSMP={};function osmPre(o){if(!o||OSM[o.ic]||OSMP[o.ic])return OSMP[o&&o.ic];return OSMP[o.ic]=osm(o).catch(()=>null).finally(()=>{if(!OSM[o.ic])delete OSMP[o.ic]})}
 function graph(j){const N={},W=[],G={},RN={},HP=[],ST=[];
@@ -2633,7 +2633,7 @@ function dijk(g,s,targets){const T=new Set(targets.map(String)),D={},P={},PN={},
   s=String(s);D[s]=0;push(0,s);
   while(H.length){const [d,u]=pop();if(done.has(u))continue;done.add(u);if(T.has(u)){const path=[u],nm=[];let v=u;while(P[v]!=null){nm.unshift(PN[v]);v=P[v];path.unshift(v)}return{path,nm,d}}
     (g.G[u]||[]).forEach(([v,w,n])=>{v=String(v);const nd=d+w+(PN[u]!==undefined&&PN[u]!==n?25:0);if(D[v]==null||nd<D[v]){D[v]=nd;P[v]=u;PN[v]=n;push(nd,v)}})}return null}
-async function route(o,x,kind){const a=A();if(!o)return{names:[],err:"Keine Flughafendaten."};let g=null;try{g=OSM[o.ic]||await Promise.race([osmPre(o),new Promise(r=>setTimeout(()=>r(null),9000))])}catch(e){}
+async function route(o,x,kind){const a=A();if(!o)return{names:[],err:"Keine Flughafendaten."};let g=null;try{g=OSM[o.ic]||await Promise.race([osmPre(o),new Promise(r=>setTimeout(()=>r(null),60000))])}catch(e){}
   if(!g||!Object.keys(g.G).length)return{names:[],cross:[],err:"Rollwege konnten nicht geladen werden (OpenStreetMap nicht erreichbar oder Flughafen nicht erfasst)."};
   const pos=x||{lat:o.rw[0].lat,lon:o.rw[0].lon};const st=nearest(g,pos);if(!st)return{names:[],cross:[]};
   let targets=[],hp=null,stand=null;
