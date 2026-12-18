@@ -971,7 +971,7 @@ const fresh=()=>({v:2,v3:true,name:"",home:"",loc:"",money:START_MONEY,min:0,am:
 let S=fresh(),tab="home",ref=null,remoteOk=false,pushT=0,confirmReset=false,mode="",fq="",frg="",fonly=false,repo="",pend=null,pct="free",cErr="",cSig="",cOk=false,confirmQuit=false,alSeg="off",draft=null,toast="";
 /* ---------- Profile ---------- */
 const PKEY="xb-career-profiles";
-let PR={act:"p1",list:[{id:"p1",name:""}]},profAsk="",profNew=false;
+let PR={act:"p1",list:[{id:"p1",name:""}]},profAsk="",profNew=false,profAll=false;
 try{const r=JSON.parse(localStorage.getItem(PKEY)||"null");if(r&&Array.isArray(r.list)&&r.list.length)PR=r}catch(e){}
 if(!PR.list.some(p=>p.id===PR.act))PR.act=PR.list[0].id;
 const pkey=id=>id==="p1"?KEY:KEY+":"+id;
@@ -1293,7 +1293,9 @@ function profsHTML(){
     (on?'':'<button class="btn sec" data-act="prof-go" data-id="'+p.id+'">Wechseln</button>')+
     (on||PR.list.length<2?'':(profAsk===p.id?'<button class="btn" data-act="prof-del-yes" data-id="'+p.id+'">Wirklich löschen</button><button class="btn sec" data-act="prof-del-no">Abbrechen</button>':'<button class="btn sec" data-act="prof-del" data-id="'+p.id+'">Löschen</button>'))+
     '</div></div>'}).join("")+'</div>'+
-  '<div class="row"><button class="btn" data-act="prof-new">Neues Profil anlegen</button></div></div>'}
+  '<div class="row"><button class="btn" data-act="prof-new">Neues Profil anlegen</button>'+
+  (profAll?'<button class="btn" data-act="prof-all-yes">Ja, alle '+PR.list.length+' Profile endgültig löschen</button><button class="btn sec" data-act="prof-all-no">Abbrechen</button>':'<button class="btn sec" data-act="prof-all">Alle Profile löschen</button>')+'</div>'+
+  (profAll?'<p class="small muted">Alle Spielstände auf diesem Gerät werden gelöscht und du startest mit einem leeren Profil. Hochgeladene Logos und Einstellungen bleiben.</p>':'')+'</div>'}
 function commit(){if(S.cur&&!S.cur.start){S.cur.start=Date.now();wxLast=0;setTimeout(()=>wxUpdate(true),50)}
   if(S.cur&&!S.cur.al&&!S.cur.reg){if(S.cur.src==="lesson"||S.cur.src==="priv"){S.reg=S.reg||mkReg(S.home);S.cur.reg=S.reg}else S.cur.reg=mkReg(S.cur.from)}S.updatedAt=Date.now();saveLocal();clearTimeout(pushT);pushT=setTimeout(pushRemote,900);render()}
 async function pushRemote(){if(!ref)return;try{await ref.set({json:JSON.stringify(S),updatedAt:S.updatedAt});remoteOk=true;renderSync()}catch(e){}}
@@ -2468,6 +2470,10 @@ document.addEventListener("click",e=>{
   else if(a==="prof-save"){const nm=($("pf-name").value||"").trim();if(nm)S.name=nm;readProf(S);toast="Profil gespeichert.";commit()}
   else if(a==="prof-go"){switchProf(b.dataset.id);toast="Profil gewechselt.";render()}
   else if(a==="prof-new"){const id="p"+Date.now().toString(36);PR.list.push({id,name:""});switchProf(id)}
+  else if(a==="prof-all"){profAll=true;render()}
+  else if(a==="prof-all-no"){profAll=false;render()}
+  else if(a==="prof-all-yes"){PR.list.forEach(p=>{try{localStorage.removeItem(pkey(p.id))}catch(x){}});PR={act:"p1",list:[{id:"p1",name:""}]};savePR();S=fresh();S.updatedAt=Date.now();
+    tab="home";mode="";draft=null;pend=null;confirmReset=false;profAsk="";profAll=false;frg="";saveLocal();if(ref)pushRemote();render()}
   else if(a==="prof-del"){profAsk=b.dataset.id;render()}
   else if(a==="prof-del-no"){profAsk="";render()}
   else if(a==="prof-del-yes"){const id=b.dataset.id;if(id!==PR.act){PR.list=PR.list.filter(p=>p.id!==id);try{localStorage.removeItem(pkey(id))}catch(x){}savePR()}profAsk="";render()}
