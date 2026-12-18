@@ -1343,7 +1343,7 @@ const MERC=la=>{la=Math.max(-85,Math.min(85,la))*Math.PI/180;return Math.log(Mat
 const IMERC=m=>(2*Math.atan(Math.exp(m*Math.PI/180))-Math.PI/2)*180/Math.PI;
 let MLAND=null,MBORD=null;
 const mercPath=d=>{let px=null;return String(d||"").replace(/([MLZ])(?:(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?))?/g,(m,c,x,y)=>{if(c==="Z"){px=null;return"Z"}x=+x;const jump=c==="L"&&px!=null&&Math.abs(x-px)>1200;px=x;return (jump?"M":c)+x+","+((90-MERC(90-y/10))*10).toFixed(1)})};
-function lvBase(){if(LV.reg!=="me")return LBOX[LV.reg];const p=ALLAP[S.loc]||ALLAP.FRA;return[p[2]-9,p[2]+9,p[3]-16,p[3]+16]}
+function lvBase(){if(LV.reg!=="me")return LBOX[LV.reg];const p=ALLAP[S.loc]||ALLAP.FRA,m=MERC(p[2]);return[IMERC(m-12),IMERC(m+12),p[3]-16,p[3]+16]}
 function lvAsp(){const m=$("lv-map");if(m&&m.clientWidth&&m.clientHeight)return m.clientHeight/m.clientWidth;return 9/16}
 // liefert [la0,la1,lo0,lo1,m0,m1] (m = Mercator-Grad)
 function lvBox(){const b=lvBase(),A=lvAsp(),bm0=MERC(b[0]),bm1=MERC(b[1]);let sx=Math.max(b[3]-b[2],(bm1-bm0)/A);sx=Math.min(360,sx/(LV.z||1));const sy=sx*A;
