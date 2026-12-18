@@ -237,10 +237,17 @@ td b{font-weight:700}
 .atc-f.want:not(.on){border-color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri)}
 .atc-want{margin:0 0 8px;display:flex}
 .atc-rb p{margin:4px 0 2px;font-size:15px;line-height:1.35;color:var(--ink,inherit)}.atc-rb small{opacity:.75}
-.atc-help{border-left:3px solid var(--red);position:sticky;top:96px;align-self:start}
+.atc-help{border-left:3px solid var(--red)}
 .atc-hs{margin:0 0 8px}.atc-hs small{display:block;color:var(--mute);font-size:12px;margin-bottom:2px}.atc-hs q{display:block;font-size:15px;line-height:1.4;quotes:none;font-weight:600}.atc-hs b{font-size:15px}
 .atc-help[hidden]{display:none}
-@media(max-width:760px){.atc-help{position:static}}
+/* Aktueller Flug: Briefing oben, darunter links Funkhilfe/Wetter/Bericht, rechts ATC/Live/Karte */
+.fl-page{display:grid;gap:18px}
+.fl-cols{display:grid;grid-template-columns:minmax(300px,.85fr) minmax(0,1.35fr);gap:18px;align-items:start}
+.fl-l,.fl-r{display:grid;gap:18px;min-width:0}
+.fl-brief .facts{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+.fl-brief .route{margin-bottom:10px}
+@media(max-width:1060px){.fl-cols{grid-template-columns:minmax(0,1fr)}.fl-l,.fl-r{display:contents}#atc-help{order:1}#atc-card{order:2}#fx-card{order:3}#wx-card{order:4}.fl-rep{order:5}.fl-r>.card:last-child{order:6}}
+
 .atc-set{margin-top:10px}.atc-set summary{cursor:pointer;font-weight:600;font-size:14px}
 .fxlog{margin:8px 0}
 .fxlog summary{cursor:pointer;font-weight:600;font-size:14px}
@@ -2038,17 +2045,16 @@ function flightHTML(){
   if(V){pts.push({k:c.via});lines.push({a:c.via,b:c.to,cur:true})}
   const sb=sbURL(c),lab={airline:"Airline",lesson:"Flugschule",priv:"Privatflug",job:"Job",ticket:"Ticket",check:"Prüfungsflug",opc:"Simulator-Check",upg1:"Command Upgrade",upg2:"Line Check"}[c.src];
   const vio=!!(c.trk&&c.trk.viol&&Object.keys(c.trk.viol).length),phs=PH.map(ph=>ph.it.map((t,i)=>'<label class="chk"><input type="checkbox" id="ck-'+ph.k+i+'"'+(vio&&ph.k+i==="fly0"?'':' checked')+'> '+esc(t)+'</label>').join("")).join("");
-  return '<div class="grid g2"><div class="grid"><div class="card"><div class="ch"><span class="tag red">'+lab+'</span><span class="small muted">'+esc((c.fn?fnD(c.fn,c.al)+" · ":"")+c.title)+'</span></div>'+
+  return '<div class="fl-page"><div class="card fl-brief"><div class="ch"><span class="tag red">'+lab+'</span><span class="small muted">'+esc((c.fn?fnD(c.fn,c.al)+" · ":"")+c.title)+'</span></div>'+
   '<div class="route"><div class="ap"><b>'+esc(A[0])+'</b><span>'+esc(A[1])+'</span></div><div class="ln"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z" transform="rotate(90 12 12)"/></svg></div><div class="ap to"><b>'+esc(B[0])+'</b><span>'+esc(B[1])+'</span></div></div>'+
   (function(){const id=flightId(c);return '<div class="facts fid"><div><small>'+(c.al?"Airline":"Betreiber")+'</small><b>'+esc(id.op)+'</b></div>'+(id.fn?'<div><small>Flugnummer</small><b>'+esc(id.fn)+'</b></div>':'<div><small>Kennzeichen</small><b>'+esc(id.cs||"–")+'</b></div>')+'<div><small>Rufzeichen (ATC)</small><b>'+esc(id.fn?id.cs:(id.cs||"").replace("-",""))+'</b></div></div>'})()+
   '<div class="facts"><div><small>Flugzeug</small><b>'+esc(c.ac)+'</b></div><div><small>Distanz</small><b>'+(c.km?num(c.km)+" km":"lokal")+'</b></div><div><small>Geplante Blockzeit</small><b>'+hm(c.plan)+' h</b></div>'+(V?'<div><small>Wendepunkt</small><b>'+esc(V[0]+" · "+V[1])+'</b></div>':'')+
   '<div><small>'+(c.cost?"Kosten ca.":c.src==="airline"?"Lohn ca.":c.src==="check"?"Prüfung":"Bezahlung bis")+'</small><b>'+(c.cost?eur(c.cost):c.src==="airline"?eur(rateNow()*c.plan/60):c.pay?eur(c.pay):"nur XP")+'</b></div><div><small>XP bei Note 100</small><b>'+num(xpFor(100,c.km))+'</b></div>'+(c.pax?'<div><small>Passagiere</small><b>'+c.pax+'</b></div>':'')+(c.cgo?'<div><small>Fracht</small><b>'+c.cgo+' t</b></div>':'')+'</div>'+
   (c.scn?'<p class="note"><b>Prüfungsprogramm:</b> '+esc(c.scn.join(" · "))+'. Stell die Störungen in MSFS unter den Ausfällen ein, soweit möglich, und flieg eine Platzrunde ab '+esc(icao(c.from))+'.</p>':'')+'<p class="note">In MSFS 2024 '+esc(c.ac)+' wählen, Start in <b>'+esc(A[0])+'</b>, Ziel <b>'+esc(B[0])+'</b>'+(V?', mit Landung oder Überflug in <b>'+esc(V[0])+'</b>':'')+'. Fehlt das Muster, nimm ein ähnliches.</p>'+
   '<div class="row"><a class="btn" href="'+esc(sb)+'" target="_blank" rel="noopener noreferrer">Flugplan in SimBrief öffnen</a><button class="btn sec" data-act="copy-sb">SimBrief-Link kopieren</button></div>'+
-  '<label class="f">Falls sich nichts öffnet: Link kopieren und im Browser einfügen<input type="text" id="sb-url" readonly value="'+esc(sb)+'"></label>'+
+  '<details class="small"><summary class="muted" style="cursor:pointer">Falls sich nichts öffnet</summary><label class="f">Link kopieren und im Browser einfügen<input type="text" id="sb-url" readonly value="'+esc(sb)+'"></label></details>'+
   '<p class="small muted" style="margin:0" id="sb-msg">Typ, Strecke, Datum, Abflugzeit, Flugzeit'+(c.src==="airline"?", Airline, Flugnummer":"")+(c.cgo?' und Fracht':' und Passagiere')+' sind schon eingetragen. Bei SimBrief musst du eingeloggt sein.</p></div>'+
-  mapCard("Route",pts,lines,null,'<span><i class="r"></i>Route</span>')+'</div>'+
-  wxHTML()+(function(){const h=window.ATC&&ATC.help?ATC.help():"";return '<div class="card atc-help" id="atc-help"'+(h?'':' hidden')+'>'+h+'</div>'})()+'<div class="card" id="atc-card">'+(window.ATC?ATC.html():'')+'</div><div class="card" id="fx-card">'+fxHTML()+'</div><div class="card"><h3>Flugbericht</h3>'+(c.start?'<p class="note" style="margin:0 0 8px">Echtzeit: Flug begonnen '+esc(dtt(c.start))+'. Bericht frühestens ab <b>'+esc(dtt(c.start+c.plan*.75*60000))+'</b>.</p>'+(Date.now()<c.start+c.plan*60000?'<div class="row" style="margin:0 0 10px"><button class="btn sec sm" data-act="tj-flight">Zeit bis zur Landung vorspulen ('+hm(Math.max(0,(c.start+c.plan*60000-Date.now())/60000))+' h)</button></div>':''):'')+''+'<p class="small muted" style="margin:0">Du startest mit 100 Punkten. Abzug gibt es für harte Landungen, hohe G-Kraft, schlechten Pitch oder Querneigung beim Aufsetzen und eine Flugzeit weit neben dem Plan.</p>'+
+  '<div class="fl-cols"><div class="fl-l">'+(function(){const h=window.ATC&&ATC.help?ATC.help():"";return '<div class="card atc-help" id="atc-help"'+(h?'':' hidden')+'>'+h+'</div>'})()+wxHTML()+'<div class="card fl-rep"><h3>Flugbericht</h3>'+(c.start?'<p class="note" style="margin:0 0 8px">Echtzeit: Flug begonnen '+esc(dtt(c.start))+'. Bericht frühestens ab <b>'+esc(dtt(c.start+c.plan*.75*60000))+'</b>.</p>'+(Date.now()<c.start+c.plan*60000?'<div class="row" style="margin:0 0 10px"><button class="btn sec sm" data-act="tj-flight">Zeit bis zur Landung vorspulen ('+hm(Math.max(0,(c.start+c.plan*60000-Date.now())/60000))+' h)</button></div>':''):'')+''+'<p class="small muted" style="margin:0">Du startest mit 100 Punkten. Abzug gibt es für harte Landungen, hohe G-Kraft, schlechten Pitch oder Querneigung beim Aufsetzen und eine Flugzeit weit neben dem Plan.</p>'+
   (function(){const T=c.trk,lv=!!(T&&T.fpm!=null),f=v=>v==null?"":String(v).replace(".",","),bm=T&&(T.offb||T.toff)?Math.max(1,Math.round(((T.onb||Date.now())-(T.offb||T.toff))/60000)):c.plan;
   if(!lv&&S.fxOn)return '<p class="note" style="margin:0">Läuft automatisch: Die Live-Verbindung misst Blockzeit, Sinkrate, G-Kraft, Pitch und Querneigung. Nach dem Aufsetzen stehen die Werte hier, nach dem Anblocken auch die Blockzeit. Du musst nichts eintragen.</p>'+
   '<details id="f-man"><summary class="small muted" style="cursor:pointer;margin:8px 0">Ohne Live-Daten abgeben (Landung nach Gefühl)</summary><div class="row"><label class="f" style="flex:1 1 120px">Blockzeit (Min.)<input type="number" id="f-min" inputmode="numeric" min="1" value="'+c.plan+'"></label><label class="f" style="flex:2 1 200px">Wie war die Landung?<select id="f-feel">'+LFEEL.map(x=>'<option value="'+x[0]+'">'+(x[1]||"Bitte wählen")+'</option>').join("")+'</select></label></div></details>';
@@ -2058,7 +2064,8 @@ function flightHTML(){
   '<div class="row"><label class="f" style="flex:1 1 140px">Flugzeit (Min.)<input type="number" id="f-min" inputmode="numeric" min="1" value="'+bm+'"></label><label class="f" style="flex:1 1 140px">Sinkrate (ft/min)<input type="number" id="f-fpm" inputmode="numeric" value="'+f(T.fpm)+'"></label><label class="f" style="flex:1 1 140px">Höchste G-Kraft<input type="text" id="f-g" inputmode="decimal" value="'+(T.g?f(Math.round(T.g*100)/100):"")+'"></label></div>'+
   '<div class="row"><label class="f" style="flex:1 1 140px">Pitch (°)<input type="text" id="f-pit" inputmode="decimal" value="'+f(T.pit)+'"></label><label class="f" style="flex:1 1 140px">Querneigung (°)<input type="text" id="f-bnk" inputmode="decimal" value="'+f(T.bnk)+'"></label><label class="f" style="flex:1 1 140px">Speed (kt)<input type="number" id="f-ias" inputmode="numeric" value="'+f(T.lias)+'"></label></div>'})()+
   phs+'<div id="wx-alt">'+wxAltHTML()+'</div><label class="chk"><input type="checkbox" id="f-cr"> Flugzeug beschädigt oder abgestürzt</label>'+
-  '<p class="err hide" id="f-err"></p><div class="row"><button class="btn" data-act="finish">Flug abgeben</button><button class="btn sec" data-act="abort">Abbrechen</button></div></div></div>'}
+  '<p class="err hide" id="f-err"></p><div class="row"><button class="btn" data-act="finish">Flug abgeben</button><button class="btn sec" data-act="abort">Abbrechen</button></div></div>'+
+  '</div><div class="fl-r"><div class="card" id="atc-card">'+(window.ATC?ATC.html():'')+'</div><div class="card" id="fx-card">'+fxHTML()+'</div>'+mapCard("Route",pts,lines,null,'<span><i class="r"></i>Route</span>')+'</div></div></div>'}
 
 function logHTML(){
   if(!S.flights.length)return '<div class="card"><h3>Noch keine Flüge</h3><p class="muted" style="margin:0">Dein erster Flug erscheint hier, sobald du ihn abgibst.</p></div>';
