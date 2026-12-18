@@ -206,6 +206,16 @@ td b{font-weight:700}
 .lvd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid #6b7280}
 .otab select{min-width:150px;width:100%}.otab td:nth-child(3) select{min-width:70px}
 .lvwrap{position:relative}
+.fxnow{font-size:20px;font-weight:700;margin:0 0 10px;letter-spacing:-.01em}
+.fxsteps{list-style:none;display:flex;flex-wrap:wrap;gap:4px;padding:0;margin:0 0 12px}
+.fxsteps li{font-size:12px;padding:4px 8px;border-radius:6px;background:var(--bg2,#eef0f3);color:var(--muted,#6b7280)}
+.fxsteps li.done{background:color-mix(in srgb,var(--pri,#1d3f94) 24%,#fff);color:var(--pri,#1d3f94);font-weight:600}
+.fxsteps li.on{background:var(--pri,#1d3f94);color:#fff;font-weight:700}
+.fxlog{margin:8px 0}
+.fxlog summary{cursor:pointer;font-weight:600;font-size:14px}
+.fxlog ul{list-style:none;padding:0;margin:6px 0 0;font-size:13px}
+.fxlog li{display:flex;gap:10px;padding:3px 0;border-bottom:1px solid var(--line,#e5e7eb)}
+.fxlog li span{font-variant-numeric:tabular-nums;color:var(--muted,#6b7280);min-width:64px}
 .lvfol{position:absolute;left:12px;top:12px;z-index:2;gap:6px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .lvfol .lvd{border-color:#fff;margin:0}
 .map.fxmap{aspect-ratio:2/1;min-height:200px;max-height:360px;margin-top:10px;border-radius:8px;overflow:hidden}.map.zm .lvz{z-index:2}.map.zm{min-height:340px}.map.zm svg{touch-action:none;cursor:grab;user-select:none}.lvz{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}.lvz .btn{width:38px;height:38px;min-height:0;padding:0;font-size:22px;font-weight:700;line-height:1;justify-content:center;background:#fff;color:#0c0d10;border:1px solid #d4d7dc;box-shadow:0 2px 6px rgba(0,0,0,.35)}.lvz .btn:hover{background:#f1f2f4}
@@ -1389,8 +1399,8 @@ function lvMeInfo(){const x=fxPos(),c=S.cur,T=(c&&c.trk)||{},tm=t=>t?new Date(t)
   if(!c)return '<p class="muted" style="margin:0">Kein Flug aktiv.</p>';
   return '<div class="ch" style="padding:0;border:0"><b>'+esc((c.fn||"Dein Flug")+" · Du")+'</b><span class="small" style="color:'+FXC+'">● '+(x?"Live":"keine Daten")+'</span></div>'+
   '<div class="route" style="margin:8px 0"><div class="ap"><b>'+esc(icao(c.from))+'</b><span>'+esc(city(c.from))+'</span><small>ab '+tm(T.offb)+'</small></div><div class="ln"></div><div class="ap to"><b>'+esc(icao(c.to))+'</b><span>'+esc(city(c.to))+'</span><small>'+(T.onb?"an "+tm(T.onb):eta?"voraussichtlich "+tm(eta):"an –")+'</small></div></div>'+
-  '<div class="bar"><div style="width:'+(pr*100).toFixed(0)+'%;background:'+FXC+'"></div></div><p class="small muted" style="margin:4px 0 8px">'+Math.round(pr*100)+' % geflogen · noch '+num(Math.round(rest))+' km · Phase: '+esc(FXPH[T.ph||"pre"]||"")+'</p>'+
-  (x?'<div class="facts"><div><small>Höhe</small><b>'+num(Math.round(x.alt))+' ft</b></div><div><small>Groundspeed</small><b>'+Math.round(x.gs)+' kt</b></div><div><small>IAS</small><b>'+Math.round(x.ias)+' kt</b></div><div><small>Vertikal</small><b>'+Math.round(x.vs)+' ft/min</b></div><div><small>Kurs</small><b>'+String(Math.round(x.hdg||0)).padStart(3,"0")+'°</b></div><div><small>Geflogen</small><b>'+num(Math.round(T.km||0))+' km</b></div><div><small>Max. Höhe</small><b>'+num(T.max||0)+' ft</b></div><div><small>Start</small><b>'+tm(T.toff)+'</b></div></div>':'<p class="small muted" style="margin:0">Gerade kommen keine Live-Daten an. Deine bisher geflogene Strecke bleibt auf der Karte.</p>')}
+  '<div class="bar"><div style="width:'+(pr*100).toFixed(0)+'%;background:'+FXC+'"></div></div><p class="small muted" style="margin:4px 0 8px">'+Math.round(pr*100)+' % geflogen · noch '+num(Math.round(rest))+' km · Phase: '+esc(fxPhName(T))+'</p>'+
+  (x?'<div class="facts"><div><small>Höhe über Meer</small><b>'+num(Math.round(x.alt))+' ft</b></div>'+(fxAgl(x)!=null?'<div><small>Über Grund</small><b>'+num(fxAgl(x))+' ft</b></div>':'')+'<div><small>Groundspeed</small><b>'+Math.round(x.gs)+' kt</b></div><div><small>IAS</small><b>'+Math.round(x.ias)+' kt</b></div><div><small>Vertikal</small><b>'+Math.round(x.vs)+' ft/min</b></div><div><small>Kurs</small><b>'+String(Math.round(x.hdg||0)).padStart(3,"0")+'°</b></div><div><small>Geflogen</small><b>'+num(Math.round(T.km||0))+' km</b></div><div><small>Max. Höhe</small><b>'+num(T.max||0)+' ft</b></div><div><small>Start</small><b>'+tm(T.toff)+'</b></div></div>':'<p class="small muted" style="margin:0">Gerade kommen keine Live-Daten an. Deine bisher geflogene Strecke bleibt auf der Karte.</p>')}
 function lvInfo(){const p=LV.sel;if(p&&p.me)return lvMeInfo();if(!p)return '<p class="small muted" style="margin:0">Tippe auf ein Flugzeug für Details zum Flug.</p>';
   const al=p.al==="OWN"?ownAl():p.al?alOf(p.al):null,op=p.al==="OWN"&&S.own&&S.own.pilots.length?S.own.pilots[p.crew%S.own.pilots.length]:null,crew=op?{name:op.name,rank:op.cpt?"Captain":"First Officer"}:p.al==="OWN"?null:al?aiCrew(al)[p.crew]:null,tm=t=>new Date(t).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}),now=Date.now();
   const pr=p.t0?Math.max(0,Math.min(1,(now-p.t0)/p.dur)):0,left=p.t0?Math.max(0,Math.round((p.t0+p.dur-now)/60000)):0;
@@ -1998,7 +2008,9 @@ async function fxPoll(){if(FX.busy)return;FX.busy=true;
     const r=await fetch(FXURL+"?since="+FX.since,{cache:"no-store",signal:ctl.signal});clearTimeout(to);const j=await r.json();
     FX.ok=true;FX.n=j.n||0;FX.live=j.age>=0&&j.age<5000;
     (j.s||[]).forEach(d=>{const n=k=>{const v=parseFloat(d[k]);return isNaN(v)?0:v};const rt=+d.t||_rn();if(rt<=FX.since)return;FX.since=rt;const t=rt+TOFF;
-      const x={t,lat:n("lat"),lon:n("long"),alt:n("GPSalt")*3.28084,gs:n("GRspeed")*1.94384,ias:n("IAS")*1.94384,vs:n("VS")*196.85,pit:n("pitch"),bnk:n("bank"),hdg:n("GPStrack")};
+      const o=k=>{const v=parseFloat(d[k]);return isNaN(v)?-1:v};
+      const x={t,lat:n("lat"),lon:n("long"),alt:n("GPSalt")*3.28084,gs:n("GRspeed")*1.94384,ias:n("IAS")*1.94384,vs:n("VS")*196.85,pit:n("pitch"),bnk:n("bank"),hdg:n("GPStrack"),
+        og:o("onGround"),eng:o("enginesRunning"),pb:o("parkingBrake"),agl:d.AGLalt!=null?n("AGLalt")*3.28084:-1,th:d.MAGNhead!=null?(n("MAGNhead")+n("magVar")+360)%360:-1,ps:o("paused"),sl:o("slew"),sr:o("simRate"),rp:o("replay"),g:o("gForce"),fuel:o("fuelKg")};
       FX.last=x;fxTrack(x)});
   }catch(e){FX.ok=false;FX.live=false}
   FX.busy=false;fxPaint();lvMeOnly()}
@@ -2006,15 +2018,43 @@ function fxTouch(b){const g=b[b.length-1].alt;let i=b.length-1;while(i>0&&b[i-1]
   const w=b.slice(Math.max(0,i-1),i+1);let m=w[0];w.forEach(x=>{if(x.vs<m.vs)m=x});
   return{fpm:Math.round(Math.abs(m.vs)),pit:Math.round(Math.abs(m.pit)*10)/10,bnk:Math.round(Math.abs(m.bnk)*10)/10,lias:Math.round(m.ias),ldg:b[i].t}}
 function fxTrack(x){const c=S.cur;if(!c)return;const T=c.trk||(c.trk={ph:"pre",b:[]});const b=T.b;b.push(x);if(b.length>90)b.shift();let ch=false;
-  if(T.ph==="pre"&&x.gs>3){T.ph="taxi";T.offb=x.t;T.dep=fxNear(x);ch=true}
-  if((T.ph==="pre"||T.ph==="taxi")&&x.gs>40&&T.roll==null)T.roll=x.alt;
-  if((T.ph==="pre"||T.ph==="taxi")&&T.roll!=null&&x.gs>50&&x.alt>T.roll+80){T.ph="air";T.toff=x.t;T.offb=T.offb||x.t;ch=true}
+  const hasOG=x.og>=0,gnd=hasOG?x.og===1:T.ph!=="air";
+  if(T.ph==="pre"&&x.gs>1.5){T.ph="taxi";T.offb=x.t;T.dep=fxNear(x);if(x.fuel>=0)T.f0=x.fuel;ch=true}
+  if((T.ph==="pre"||T.ph==="taxi")&&gnd&&x.gs>40&&T.roll==null){T.roll=x.alt;T.rollT=x.t}
+  if((T.ph==="pre"||T.ph==="taxi")&&T.roll!=null&&x.gs>50&&(hasOG?!gnd:x.alt>T.roll+80)){T.ph="air";T.toff=x.t;T.offb=T.offb||x.t;ch=true}
   if(T.ph==="air"){T.max=Math.max(T.max||0,Math.round(x.alt));if(T.lp)T.km=(T.km||0)+fxKm(T.lp,x);T.lp={lat:x.lat,lon:x.lon};
-    if(x.gs<40&&b.length>5){Object.assign(T,fxTouch(b));T.ph="land";T.arr=fxNear(x);ch=true}}
-  if(T.ph==="land"){if(x.gs<1){T.st=(T.st||0)+1;if(T.st>=15){T.ph="park";T.onb=x.t;ch=true}}else T.st=0}
+    if(hasOG?(gnd&&x.t-T.toff>20000):(x.gs<40&&b.length>5)){Object.assign(T,hasOG?fxTouchOG(b):fxTouch(b));T.ph="land";T.arr=fxNear(x);T.g=x.g>0?x.g:null;ch=true}}
+  if(T.ph==="land"&&T.ldg&&x.t-T.ldg<4000&&x.g>0)T.g=Math.max(T.g||0,x.g);
+  if(T.ph==="land"){if(x.gs<1){T.stT=T.stT||x.t;const k=x.t-T.stT;if(x.eng===0||(x.pb===1&&k>=10000)||(x.eng<0&&x.pb<0&&k>=60000)){T.ph="park";T.onb=x.t;if(x.fuel>=0)T.f1=x.fuel;ch=true}}else T.stT=0}
+  else if(T.ph==="park"&&x.gs>3){T.ph="land";T.onb=null;T.stT=0;ch=true}
+  if(T.offb&&!T.onb){const v=T.viol||(T.viol={});[["ps","Pause"],["sl","Slew"],["rp","Replay"]].forEach(([k,n])=>{if(x[k]===1&&!v[k]){v[k]=n;ch=true}});if(x.sr>1.01&&!v.sr){v.sr="Zeitraffer";ch=true}}
+  const st=fxStatus(x,T,c);if(st!==T.cand){T.cand=st;T.cn=0}T.cn++;
+  if(st!==T.sc&&(T.cn>=3||!T.sc)){T.sc=st;const L=T.log||(T.log=[]);L.push([x.t,st]);if(L.length>60)L.shift();ch=true}
   if(T.ph!=="pre"&&T.ph!=="park"){const P=T.path||(T.path=[]),q=P[P.length-1];
     if(!q||fxKm({lat:q[0],lon:q[1]},x)>(T.ph==="air"?2:.15)||x.t-(q[3]||0)>60000){P.push([+x.lat.toFixed(4),+x.lon.toFixed(4),Math.round(x.alt),x.t]);if(P.length>1600)T.path=P.filter((_,i)=>i%2===0||i===P.length-1);if(P.length%10===0)ch=true}}
   if(ch){T.b=b.slice(-90);saveLocal()}}
+function fxTouchOG(b){let i=b.length-1;const w=b.slice(Math.max(0,i-1),i+1);let m=w[0];w.forEach(x=>{if(x.vs<m.vs)m=x});const z=b[i];
+  return{fpm:Math.round(Math.abs(m.vs)),pit:Math.round(Math.abs(z.pit)*10)/10,bnk:Math.round(Math.abs(z.bnk)*10)/10,lias:Math.round(z.ias),ldg:z.t}}
+const adiff=(a,b)=>{const d=Math.abs(a-b)%360;return d>180?360-d:d};
+function fxStatus(x,T,c){const B=ALLAP[c.to],dB=B&&B.length>3?fxKm(x,{lat:B[2],lon:B[3]}):1e9;
+  if(T.ph==="pre")return x.eng===1?"ready":x.eng===0?"board":"gate";
+  if(T.ph==="taxi"){if(T.roll!=null||x.gs>40)return"tkoff";
+    if(x.gs>=.8){if(!T.taxied&&x.th>=0&&x.gs<12&&adiff(x.hdg,x.th)>120){T.pushed=1;return"push"}if(x.gs>=3)T.taxied=1;return T.taxied?"taxi":(T.pushed?"pushdone":"taxi")}
+    return T.taxied?"hold":T.pushed?"pushdone":"ready"}
+  if(T.ph==="air"){const agl=x.agl>=0?x.agl:x.alt-(T.roll||0);
+    if(x.vs>400)return agl<1500&&x.t-T.toff<180000?"init":"climb";
+    if(x.vs<-400)return dB<18||(agl<2500&&dB<45)?"final":dB<110?"app":"desc";
+    if(dB<40&&agl<4000)return"app";return x.alt>8000&&x.alt>=(T.max||0)-1200?"cruise":"level"}
+  if(T.ph==="land")return x.gs>40?"rollout":x.gs>=1?"taxiin":"stopin";
+  return x.eng===0?"shut":"gatein"}
+const FXS={gate:"Am Gate",board:"Boarding am Gate",ready:"Bereit, Triebwerke laufen",push:"Pushback",pushdone:"Pushback beendet",taxi:"Rollen zur Startbahn",hold:"Halt am Rollweg",tkoff:"Startlauf",init:"Start und Anfangssteigflug",climb:"Steigflug",cruise:"Reiseflug",level:"Horizontalflug",desc:"Sinkflug",app:"Anflug",final:"Endanflug",rollout:"Gelandet, Ausrollen",taxiin:"Rollen zum Gate",stopin:"Halt am Rollweg",gatein:"Am Gate angekommen",shut:"Triebwerke aus, Flug beendet"};
+const FXSTEP=[["Gate",["gate","board","ready"]],["Pushback",["push","pushdone"]],["Rollen",["taxi","hold"]],["Start",["tkoff","init"]],["Steigflug",["climb"]],["Reiseflug",["cruise","level"]],["Sinkflug",["desc"]],["Anflug",["app","final"]],["Landung",["rollout"]],["Rollen",["taxiin","stopin"]],["Am Gate",["gatein","shut"]]];
+const fxAgl=x=>x.og===1?0:x.agl>=0?Math.max(0,Math.round(x.agl)):null;
+function fxPhName(T){return FXS[T&&T.sc]||FXPH[(T&&T.ph)||"pre"]||""}
+function fxSteps(T){const cur=FXSTEP.findIndex(s=>s[1].includes(T.sc));const seen=new Set((T.log||[]).map(l=>FXSTEP.findIndex(s=>s[1].includes(l[1]))));
+  return '<ol class="fxsteps" aria-label="Flugphasen">'+FXSTEP.map((s,i)=>'<li class="'+(i===cur?"on":i<cur||(seen.has(i)&&i<cur)?"done":"")+'"'+(i===cur?' aria-current="step"':'')+'>'+esc(s[0])+'</li>').join("")+'</ol>'}
+function fxLog(T){const L=(T.log||[]).slice(-12);if(!L.length)return"";const tm=t=>new Date(t).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  return '<details class="fxlog"><summary>Ablauf des Flugs ('+(T.log||[]).length+')</summary><ul>'+L.map(l=>'<li><span>'+tm(l[0])+'</span>'+esc(FXS[l[1]]||l[1])+'</li>').join("")+'</ul></details>'}
 const FXPH={pre:"Am Gate",taxi:"Rollen",air:"In der Luft",land:"Gelandet, rollt zum Gate",park:"Abgestellt"};
 function fxHTML(){const c=S.cur;if(!c)return"";
   if(!S.fxOn)return'<div class="ch"><h3>Live-Flugverfolgung</h3></div><p class="small muted" style="margin:0 0 10px">Mit FS2EFB im Simulator und der Live-Brücke auf deinem PC erkennt die App Start, Landung, Zeiten und Landerate selbst.</p><div class="row"><button class="btn sec sm" data-act="fx-on">Live-Verbindung einschalten</button></div><div class="map fxmap">'+fxMap()+'</div>';
@@ -2023,12 +2063,15 @@ function fxBox(){return '<div id="fx-st">'+fxStat()+'</div><div class="map fxmap
 function fxStat(){const c=S.cur,T=(c&&c.trk)||{ph:"pre"},x=FX.last,B=ALLAP[c.to];
   let h=!FX.ok?'<p class="note" style="margin:0">Keine Verbindung zur Live-Brücke. Starte auf diesem PC <b>Live-Bruecke-starten.bat</b> und lass das Fenster offen. <a href="https://philippdoderer-gif.github.io/crew-terminal/live/Crew-Terminal-Live-Bruecke.zip">Brücke herunterladen</a></p>'
    :!FX.live?'<p class="note" style="margin:0">Die Brücke läuft, aber es kommen gerade keine Daten aus MSFS. Trag im FS2EFB-Panel im Simulator die IP-Adresse aus dem Brückenfenster ein (mit :5544).</p>'
-   :'<p class="small" style="margin:0 0 8px"><b style="color:var(--ok,#16a34a)">●</b> Live verbunden · '+esc(FXPH[T.ph]||"")+'</p>';
-  if(FX.live&&x)h+='<div class="facts"><div><small>Höhe</small><b>'+num(Math.round(x.alt))+' ft</b></div><div><small>Groundspeed</small><b>'+Math.round(x.gs)+' kt</b></div><div><small>Vertikal</small><b>'+Math.round(x.vs)+' ft/min</b></div>'+(B&&B.length>3?'<div><small>Bis '+esc(B[0])+'</small><b>'+num(Math.round(fxKm(x,{lat:B[2],lon:B[3]})))+' km</b></div>':'')+'</div>';
+   :'<p class="small" style="margin:0 0 4px"><b style="color:var(--ok,#16a34a)">●</b> Live verbunden</p><p class="fxnow">'+esc(fxPhName(T))+'</p>';
+  if(T.sc)h+=fxSteps(T);
+  if(FX.live&&x)h+='<div class="facts"><div><small>Höhe über Meer</small><b>'+num(Math.round(x.alt))+' ft</b></div>'+(fxAgl(x)!=null?'<div><small>Über Grund</small><b>'+num(fxAgl(x))+' ft</b></div>':'')+'<div><small>Groundspeed</small><b>'+Math.round(x.gs)+' kt</b></div><div><small>Vertikal</small><b>'+Math.round(x.vs)+' ft/min</b></div>'+(B&&B.length>3?'<div><small>Bis '+esc(B[0])+'</small><b>'+num(Math.round(fxKm(x,{lat:B[2],lon:B[3]})))+' km</b></div>':'')+'</div>';
   const t=k=>T[k]?new Date(T[k]).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}):"–";
-  if(T.offb)h+='<div class="facts"><div><small>Abblock</small><b>'+t("offb")+'</b></div><div><small>Start</small><b>'+t("toff")+'</b></div><div><small>Landung</small><b>'+t("ldg")+'</b></div><div><small>Anblock</small><b>'+t("onb")+'</b></div></div>';
+  if(T.offb)h+='<div class="facts"><div><small>Abblock</small><b>'+t("offb")+'</b></div><div><small>Start</small><b>'+t("toff")+'</b></div><div><small>Landung</small><b>'+t("ldg")+'</b></div><div><small>Anblock</small><b>'+t("onb")+'</b></div>'+(T.f0!=null&&T.f1!=null?'<div><small>Verbrauch</small><b>'+num(Math.round(T.f0-T.f1))+' kg</b></div>':'')+'</div>';
+  h+=fxLog(T);
+  const V=T.viol&&Object.values(T.viol);if(V&&V.length)h+='<p class="note" style="margin:8px 0">Während des Flugs erkannt: <b>'+esc(V.join(", "))+'</b>. Beim Übernehmen wird „Ohne Pause, Zeitraffer, Slew oder Neustart“ abgewählt.</p>';
   if(T.fpm!=null){const wrong=T.arr&&T.arr!==c.to&&T.arr!==c.via;
-    h+='<p class="note" style="margin:8px 0">Landung erkannt'+(T.arr?' in <b>'+esc(icao(T.arr))+'</b>':'')+': <b>'+T.fpm+' ft/min</b>, Pitch '+String(T.pit).replace(".",",")+'°, Querneigung '+String(T.bnk).replace(".",",")+'°, '+T.lias+' kt.'+(wrong?' <b>Achtung:</b> Das ist nicht dein Zielflughafen.':'')+'</p><div class="row"><button class="btn sm" data-act="fx-fill">In den Flugbericht übernehmen</button></div>'}
+    h+='<p class="note" style="margin:8px 0">Landung erkannt'+(T.arr?' in <b>'+esc(icao(T.arr))+'</b>':'')+': <b>'+T.fpm+' ft/min</b>'+(T.g?', '+String(Math.round(T.g*100)/100).replace(".",",")+' G':'')+', Pitch '+String(T.pit).replace(".",",")+'°, Querneigung '+String(T.bnk).replace(".",",")+'°, '+T.lias+' kt.'+(wrong?' <b>Achtung:</b> Das ist nicht dein Zielflughafen.':'')+'</p><div class="row"><button class="btn sm" data-act="fx-fill">In den Flugbericht übernehmen</button></div>'}
   return h}
 function fxMapBox(){const c=S.cur,A=ALLAP[c.from],B=ALLAP[c.to],T=c.trk||{},x=fxPos();if(!A||!B)return null;
   const pts=[[A[2],A[3]],[B[2],B[3]]].concat(((T.path)||[]).map(q=>[q[0],q[1]]));if(x)pts.push([x.lat,x.lon]);
@@ -2050,7 +2093,7 @@ function fxPaint(){const e=$("fx-box");if(!e)return;const st=$("fx-st"),sv=$("fx
   const w=$("fx-mapw");if(w)w.innerHTML=fxMap();else e.insertAdjacentHTML("beforeend",'<div class="map fxmap" id="fx-mapw">'+fxMap()+'</div>')}
 function fxFill(){const c=S.cur,T=c&&c.trk;if(!T)return;if(S.noTlp){S.noTlp=false;commit()}
   const end=T.onb||Date.now(),st=T.offb||T.toff,set=(id,v)=>{const e=$(id);if(e&&v!=null)e.value=String(v).replace(".",",")};
-  if(st)set("f-min",Math.max(1,Math.round((end-st)/60000)));set("f-fpm",T.fpm);set("f-pit",T.pit);set("f-bnk",T.bnk);set("f-ias",T.lias);
+  if(st)set("f-min",Math.max(1,Math.round((end-st)/60000)));set("f-fpm",T.fpm);set("f-pit",T.pit);set("f-bnk",T.bnk);set("f-ias",T.lias);if(T.g)set("f-g",Math.round(T.g*100)/100);if(T.viol&&Object.keys(T.viol).length){const k=$("ck-fly0");if(k)k.checked=false}
   const m=$("f-tlpmsg");if(m)m.textContent="Live-Werte übernommen."}
 let cPad="",PADD=null;
 function padInit(){const c=$("c-pad");if(!c||!cPad)return;const im=new Image();im.onload=()=>c.getContext("2d").drawImage(im,0,0);im.src=cPad;c.parentNode.classList.add("has")}
@@ -2250,7 +2293,7 @@ tick();
 render();
 initSync();
 setInterval(()=>{if(!S.name)return;const before=JSON.stringify([S.offers.length,S.apps.map(a=>a.res),S.week&&S.week.k]);tick();if(JSON.stringify([S.offers.length,S.apps.map(a=>a.res),S.week&&S.week.k])!==before||toast)commit()},60000);
-window.__ct={sbURL,legOf,routesFrom,fam,AL,get S(){return S},set S(v){S=v},tick,rating,rankName,wxUpdate,go,commit};
+window.__ct={sbURL,legOf,routesFrom,fam,AL,get S(){return S},set S(v){S=v},tick,rating,rankName,wxUpdate,go,commit,fxTrack,FX,ALLAP};
 }
 
 </script>
