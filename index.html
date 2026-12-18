@@ -237,6 +237,10 @@ td b{font-weight:700}
 .atc-f.want:not(.on){border-color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri)}
 .atc-want{margin:0 0 8px;display:flex}
 .atc-rb p{margin:4px 0 2px;font-size:15px;line-height:1.35;color:var(--ink,inherit)}.atc-rb small{opacity:.75}
+.atc-help{border-left:3px solid var(--red);position:sticky;top:96px;align-self:start}
+.atc-hs{margin:0 0 8px}.atc-hs small{display:block;color:var(--mute);font-size:12px;margin-bottom:2px}.atc-hs q{display:block;font-size:15px;line-height:1.4;quotes:none;font-weight:600}.atc-hs b{font-size:15px}
+.atc-help[hidden]{display:none}
+@media(max-width:760px){.atc-help{position:static}}
 .atc-set{margin-top:10px}.atc-set summary{cursor:pointer;font-weight:600;font-size:14px}
 .fxlog{margin:8px 0}
 .fxlog summary{cursor:pointer;font-weight:600;font-size:14px}
@@ -2044,7 +2048,7 @@ function flightHTML(){
   '<label class="f">Falls sich nichts öffnet: Link kopieren und im Browser einfügen<input type="text" id="sb-url" readonly value="'+esc(sb)+'"></label>'+
   '<p class="small muted" style="margin:0" id="sb-msg">Typ, Strecke, Datum, Abflugzeit, Flugzeit'+(c.src==="airline"?", Airline, Flugnummer":"")+(c.cgo?' und Fracht':' und Passagiere')+' sind schon eingetragen. Bei SimBrief musst du eingeloggt sein.</p></div>'+
   mapCard("Route",pts,lines,null,'<span><i class="r"></i>Route</span>')+'</div>'+
-  wxHTML()+'<div class="card" id="fx-card">'+fxHTML()+'</div><div class="card" id="atc-card">'+(window.ATC?ATC.html():'')+'</div><div class="card"><h3>Flugbericht</h3>'+(c.start?'<p class="note" style="margin:0 0 8px">Echtzeit: Flug begonnen '+esc(dtt(c.start))+'. Bericht frühestens ab <b>'+esc(dtt(c.start+c.plan*.75*60000))+'</b>.</p>'+(Date.now()<c.start+c.plan*60000?'<div class="row" style="margin:0 0 10px"><button class="btn sec sm" data-act="tj-flight">Zeit bis zur Landung vorspulen ('+hm(Math.max(0,(c.start+c.plan*60000-Date.now())/60000))+' h)</button></div>':''):'')+''+'<p class="small muted" style="margin:0">Du startest mit 100 Punkten. Abzug gibt es für harte Landungen, hohe G-Kraft, schlechten Pitch oder Querneigung beim Aufsetzen und eine Flugzeit weit neben dem Plan.</p>'+
+  wxHTML()+(function(){const h=window.ATC&&ATC.help?ATC.help():"";return '<div class="card atc-help" id="atc-help"'+(h?'':' hidden')+'>'+h+'</div>'})()+'<div class="card" id="atc-card">'+(window.ATC?ATC.html():'')+'</div><div class="card" id="fx-card">'+fxHTML()+'</div><div class="card"><h3>Flugbericht</h3>'+(c.start?'<p class="note" style="margin:0 0 8px">Echtzeit: Flug begonnen '+esc(dtt(c.start))+'. Bericht frühestens ab <b>'+esc(dtt(c.start+c.plan*.75*60000))+'</b>.</p>'+(Date.now()<c.start+c.plan*60000?'<div class="row" style="margin:0 0 10px"><button class="btn sec sm" data-act="tj-flight">Zeit bis zur Landung vorspulen ('+hm(Math.max(0,(c.start+c.plan*60000-Date.now())/60000))+' h)</button></div>':''):'')+''+'<p class="small muted" style="margin:0">Du startest mit 100 Punkten. Abzug gibt es für harte Landungen, hohe G-Kraft, schlechten Pitch oder Querneigung beim Aufsetzen und eine Flugzeit weit neben dem Plan.</p>'+
   (function(){const T=c.trk,lv=!!(T&&T.fpm!=null),f=v=>v==null?"":String(v).replace(".",","),bm=T&&(T.offb||T.toff)?Math.max(1,Math.round(((T.onb||Date.now())-(T.offb||T.toff))/60000)):c.plan;
   if(!lv&&S.fxOn)return '<p class="note" style="margin:0">Läuft automatisch: Die Live-Verbindung misst Blockzeit, Sinkrate, G-Kraft, Pitch und Querneigung. Nach dem Aufsetzen stehen die Werte hier, nach dem Anblocken auch die Blockzeit. Du musst nichts eintragen.</p>'+
   '<details id="f-man"><summary class="small muted" style="cursor:pointer;margin:8px 0">Ohne Live-Daten abgeben (Landung nach Gefühl)</summary><div class="row"><label class="f" style="flex:1 1 120px">Blockzeit (Min.)<input type="number" id="f-min" inputmode="numeric" min="1" value="'+c.plan+'"></label><label class="f" style="flex:2 1 200px">Wie war die Landung?<select id="f-feel">'+LFEEL.map(x=>'<option value="'+x[0]+'">'+(x[1]||"Bitte wählen")+'</option>').join("")+'</select></label></div></details>';
@@ -2853,6 +2857,17 @@ function nextBtn(a){const z=ctx();const ex=z?z.cs.d:"";
   if(a.st==="crz")return["desc","Sinkflug anfordern","“"+ex+", request descent.”"];
   if(a.st==="gin")return["taxi2","Rollfreigabe zur Parkposition","“"+ex+", runway vacated, request taxi to the stand.”"];
   return null}
+// Funkhilfe: was du gerade sagen oder tun kannst
+const HTIP={taxiw:"Kurz warten, die Rollroute wird berechnet.",hold:"Roll auf der freigegebenen Route zum Rollhalt. Halte vor der Piste an.",lu:"Auf der Piste aufreihen und warten. Starte erst nach der Startfreigabe.",to:"Du hast die Startfreigabe: Start frei.",dep:"Steig auf die freigegebene Höhe und folge der SID. ATC meldet sich mit der nächsten Freigabe.",clb:"Steig weiter wie freigegeben. Warte auf die nächste Freigabe oder Übergabe.",ctr:"Gleich kommt die Übergabe an Control. Frequenz rasten, dann melden.",crz:"Halte die Reiseflughöhe und folge der Route. Vor dem Top of Descent kannst du Sinkflug anfordern.",dsc:"Sinke wie freigegeben. Die Übergabe an Approach kommt von selbst.",app:"Folge den Anweisungen. Die Anflugfreigabe kommt etwa 18 NM vor der Piste.",fin:"Fliege den Anflug. Gleich kommt die Übergabe an den Tower.",ftw:"Wechsel zum Tower und melde dich dort.",ldg:"Warte auf die Landefreigabe. Ohne Freigabe nicht landen.",tin:"Roll zur Parkposition, die Route siehst du auf der Karte.",end:"Flug beendet. Gute Arbeit!"};
+function helpHTML(a,nb){const z=ctx(),ex=z?z.cs.d:"",w=a.want&&(!a.fr||a.fr.mhz!==a.want.mhz)?a.want:null;let h='<h3>Funkhilfe</h3>';
+  if(w)h+='<p class="atc-hs"><small>1. Frequenz rasten</small><b>'+esc(w.n)+' '+esc(w.mhz)+'</b></p>';
+  if(a.pend)h+='<p class="atc-hs"><small>'+(w?"2. ":"")+'Jetzt zurücklesen</small><q>'+esc(rbTxt(a.pend))+'</q></p>';
+  else if(nb){let t=nb[2];if(nb[0]==="call"){const x=K().FX&&K().FX.last,al=x&&x.alt!=null?Math.round(x.alt/100)*100:null,tg=a.alt?disp(altTxt(a.alt.v)):"";if(al!=null)t="“"+(w?w.n:a.fr?a.fr.n:"")+", "+ex+", passing "+(al>=10000?"flight level "+Math.round(al/100):al+" feet")+(tg?", "+(a.alt.v>al?"climbing ":"descending ")+tg:"")+".”"}
+    h+='<p class="atc-hs"><small>'+(w?"2. Dann sagen":"Jetzt sagen")+'</small><q>'+esc(t.replace(/[“”]/g,""))+'</q></p>'}
+  else h+='<p class="atc-hs"><small>Gerade nichts zu sagen</small><span>Hör zu und warte auf ATC.</span></p>';
+  const tip=HTIP[a.st];if(tip&&!a.pend)h+='<p class="small muted" style="margin:8px 0 0">'+esc(tip)+'</p>';
+  return h+'<p class="small muted" style="margin:8px 0 0">Dein Rufzeichen: <b>'+esc(ex)+'</b></p>'}
+function help(){const c=S().cur,a=c&&c.atc;return a&&a.on?helpHTML(a,nextBtn(a)):""}
 function html(){const s=S(),c=s.cur;if(!c)return"";const a=c.atc,set=s.atcSet||{};
   if(!a||!a.on)return'<div class="ch"><h3>ATC</h3></div><p class="small muted" style="margin:0 0 10px">Fluglotsen mit echten Frequenzen, Pisten nach Live-Wind, Rollwegen aus OpenStreetMap und Freigaben auf Englisch. Du antwortest per Mikrofon oder mit Knöpfen. Mit Live-Daten prüft die App, ob du die Anweisungen befolgst.</p>'+(s.fxOn?'':'<p class="note" style="margin:0 0 10px">Schalte zuerst die Live-Flugverfolgung ein. Ohne Live-Daten weiß ATC nicht, wo du bist.</p>')+'<div class="row"><button class="btn sec sm" data-atc="on">ATC einschalten</button></div>';
   const nb=nextBtn(a),fr=a.fr||{},L=a.msgs.slice(-14).reverse(),tm=t=>new Date(t).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
@@ -2865,7 +2880,6 @@ function html(){const s=S(),c=s.cur;if(!c)return"";const a=c.atc,set=s.atcSet||{
   (a.pend?'<div class="note atc-pend atc-rb" style="margin:0 0 8px"><b>Jetzt zurücklesen</b><p>“'+esc(rbTxt(a.pend))+'”</p><small>Wichtig sind: '+esc(a.pend.items.map(i=>disp(i.lab)).join(", "))+'</small></div>':'')+
   '<div class="row atc-btns">'+(recSupported()?'<button class="btn atc-ptt'+(recOn?' on':'')+'" data-atc="ptt" aria-pressed="'+(recOn?"true":"false")+'">'+(recOn?"Hört zu … loslassen zum Senden":"Sprechen (gedrückt halten oder Leertaste)")+'</button>':'')+(a.pend?'<button class="btn" data-atc="rb">Zurücklesen</button>':'')+(nb?'<button class="btn sec" data-atc="'+nb[0]+'">'+esc(nb[1])+'</button>':'')+'</div>'+
   '<p class="small muted" id="atc-live" style="margin:0 0 6px;min-height:1.2em">'+(recOn?esc(LIVE||"…"):"")+'</p>'+
-  (nb?'<p class="small muted" style="margin:0 0 8px">Sag zum Beispiel: '+esc(nb[2])+'</p>':'')+
   (NOTE?'<p class="note" style="margin:0 0 8px">'+esc(NOTE)+'</p>':'')+
   '<ol class="atc-log" aria-live="polite">'+L.map(m=>'<li class="'+(m[1]==="atc"||m[1]==="tatc"?"a":"p")+(m[1][0]==="t"?" o":"")+'"><span>'+tm(m[0])+'</span><b>'+(m[1]==="atc"||m[1]==="tatc"?"ATC":m[1]==="tpil"?esc(m[4]||"Verkehr"):"Du")+'</b><p>'+esc(m[2])+'</p></li>').join("")+'</ol>'+
   frqHTML(c,a)+(V.length?'<p class="note" style="margin:8px 0">Abzüge durch ATC: <b>'+esc(V.map(v=>v[0]+" (−"+v[1]+")").join(", "))+'</b></p>':'')+
@@ -2878,7 +2892,7 @@ function frqHTML(c,a){const o=atd(K().icao(c.from)),b=atd(K().icao(c.via||c.to))
   const col=(ap,lab)=>{if(!ap)return"";const L=stList(ap);return'<div><h4>'+esc(lab+" "+ap.ic)+' <a class="lnk" href="https://chartfox.org/'+ap.ic+'" target="_blank" rel="noopener">Karten (ChartFox)</a> <a class="lnk" href="https://charts.navigraph.com/" target="_blank" rel="noopener">Navigraph</a></h4>'+(L.length?'<ul>'+L.map((f,i)=>'<li><button class="atc-f'+(fr.mhz===f.mhz&&fr.ic===ap.ic?" on":"")+(w&&w.mhz===f.mhz?" want":"")+'" data-atcf="'+ap.ic+'|'+i+'"><span>'+esc(f.n)+'</span><b>'+esc(f.mhz)+'</b></button>'+(f.t==="I"?'<button class="lnk" data-atcatis="'+ap.ic+'">anhören</button>':'')+'</li>').join("")+'</ul>':'<p class="small muted">Keine Frequenzen bekannt.</p>')+'</div>'};
   const extra=w&&!stList(o).concat(stList(b)).some(f=>f.mhz===w.mhz)?'<div class="atc-want"><button class="atc-f want'+(fr.mhz===w.mhz?" on":"")+'" data-atcw="1"><span>'+esc(w.n)+'</span><b>'+esc(w.mhz)+'</b></button></div>':'';
   return'<details class="atc-frq"'+(MAN()?" open":"")+'><summary>Frequenzen'+(MAN()?" (zum Rasten antippen)":"")+'</summary>'+extra+'<div class="atc-cols">'+col(o,"Abflug")+(b&&b!==o?col(b,"Ziel"):"")+'</div></details>'}
-function paint(){const e=document.getElementById("atc-card");if(!e)return;const ae=document.activeElement;if(ae&&e.contains(ae)&&/^(INPUT|SELECT)$/.test(ae.tagName))return;e.innerHTML=html()}
+function paint(){const hp=document.getElementById("atc-help");if(hp){const h=help();hp.innerHTML=h;hp.hidden=!h}const e=document.getElementById("atc-card");if(!e)return;const ae=document.activeElement;if(ae&&e.contains(ae)&&/^(INPUT|SELECT)$/.test(ae.tagName))return;e.innerHTML=html()}
 function paintPtt(){paint()}
 function ensure(){const s=S();s.atcSet=s.atcSet||{fx:1}}
 document.addEventListener("click",e=>{const fb=e.target.closest&&e.target.closest("[data-atcf],[data-atcw],[data-atcatis]");if(fb){const a=A();if(!a)return;
@@ -2954,7 +2968,7 @@ function traffic(L,x){const z=ctx();if(!z||!x||!Array.isArray(L))return;const{a,
         else if(dn&&s.tgt>(fr.t==="C"?11000:3500)){const nt=Math.max(fr.t==="C"?10000:3000,s.tgt-(fr.t==="C"?8000:3000));cands.push([2,s,"st"+s.tgt,[["tatc",cs.s+", descend "+altTxt(nt)+".",kAtc],["tpil","Descend "+altTxt(nt)+", "+cs.s+".",P,cs.d]],nt])}}}}
   if(!cands.length)return;cands.sort((p,q)=>p[0]-q[0]);const[,s,key,ex,nt]=cands[0];s.done[key]=1;if(nt){s.prevT=s.tgt||(key==="ci"?(s.r.vs>0?0:1e6):s.prevT);s.tgt=nt}TFn++;tfRun(a,ex)}
 
-window.ATC={html,paint,sample,traffic,_tf:()=>TF,routeD,parts,_norm:norm,_check:checkItems,_atd:atd,_station:station,_center:centerAt,_route:route,_graph:graph,_cs:csOf,_spk:spk,_act:act,_heard:heard,_bestRwy:bestRwy};
+window.ATC={help,html,paint,sample,traffic,_tf:()=>TF,routeD,parts,_norm:norm,_check:checkItems,_atd:atd,_station:station,_center:centerAt,_route:route,_graph:graph,_cs:csOf,_spk:spk,_act:act,_heard:heard,_bestRwy:bestRwy};
 })();
 
 </script>
