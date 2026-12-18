@@ -2629,7 +2629,7 @@ function atisTxt(o,dep){const m=" "+metar(o.ic)+" ",w=windOf(o.ic),q=qnhOf(o.ic)
 function atisL(){return Object.keys(PHON)[new Date().getUTCHours()%26]}
 // Anflugart: Einstellung oder Schätzung (lange Piste = ILS), bekannte Ausnahmen in KILS
 const KILS={EDMA:["25"]};
-function apT(o,r){const st=S().atcSet||{};if(st.apT)return st.apT;if(!r)return "ILS";const k=o&&KILS[o.ic];if(k)return k.includes(r.id)?"ILS":"RNP";return (r.len||0)>=7900?"ILS":"RNP"}
+function apT(o,r){const st=S().atcSet||{},af=A();if(af&&af.apTf)return af.apTf;if(st.apT)return st.apT;if(!r)return "ILS";const k=o&&KILS[o.ic];if(k)return k.includes(r.id)?"ILS":"RNP";return (r.len||0)>=7900?"ILS":"RNP"}
 const apName=t=>t==="VIS"?"visual":t;
 function bestRwy(o,want){if(!o||!o.rw.length)return null;const w=windOf(o.ic);const hw=r=>w.d==null?0:w.s*Math.cos((w.d-r.hdg)*R2);
   if(want){const r=o.rw.find(z=>z.id===want);if(r&&hw(r)>-6)return r}
@@ -2662,7 +2662,8 @@ function plan(c){const a=A(),o=atd(K().icao(c.from)),b=atd(K().icao(c.via||c.to)
   const dr=bestRwy(o,sb&&sb.drw),ar=bestRwy(b,sb&&sb.arw);a.drw=dr?dr.id:"";a.arw=ar?ar.id:"";
   const el=o?o.el:0,us=o&&/US|CA/.test(o.cc);a.ini=Math.max(us?5000:5000,Math.ceil((el+4000)/1000)*1000);if(o&&o.cc==="GB")a.ini=Math.max(4000,Math.ceil((el+3500)/1000)*1000);
   const kmT=c.km||(o&&b?km(o.rw[0]||{lat:0,lon:0},b.rw[0]||{lat:0,lon:0}):300);const ga=/lesson|priv|job/.test(c.src||"")||/Cessna|Piper|Diamond|Cirrus|Beech|Caravan|DA4|DA6|C1[57]2|SR2/.test(c.ac||"");if(ga&&!(sb&&sb.fl)){a.crz=kmT<120?4500:kmT<300?7500:11500;a.ini=Math.min(a.ini,a.crz)}else a.crz=sb&&sb.fl?sb.fl:kmT<250?16000:kmT<450?24000:kmT<800?32000:kmT<2500?36000:38000;
-  a.sid=sb&&sb.sid||"";a.star=sb&&sb.star||"";a.us=!!us;a.ta=sb&&sb.ta?sb.ta:us?18000:o&&o.cc==="GB"?6000:Math.max(5000,a.ini)}
+  a.loc=!!(o&&b&&(o.ic===b.ic||kmT<40));if(a.loc){a.ini=Math.ceil(((o?o.el:0)+1000)/100)*100;a.crz=a.ini}
+  a.sid=a.loc?"":sb&&sb.sid||"";a.star=a.loc?"":sb&&sb.star||"";a.us=!!us;a.ta=sb&&sb.ta?sb.ta:us?18000:o&&o.cc==="GB"?6000:Math.max(5000,a.ini)}
 function A2(ic){const o=atd(ic);return o}
 function msg(who,txt,kind,items){const a=A();if(!a)return;a.msgs.push([now(),who,disp(txt),kind||""]);if(a.msgs.length>80)a.msgs.splice(0,a.msgs.length-80);
   if(who==="atc"){say(txt,kind);if(items){a.pend={items,txt:disp(txt),t:now(),n:0,kind}}}
@@ -2712,13 +2713,14 @@ let NOTE="";function note(t){NOTE=t;paint()}
 
 /* ---------- Ablauf ---------- */
 function ctx(){const s=S(),c=s.cur;if(!c||!c.atc||!c.atc.on)return null;return{c,a:c.atc,T:c.trk||{ph:"pre"},x:K().FX.live?K().FX.last:null,o:atd(K().icao(c.from)),b:atd(K().icao(c.via||c.to)),cs:csOf(c)}}
-function intent(t){t=t.toLowerCase();if(/clearance|ifr|clear(ed)? to|request.*clear/.test(t))return"clr";if(/push|start ?up|startup/.test(t))return"push";if(/taxi/.test(t))return"taxi";if(/ready|departure|holding point/.test(t))return"ready";if(/request.*(descent|lower|descend)/.test(t))return"desc";if(/request.*(higher|climb)/.test(t))return"climb";return"call"}
+function intent(t){t=t.toLowerCase();if(/\b(final|downwind|base)\b/.test(t)&&!/request/.test(t))return"final";if(/clearance|ifr|clear(ed)? to|request.*clear/.test(t))return"clr";if(/push|start ?up|startup/.test(t))return"push";if(/taxi/.test(t))return"taxi";if(/ready|departure|holding point/.test(t))return"ready";if(/request.*(descent|lower|descend)/.test(t))return"desc";if(/request.*(higher|climb)/.test(t))return"climb";return"call"}
 function heard(t,alts){const z=ctx();if(!z)return;const{a}=z;msg("pil",t);
   if(a.pend){const all=[t].concat(alts||[]);let best=null;all.forEach(s=>{const m=checkItems(a.pend.items,norm(s));if(!best||m.length<best.length)best=m});
     if(!best.length){const k=a.pend.kind;a.pend=null;if(k==="clrD")later(()=>reply("rbok"),900);K().saveLocal();paint();return}
     a.pend.n++;if(a.pend.n>=2){a.rbErr=(a.rbErr||0)+1;if(a.rbErr>=2)viol("rb","Mehrfach falsch zurückgelesen",2)}
     const fix=best.map(i=>i.say||i.lab).join(", ");later(()=>msg("atc",z.cs.s+", negative, "+fix+".",a.fr&&a.fr.t,a.pend&&a.pend.items),900);return}
-  act(intent(t),true)}
+  {const f=a.fr||{};if(MAN()&&(!f.mhz||f.t==="I")){note("Auf "+(f.n||"dieser Frequenz")+" antwortet niemand. Wähl unten eine Lotsenfrequenz.");return}}
+  a.lastHeard=t;act(intent(t),true);a.lastHeard=null}
 function later(f,ms){setTimeout(f,ms||1200)}
 function rbTxt(p){const z=ctx();if(!p||!z)return"";let t=p.txt.trim();const cs=disp(z.cs.s);if(t.indexOf(cs)===0)t=t.slice(cs.length).replace(/^,\s*/,"");
   t=t.replace(/^[^,]{2,40}\b(Delivery|Clearance|Ground|Apron|Tower|Radar|Approach|Arrival|Director|Departure|Control|Center|Centre|Information)( [A-Z0-9][A-Za-z0-9]*)?, /,"").replace(/^wind [^,]*, /i,"").replace(/^(radar contact|identified),\s*/i,"");t=t.replace(/^negative,\s*/i,"").replace(/^(roger|readback correct),\s*/i,"").replace(/\.\s*$/,"").replace(/\. /g,", ");
@@ -2729,12 +2731,43 @@ function nope(k,voice){const z=ctx();if(!z)return;const{a,cs,o}=z;const f=a.fr||
     if(nb)note("ATC hat dich nicht verstanden oder erwartet gerade etwas anderes. Passend wäre jetzt: "+nb[2]);else note("ATC meldet sich als Nächstes von selbst. Warte auf den nächsten Anruf.")},voice?1100:500)}
 function reply(k){const z=ctx();if(!z)return;const{a,cs,o}=z;
   if(k==="rbok"){const g=a.us?null:station(o,["R","G"]);if(a.st==="push"){msg("atc",cs.s+", readback correct"+(g&&g.mhz&&g.t!==a.fr.t?", when ready for pushback contact "+g.n+" «"+g.mhz+"»":", report ready for pushback")+".",a.fr.t);if(g&&g.mhz&&g.t!==a.fr.t){a.nx=g;if(MAN())a.want=Object.assign({ic:o.ic},g)}}}}
+function landClr(){const z=ctx();if(!z)return;const{a,b,cs}=z;const ar=b&&b.rw.find(r=>r.id===a.arw)||(b&&b.rw[0]);if(!ar||a.clr.ld)return;a.clr.app=a.clr.app||now();a.clr.ld=now();a.st="ldg";const w=windOf(b.ic);
+  later(()=>msg("atc",cs.s+", "+w.txt+", runway "+rwSay(ar.id)+", cleared to land.",a.fr&&a.fr.t,[{k:"rw",v:ar.id,lab:"cleared to land runway "+rwSay(ar.id)}]),900)}
+// Freie Funksprüche: Anfragen, die nicht im festen Ablauf stehen
+function numIn(t){const z=ctx(),csd=z?String(z.cs.d).replace(/\D/g,""):"";const out=[];let cur="";norm(t).words.split(/\s+/).concat([""]).forEach(w=>{if(/^\d+$/.test(w))cur+=w;else{if(cur)out.push(cur);cur=""}});return out.filter(v=>v!==csd&&v.length<=5).map(Number)}
+function free(t,voice){const z=ctx();if(!z)return false;const{a,o,b,cs,T}=z;const x=z.x||K().FX.last;const f=a.fr||{};const s=t.toLowerCase();const R=(txt,items)=>later(()=>msg("atc",cs.s+", "+txt,f.t,items),voice?1300:600);
+  const air=T.ph==="air",ar=b&&b.rw?b.rw.find(r=>r.id===a.arw):null,N=numIn(t);
+  if(/\b(mayday|pan ?pan)\b/.test(s)){a.emg=1;const r=ar||(b&&b.rw[0]);R("roger "+(/mayday/.test(s)?"mayday":"pan pan")+", proceed direct "+(b?b.ic:"destination")+", descend at your discretion"+(r?", runway "+rwSay(r.id)+" available":"")+", report intentions.");return true}
+  if(/say again|repeat|didn.?t (get|copy)|not understood/.test(s)){const L=a.msgs.slice().reverse().find(m=>m[1]==="atc");if(L){later(()=>say(L[2],f.t),600);note("Wiederholt: "+L[2])}return true}
+  if(/radio check/.test(s)){R("read you five.");return true}
+  if(/\b(wilco|roger|copied|thank|danke)\b/.test(s)&&!/request/.test(s)){if(/good ?day|bye|tschüss/.test(s))R("good day.");return true}
+  if(/good ?day|bye/.test(s)&&!/request/.test(s)){R("good day.");return true}
+  if(/(qnh|weather|wetter|metar|wind check|say wind|altimeter)/.test(s)){const ic=air&&b?b.ic:o?o.ic:(b&&b.ic);const w=windOf(ic),q=qnhOf(ic);R(w.txt+", "+q.txt+".");return true}
+  if(/unable/.test(s)){if(a.vec){a.vec=null;R("roger, fly present heading, advise when able.")}else if(a.spdA){a.spdA=null;R("roger, no speed restriction.")}else R("roger, say intentions.");return true}
+  if(/(no speed restriction|high speed|higher speed|speed restriction)/.test(s)&&air){a.spdA=null;R("no speed restrictions.");return true}
+  if(/\b(ils|rnav|rnp|gps|visual)\b.*approach|approach.*\b(ils|rnav|rnp|visual)\b/.test(s)&&b){const ty=/\bils\b/.test(s)?"ILS":/visual/.test(s)?"VIS":"RNP";a.apTf=ty;const r=ar||b.rw[0];R("expect "+apName(ty)+" approach runway "+rwSay(r?r.id:"")+".");return true}
+  const rwm=s.match(/runway\s+([0-9]{1,2}\s*(left|right|center|l|r|c)?)/);
+  if(/request/.test(s)&&rwm){const want=rwm[1].replace(/\s+/g,"").replace(/left$/,"L").replace(/right$/,"R").replace(/center$/,"C").toUpperCase().padStart(2,"0").replace(/^(\d)([LRC]?)$/,"0$1$2");
+    const ap=air?b:o;const r=ap&&ap.rw.find(q=>q.id===want);if(!r){R("unable, runway "+rwSay(want)+" not available.");return true}
+    if(air)a.arw=want;else a.drw=want;R("runway "+rwSay(want)+" approved.",[{k:"rw",v:want,lab:"runway "+rwSay(want)}]);return true}
+  if(/request.*direct|direct to/.test(s)&&air){const fx=a.sb&&a.sb.fx||[];const w=(norm(t).words.toUpperCase().match(/\b[A-Z]{3,5}\b/g)||[]).filter(x=>!/^(REQUEST|DIRECT|CITY|THE)$/.test(x));
+    const hit=fx.find(f=>w.includes(f[0]))||(b&&w.includes(b.ic)?[b.ic,b.rw[0].lat,b.rw[0].lon]:null);
+    if(!hit){R("unable, say again waypoint.");return true}a.vec=null;a.dct={id:hit[0],lat:hit[1],lon:hit[2],t:now()};const sp=hit[0].length<=3?"«"+hit[0]+"»":hit[0];R("proceed direct "+sp+".",[{k:"kw",v:"direct|"+hit[0].toLowerCase(),lab:"proceed direct "+sp}]);return true}
+  if(/request.*(heading|vector)/.test(s)&&air){const h=N.find(v=>v>0&&v<=360);if(h!=null){later(()=>vec(h,""),voice?1300:600)}else if(ar){const P=ptBack(ar,10);later(()=>vec(brg(x,P),"vectors for "+apName(apT(b,ar))+" approach runway "+rwSay(ar.id)),voice?1300:600)}else R("say requested heading.");return true}
+  if(/request.*(level|flight level|higher|lower|climb|descen|feet|altitude)/.test(s)&&air&&x){let v=N.find(n=>n>=20&&n<=450);v=v!=null?v*100:N.find(n=>n>=1000&&n<=45000);
+    const up=/higher|climb/.test(s)||(v&&v>x.alt+300),dn=/lower|descen/.test(s)||(v&&v<x.alt-300);
+    if(!v){if(dn&&/^(crz|clb|ctr)$/.test(a.st)&&!a.desc){descend(true);return true}v=Math.round((x.alt+(up?2000:-2000))/1000)*1000}
+    if(dn&&b&&v<b.el+1500){R("unable, minimum altitude "+altS(Math.ceil((b.el+2000)/100)*100)+".");return true}
+    lim(v,v>=10000);if(up&&v>a.crz)a.crz=v;if(dn&&/^(crz|clb|ctr)$/.test(a.st)){a.desc=a.desc||now();a.st="dsc"}
+    const w=(up?"climb ":"descend ")+altTxt(v);R(w+".",[{k:"alt",v:v>=10000?Math.round(v/100):v,lab:w}]);return true}
+  return false}
 function act(k,voice){const z=ctx();if(!z)return;const{a,c,T,x,o,b,cs}=z;const H=(f)=>later(f,voice?1300:600);
   if(a.nx&&k!=="call"&&!MAN()){setFr(a.nx);a.nx=null}
   if(k==="clr"&&a.st==="del"){const DT=freqOf(o,["D"])?["D"]:freqOf(o,["G"])?["G"]:["T"];if(!voice)msg("pil",(a.fr?a.fr.n:station(o,DT).n)+", "+cs.d+", information "+atisL()+", request IFR clearance to "+K().icao(c.via||c.to)+".","btn");
     if(!gate(o,DT,cs))return;plan(c);const f=a.fr;const B=b?place(b):K().icao(c.to),dep=a.us&&a.drw?"":"";
     H(()=>{let t;const items=[{k:"sq",v:a.sq,lab:"squawk «"+a.sq+"»"},{k:"alt",v:a.ini,lab:"climb "+altS(a.ini)}];if(a.drw)items.push({k:"rw",v:a.drw,lab:"runway "+rwSay(a.drw)});
       if(a.us){const dp=freqOf(o,["P","A"]);t=cs.s+", cleared to "+B+" airport via "+(a.sid?"the "+a.sid+" departure, then as filed":"radar vectors, then as filed")+". Climb via SID except maintain "+altS(a.ini)+". Expect "+flS(a.crz)+" «10» minutes after departure."+(dp?" Departure frequency «"+dp.mhz+"».":"")+" Squawk «"+a.sq+"».";}
+      else if(a.loc)t=cs.s+", "+f.n+", local flight approved"+(a.drw?", runway "+rwSay(a.drw):"")+", traffic circuit "+altS(a.ini)+", squawk «"+a.sq+"».";
       else t=cs.s+", "+f.n+", cleared to "+B+(a.sid?" via "+a.sid+" departure":" as filed")+(a.drw?", runway "+rwSay(a.drw):"")+", climb initial "+altS(a.ini)+", squawk «"+a.sq+"».";
       a.st="push";lim(a.ini);a.clr.ifr=now();msg("atc",t,"D",items);a.pend.kind="clrD"});return}
   if(k==="push"&&(a.st==="push"||a.st==="del")){if(a.st==="del"){note("Hol dir zuerst die Streckenfreigabe.");return}if(!MAN()&&a.nx){setFr(a.nx)}a.nx=null;const PT=a.us?["G"]:freqOf(o,["R"])?["R","G"]:["G","T"];
@@ -2749,6 +2782,9 @@ function act(k,voice){const z=ctx();if(!z)return;const{a,c,T,x,o,b,cs}=z;const H
     const w=windOf(o.ic);H(()=>{if(!a.lu&&Math.random()<.45){a.lu=1;a.st="lu";a.clr.lu=now();msg("atc",cs.s+", "+t.n+", runway "+rwSay(a.drw)+", line up and wait.","T",[{k:"rw",v:a.drw,lab:"line up and wait runway "+rwSay(a.drw)}]);setTimeout(()=>{const z2=ctx();if(z2&&z2.a.st==="lu")toClr()},(20+Math.random()*30)*1000)}else toClr()});return}
   if(k==="desc"&&a.st==="crz"){descend(true);return}
   if(k==="climb"&&(a.st==="clb"||a.st==="crz")&&a.alt&&a.alt.v<a.crz){H(()=>{lim(a.crz,1);msg("atc",cs.s+", climb "+flS(a.crz)+".",a.fr.t,[{k:"alt",v:Math.round(a.crz/100),lab:"climb "+flS(a.crz)}])});return}
+  if(a.st==="pat"&&(k==="final"||(a.lastHeard&&/final|downwind|base|cross ?wind|circuit/i.test(a.lastHeard)))){const lh=(a.lastHeard||"").toLowerCase();if(!voice)msg("pil",(a.fr?a.fr.n:"")+", "+cs.d+", final runway "+disp(rwSay(a.arw||a.drw))+".","btn");
+    if(/downwind|base|cross ?wind|circuit/.test(lh)&&!/final/.test(lh))H(()=>msg("atc",cs.s+", number one, report final.",a.fr&&a.fr.t));else{if(!a.arw)a.arw=a.drw;landClr()}return}
+  if(voice&&a.lastHeard&&free(a.lastHeard,voice))return;
   if(a.ci){checkin(voice);return}
   nope(k,voice)}
 function toClr(){const z=ctx();if(!z)return;const{a,o,cs}=z;const w=windOf(o.ic);a.st="to";a.clr.to=now();a.clr.lu=a.clr.lu||now();msg("atc",cs.s+", "+w.txt+", runway "+rwSay(a.drw)+", cleared for take-off.","T",[{k:"rw",v:a.drw,lab:"cleared for take-off runway "+rwSay(a.drw)}])}
@@ -2767,6 +2803,10 @@ let lastTick=0;const PRE={};
 function sample(x){const z=ctx();if(!z)return;const{a,c,T,o,b,cs}=z;const t=now();
   const alt=x.balt>0?x.balt:x.alt,gnd=x.og===1||(x.og<0&&T.ph!=="air"),dr=o&&o.rw.find(r=>r.id===a.drw),ar=b&&b.rw.find(r=>r.id===a.arw);
   if(a.on&&!a.fr&&o){setFr(station(o,["D","G","T"]))}
+  if(a.loc===undefined)a.loc=!!(o&&b&&(o.ic===b.ic||km(o.rw[0]||{lat:0,lon:0},b.rw[0]||{lat:0,lon:0})<40));
+  if(a.loc&&/^(dep|clb|ctr|crz|dsc|app|fin|ftw)$/.test(a.st)){a.st="pat";a.want=null;a.ci=null;a.nx=null;a.alt=null;a.vec=null;a.spdA=null;if(a.pend&&a.pend.items&&a.pend.items.some(i=>i.k==="fr"))a.pend=null;const tw=station(b,["T"]);if(tw.mhz&&(!a.fr||a.fr.mhz!==tw.mhz)){tw.ic=b.ic;setFr(tw)}paint()}
+  if(a.loc&&(a.st==="to"||a.st==="lu"||a.st==="twr")&&T.ph==="air"&&alt>(o?o.el:0)+300){a.st="pat";a.alt=null;later(()=>msg("atc",cs.s+", report downwind.",a.fr&&a.fr.t),1500)}
+  if(a.st==="pat"&&ar&&!a.clr.ld&&T.ph==="air"&&(!T.toff||t-T.toff>90000)&&km(x,ar)/1.852<4.5&&alt-ar.el<1400&&!a.pend)landClr();
   if(o&&gnd&&!PRE[o.ic]){PRE[o.ic]=1;osmPre(o)}if(b&&T.ph==="air"&&(a.st==="crz"||a.st==="dsc")&&!PRE[b.ic]){PRE[b.ic]=1;osmPre(b)}
   // Piste ohne Freigabe
   if(gnd&&dr&&T.ph!=="land"&&T.ph!=="park"&&!a.clr.lu&&!a.clr.to&&onRwy(dr,x,0)&&x.gs>2&&a.clr.ifr){if(!a.viol.inc){viol("inc","Piste ohne Freigabe befahren",15);msg("atc",cs.s+", stop immediately, you are on runway "+rwSay(dr.id)+" without clearance.","T")}}
@@ -2886,7 +2926,7 @@ async function sbLoad(){const s=S(),u=(s.atcSet||{}).sb;const a=A();if(!a)return
   catch(e){note("SimBrief-Plan konnte nicht geladen werden. Prüfe den Benutzernamen.")}}
 
 /* ---------- Oberfläche ---------- */
-const STN={del:"Streckenfreigabe",push:"Pushback und Anlassen",taxi:"Rollfreigabe",taxiw:"Rollweg wird berechnet",hold:"Rollen zum Rollhalt",twr:"Am Rollhalt",lu:"Aufgereiht, warten",to:"Startfreigabe",dep:"Abflug",clb:"Steigflug",ctr:"Übergabe an Control",crz:"Reiseflug",dsc:"Sinkflug",app:"Anflug",fin:"Endanflug",ftw:"Übergabe an Tower",ldg:"Landefreigabe",gin:"Piste verlassen",tin:"Rollen zur Parkposition",end:"Flug beendet"};
+const STN={pat:"Platzrunde",del:"Streckenfreigabe",push:"Pushback und Anlassen",taxi:"Rollfreigabe",taxiw:"Rollweg wird berechnet",hold:"Rollen zum Rollhalt",twr:"Am Rollhalt",lu:"Aufgereiht, warten",to:"Startfreigabe",dep:"Abflug",clb:"Steigflug",ctr:"Übergabe an Control",crz:"Reiseflug",dsc:"Sinkflug",app:"Anflug",fin:"Endanflug",ftw:"Übergabe an Tower",ldg:"Landefreigabe",gin:"Piste verlassen",tin:"Rollen zur Parkposition",end:"Flug beendet"};
 function nextBtn(a){const z=ctx();const ex=z?z.cs.d:"";
   if(a.st==="del")return["clr","Streckenfreigabe anfordern","“"+(a.fr?a.fr.n:"Delivery")+", "+ex+", information "+atisL()+", request IFR clearance to "+K().icao(z.c.via||z.c.to)+".”"];
   if(a.st==="push")return["push","Pushback anfordern","“"+ex+", stand, request pushback and start-up.”"];
@@ -2894,10 +2934,11 @@ function nextBtn(a){const z=ctx();const ex=z?z.cs.d:"";
   if(a.st==="twr"||a.st==="hold")return["ready","Abflugbereit melden","“"+ex+", holding point runway "+a.drw+", ready for departure.”"];
   if(a.ci)return["call","Melden","“"+(a.fr?a.fr.n:"")+", "+ex+", passing … climbing / descending …”"];
   if(a.st==="crz")return["desc","Sinkflug anfordern","“"+ex+", request descent.”"];
+  if(a.st==="pat")return["final","Endanflug melden","“"+ex+", final runway "+(a.arw||a.drw)+".”"];
   if(a.st==="gin")return["taxi2","Rollfreigabe zur Parkposition","“"+ex+", runway vacated, request taxi to the stand.”"];
   return null}
 // Funkhilfe: was du gerade sagen oder tun kannst
-const HTIP={taxiw:"Kurz warten, die Rollroute wird berechnet.",hold:"Roll auf der freigegebenen Route zum Rollhalt. Halte vor der Piste an.",lu:"Auf der Piste aufreihen und warten. Starte erst nach der Startfreigabe.",to:"Du hast die Startfreigabe: Start frei.",dep:"Steig auf die freigegebene Höhe und folge der SID. ATC meldet sich mit der nächsten Freigabe.",clb:"Steig weiter wie freigegeben. Warte auf die nächste Freigabe oder Übergabe.",ctr:"Gleich kommt die Übergabe an Control. Frequenz rasten, dann melden.",crz:"Halte die Reiseflughöhe und folge der Route. Vor dem Top of Descent kannst du Sinkflug anfordern.",dsc:"Sinke wie freigegeben. Die Übergabe an Approach kommt von selbst.",app:"Folge den Anweisungen. Die Anflugfreigabe kommt etwa 18 NM vor der Piste.",fin:"Fliege den Anflug. Gleich kommt die Übergabe an den Tower.",ftw:"Wechsel zum Tower und melde dich dort.",ldg:"Warte auf die Landefreigabe. Ohne Freigabe nicht landen.",tin:"Roll zur Parkposition, die Route siehst du auf der Karte.",end:"Flug beendet. Gute Arbeit!"};
+const HTIP={pat:"Platzrunde: Du bleibst beim Tower. Melde den Gegenanflug („downwind“) und dann den Endanflug („final“). Spätestens kurz vor der Piste kommt die Landefreigabe.",taxiw:"Kurz warten, die Rollroute wird berechnet.",hold:"Roll auf der freigegebenen Route zum Rollhalt. Halte vor der Piste an.",lu:"Auf der Piste aufreihen und warten. Starte erst nach der Startfreigabe.",to:"Du hast die Startfreigabe: Start frei.",dep:"Steig auf die freigegebene Höhe und folge der SID. ATC meldet sich mit der nächsten Freigabe.",clb:"Steig weiter wie freigegeben. Warte auf die nächste Freigabe oder Übergabe.",ctr:"Gleich kommt die Übergabe an Control. Frequenz rasten, dann melden.",crz:"Halte die Reiseflughöhe und folge der Route. Vor dem Top of Descent kannst du Sinkflug anfordern.",dsc:"Sinke wie freigegeben. Die Übergabe an Approach kommt von selbst.",app:"Folge den Anweisungen. Die Anflugfreigabe kommt etwa 18 NM vor der Piste.",fin:"Fliege den Anflug. Gleich kommt die Übergabe an den Tower.",ftw:"Wechsel zum Tower und melde dich dort.",ldg:"Warte auf die Landefreigabe. Ohne Freigabe nicht landen.",tin:"Roll zur Parkposition, die Route siehst du auf der Karte.",end:"Flug beendet. Gute Arbeit!"};
 function helpHTML(a,nb){const z=ctx(),ex=z?z.cs.d:"",w=a.want&&(!a.fr||a.fr.mhz!==a.want.mhz)?a.want:null;let h='<h3>Funkhilfe</h3>';
   if(w)h+='<p class="atc-hs"><small>1. Frequenz rasten</small><b>'+esc(w.n)+' '+esc(w.mhz)+'</b></p>';
   if(a.pend)h+='<p class="atc-hs"><small>'+(w?"2. ":"")+'Jetzt zurücklesen</small><q>'+esc(rbTxt(a.pend))+'</q></p>';
@@ -2918,7 +2959,7 @@ function html(){const s=S(),c=s.cur;if(!c)return"";const a=c.atc,set=s.atcSet||{
   (a.want&&(!a.fr||a.fr.mhz!==a.want.mhz)?'<p class="note atc-pend" style="margin:0 0 8px"><b>Frequenz wechseln:</b> '+esc(a.want.n+" "+a.want.mhz)+'. Tipp sie unten in der Liste an und melde dich dann.</p>':'')+
   (a.pend?'<div class="note atc-pend atc-rb" style="margin:0 0 8px"><b>Jetzt zurücklesen</b><p>“'+esc(rbTxt(a.pend))+'”</p><small>Wichtig sind: '+esc(a.pend.items.map(i=>disp(i.lab)).join(", "))+'</small></div>':'')+
   '<div class="row atc-btns">'+(recSupported()?'<button class="btn atc-ptt'+(recOn?' on':'')+'" data-atc="ptt" aria-pressed="'+(recOn?"true":"false")+'">'+(recOn?"Hört zu … loslassen zum Senden":"Sprechen (gedrückt halten oder Leertaste)")+'</button>':'')+(a.pend?'<button class="btn" data-atc="rb">Zurücklesen</button>':'')+(nb?'<button class="btn sec" data-atc="'+nb[0]+'">'+esc(nb[1])+'</button>':'')+'</div>'+
-  '<p class="small muted" id="atc-live" style="margin:0 0 6px;min-height:1.2em">'+(recOn?esc(LIVE||"…"):"")+'</p>'+
+  '<div class="row" style="margin:0 0 8px"><input type="text" id="atc-txt" placeholder="Funkspruch tippen und Enter drücken, z. B. request direct ABGAS" autocomplete="off" style="flex:1 1 220px"></div>'+'<p class="small muted" id="atc-live" style="margin:0 0 6px;min-height:1.2em">'+(recOn?esc(LIVE||"…"):"")+'</p>'+
   (NOTE?'<p class="note" style="margin:0 0 8px">'+esc(NOTE)+'</p>':'')+
   '<ol class="atc-log" aria-live="polite">'+L.map(m=>'<li class="'+(m[1]==="atc"||m[1]==="tatc"?"a":"p")+(m[1][0]==="t"?" o":"")+'"><span>'+tm(m[0])+'</span><b>'+(m[1]==="atc"||m[1]==="tatc"?"ATC":m[1]==="tpil"?esc(m[4]||"Verkehr"):"Du")+'</b><p>'+esc(m[2])+'</p></li>').join("")+'</ol>'+
   frqHTML(c,a)+(V.length?'<p class="note" style="margin:8px 0">Abzüge durch ATC: <b>'+esc(V.map(v=>v[0]+" (−"+v[1]+")").join(", "))+'</b></p>':'')+
@@ -2952,6 +2993,7 @@ document.addEventListener("click",e=>{const fb=e.target.closest&&e.target.closes
   NOTE="";act(k,false)});
 document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest('[data-atc="ptt"]');if(!b)return;e.preventDefault();recStart();const up=()=>{document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",up);recStop()};document.addEventListener("pointerup",up);document.addEventListener("pointercancel",up)});
 let spDown=false;
+document.addEventListener("keydown",e=>{const t=e.target;if(!t||t.id!=="atc-txt"||e.key!=="Enter")return;e.preventDefault();const v=t.value.trim();if(!v)return;t.value="";heard(v,[])});
 // Leertaste = Sprechtaste, solange ATC an ist: Seite scrollt nicht, auch nicht beim Halten (Wiederholungen)
 const spOK=e=>{const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return false;const a=A();return !!(a&&a.on&&document.getElementById("atc-card"))};
 document.addEventListener("keydown",e=>{if(e.code!=="Space"||!spOK(e))return;e.preventDefault();if(e.repeat||spDown)return;spDown=true;recStart()},true);
