@@ -2595,7 +2595,7 @@ function checkin(voice){const z=ctx();if(!z)return;const{a,x,cs,b}=z;if(!a.ci)re
 function handoff(f,next,ciFn){const z=ctx();if(!z)return;const{a,cs}=z;const st0=a.st;if(a.ho&&now()-a.ho<5000)return;a.ho=now();msg("atc",cs.s+", contact "+f.n+(f.mhz?" «"+f.mhz+"»":"")+".",a.fr&&a.fr.t,f.mhz?[{k:"fr",v:f.mhz,lab:"«"+f.mhz+"»"}]:null);
   setTimeout(()=>{const z2=ctx();if(!z2)return;z2.a.ho=0;if(z2.a.st!==st0)return;if(MAN()&&f.mhz){z2.a.want=Object.assign({},f);z2.a.wantT=now()}else setFr(f);z2.a.st=next;z2.a.ci=ciFn;z2.a.ciT=now();paint()},400)}
 function descend(req){const z=ctx();if(!z)return;const{a,b,cs}=z;if(a.desc)return;a.desc=now();const fl=Math.max(10000,Math.min(a.alt?a.alt.v:a.crz,Math.round((a.crz*.35)/1000)*1000));
-  later(()=>{lim(Math.max(fl,10000),1);msg("atc",cs.s+", descend "+altTxt(a.alt.v)+(a.star?", "+a.star+" arrival":"")+", expect ILS approach runway "+rwSay(a.arw||"")+".",a.fr.t,[{k:"alt",v:a.alt.v>=10000?Math.round(a.alt.v/100):a.alt.v,lab:"descend "+altTxt(a.alt.v)}]);a.st="dsc"},req?1300:200)}
+  later(()=>{lim(Math.max(fl,10000),1);msg("atc",cs.s+", descend "+altTxt(a.alt.v)+(a.star?", cleared "+a.star+" arrival":"")+", expect ILS approach runway "+rwSay(a.arw||"")+".",a.fr.t,[{k:"alt",v:a.alt.v>=10000?Math.round(a.alt.v/100):a.alt.v,lab:"descend "+altTxt(a.alt.v)}]);a.st="dsc"},req?1300:200)}
 
 /* ---------- Laufende Kontrolle ---------- */
 let lastTick=0;const PRE={};
@@ -2617,7 +2617,14 @@ function sample(x){const z=ctx();if(!z)return;const{a,c,T,o,b,cs}=z;const t=now(
   if(!gnd&&T.ph==="air"&&alt<9700&&x.ias>265){a.spT=a.spT||t;if(t-a.spT>10000&&!a.viol.spd){viol("spd","Über 250 kt unter FL100",3);msg("atc",cs.s+", reduce speed «250» knots or less.",a.fr.t)}}else a.spT=0;
   // Rollweg
   if(a.taxi&&a.taxi.pts&&a.taxi.pts.length>1&&gnd&&x.gs>3&&(a.st==="hold"||a.st==="twr"||a.st==="tin"||a.st==="end")){const dd=polyD(a.taxi.pts,x);if(dd>70){a.twT=a.twT||t;if(t-a.twT>8000&&!a.viol["tw"+a.st]){viol("tw"+a.st,"Vom zugewiesenen Rollweg abgewichen",3);msg("atc",cs.s+", check your taxi route.",a.fr.t)}}else a.twT=0}
+  if(a.dct&&!gnd&&T.ph==="air"&&x.hdg>=0&&t-a.dct.t>60000&&!a.dct.ok){const want=brg(x,{lat:a.dct.lat,lon:a.dct.lon}),off=Math.abs(((x.hdg-want+540)%360)-180);
+    if(km(x,{lat:a.dct.lat,lon:a.dct.lon})<8)a.dct.ok=1;else if(off>35){a.dctT=a.dctT||t;if(t-a.dctT>60000&&!a.viol.dct){viol("dct","Direktfreigabe nicht befolgt ("+a.dct.id+")",2);msg("atc",cs.s+", check heading, you are cleared direct "+a.dct.id+".",a.fr&&a.fr.t)}}else a.dctT=0}
   if(t-lastTick<1000||(a.ho&&t-a.ho<3000))return;lastTick=t;
+  if((a.st==="crz"||a.st==="clb")&&!a.dctG&&!a.ci&&!a.pend&&!a.want&&alt>12000&&a.sb&&a.sb.ok&&a.sb.fx&&a.sb.fx.length>4&&(!a.dctW||t-a.dctW>240000)){a.dctW=t;
+    const F=a.sb.fx.filter(f=>!f[4]&&f[3]!=="DSC"),dd=F.map(f=>km(x,{lat:f[1],lon:f[2]})/1.852),bD=b&&b.rw.length?km(x,b.rw[0])/1.852:0;let i0=0;dd.forEach((d,i)=>{if(d<dd[i0])i0=i});
+    const cand=F.map((f,i)=>({f,i,d:dd[i]})).filter(q=>q.i>i0+1&&q.d>60&&q.d<220&&(!bD||km({lat:q.f[1],lon:q.f[2]},b.rw[0])/1.852<bD));
+    if(cand.length){const q=cand[cand.length-1];a.dctG=1;a.dct={id:q.f[0],lat:q.f[1],lon:q.f[2],t};const sp=q.f[0].length<=3?"«"+q.f[0]+"»":q.f[0];
+      later(()=>msg("atc",cs.s+", proceed direct "+sp+".",a.fr&&a.fr.t,[{k:"kw",v:"direct|"+q.f[0].toLowerCase(),lab:"proceed direct "+sp}]),300)}}
   // Ablauf
   if(a.pend&&!a.pend.rep&&t-a.pend.t>40000){a.pend.rep=1;msg("atc",cs.s+", how do you read?",a.fr&&a.fr.t)}
   if(a.st==="hold"&&dr&&gnd){const hp=a.taxi&&a.taxi.hold,dh=hp?km({lat:hp[0],lon:hp[1]},x)*1000:1e9,dt=km(dr,x)*1000;if((dh<120&&x.gs<12)||(!hp&&dt<500&&x.gs<6)||(dh<60)){const tw=station(o,["T"]);a.st="twr";handoff(tw,"twr",null)}}
@@ -2690,10 +2697,10 @@ async function sbLoad(){const s=S(),u=(s.atcSet||{}).sb;const a=A();if(!a)return
     if(j.fetch&&/error/i.test(j.fetch.status||""))throw new Error(j.fetch.status);
     const g=j.general||{},o=j.origin||{},d=j.destination||{},fx=[].concat((j.navlog&&j.navlog.fix)||[]);
     const sidF=fx.find(f=>String(f.is_sid_star)==="1"&&f.stage==="CLB"),starF=fx.slice().reverse().find(f=>String(f.is_sid_star)==="1"&&f.stage==="DSC");
-    const sb={ok:1,orig:o.icao_code,dest:d.icao_code,drw:o.plan_rwy||"",arw:d.plan_rwy||"",fl:+g.initial_altitude||0,sid:typeof g.sid_ident==="string"&&g.sid_ident?g.sid_ident:sidF?sidF.via_airway:"",star:typeof g.star_ident==="string"&&g.star_ident?g.star_ident:starF?starF.via_airway:"",route:g.route||"",cs:(j.atc&&j.atc.callsign)||"",ta:+o.trans_alt||0};
+    const sb={ok:1,orig:o.icao_code,dest:d.icao_code,drw:o.plan_rwy||"",arw:d.plan_rwy||"",fl:+g.initial_altitude||0,sid:typeof g.sid_ident==="string"&&g.sid_ident?g.sid_ident:sidF?sidF.via_airway:"",star:typeof g.star_ident==="string"&&g.star_ident?g.star_ident:starF?starF.via_airway:"",route:g.route||"",fx:fx.filter(f=>f.ident&&!/^(TOC|TOD)$/.test(f.ident)&&f.type!=="apt"&&f.pos_lat).slice(0,250).map(f=>[f.ident,+f.pos_lat,+f.pos_long,f.stage||"",String(f.is_sid_star)==="1"?1:0]),cs:(j.atc&&j.atc.callsign)||"",ta:+o.trans_alt||0};
     const c=s.cur,fi=K().icao(c.from),ti=K().icao(c.via||c.to);
     if(sb.orig!==fi||sb.dest!==ti){note("Dein letzter SimBrief-Plan geht von "+sb.orig+" nach "+sb.dest+" und passt nicht zu diesem Flug ("+fi+" → "+ti+"). Erstelle ihn zuerst über den Knopf oben.");return}
-    a.sb=sb;if(sb.ta)a.ta=sb.ta;if(a.st==="del")plan(c);K().saveLocal();note("SimBrief-Plan geladen: "+(sb.sid?"SID "+sb.sid+", ":"")+(sb.star?"STAR "+sb.star+", ":"")+"FL"+Math.round(sb.fl/100)+".")}
+    a.sb=sb;if(sb.ta)a.ta=sb.ta;if(a.st==="del")plan(c);K().saveLocal();note("SimBrief-Plan geladen: "+(sb.sid?"SID "+sb.sid+", ":"")+(sb.star?"STAR "+sb.star+", ":"")+"FL"+Math.round(sb.fl/100)+", "+sb.fx.length+" Wegpunkte.")}
   catch(e){note("SimBrief-Plan konnte nicht geladen werden. Prüfe den Benutzernamen.")}}
 
 /* ---------- Oberfläche ---------- */
@@ -2729,7 +2736,7 @@ function html(){const s=S(),c=s.cur;if(!c)return"";const a=c.atc,set=s.atcSet||{
   '<div class="row"><button class="lnk" data-atc="say">Letzte Meldung wiederholen</button><button class="lnk" data-atc="reset">ATC für diesen Flug neu starten</button></div>'+
   '<p class="small muted" style="margin:6px 0 0">Daten: Pisten und Frequenzen von OurAirports, Rollwege © OpenStreetMap-Mitwirkende.</p></details>'}
 function frqHTML(c,a){const o=atd(K().icao(c.from)),b=atd(K().icao(c.via||c.to)),fr=a.fr||{},w=a.want;
-  const col=(ap,lab)=>{if(!ap)return"";const L=stList(ap);return'<div><h4>'+esc(lab+" "+ap.ic)+'</h4>'+(L.length?'<ul>'+L.map((f,i)=>'<li><button class="atc-f'+(fr.mhz===f.mhz&&fr.ic===ap.ic?" on":"")+(w&&w.mhz===f.mhz?" want":"")+'" data-atcf="'+ap.ic+'|'+i+'"><span>'+esc(f.n)+'</span><b>'+esc(f.mhz)+'</b></button>'+(f.t==="I"?'<button class="lnk" data-atcatis="'+ap.ic+'">anhören</button>':'')+'</li>').join("")+'</ul>':'<p class="small muted">Keine Frequenzen bekannt.</p>')+'</div>'};
+  const col=(ap,lab)=>{if(!ap)return"";const L=stList(ap);return'<div><h4>'+esc(lab+" "+ap.ic)+' <a class="lnk" href="https://chartfox.org/'+ap.ic+'" target="_blank" rel="noopener">Karten (ChartFox)</a> <a class="lnk" href="https://charts.navigraph.com/" target="_blank" rel="noopener">Navigraph</a></h4>'+(L.length?'<ul>'+L.map((f,i)=>'<li><button class="atc-f'+(fr.mhz===f.mhz&&fr.ic===ap.ic?" on":"")+(w&&w.mhz===f.mhz?" want":"")+'" data-atcf="'+ap.ic+'|'+i+'"><span>'+esc(f.n)+'</span><b>'+esc(f.mhz)+'</b></button>'+(f.t==="I"?'<button class="lnk" data-atcatis="'+ap.ic+'">anhören</button>':'')+'</li>').join("")+'</ul>':'<p class="small muted">Keine Frequenzen bekannt.</p>')+'</div>'};
   const extra=w&&!stList(o).concat(stList(b)).some(f=>f.mhz===w.mhz)?'<div class="atc-want"><button class="atc-f want'+(fr.mhz===w.mhz?" on":"")+'" data-atcw="1"><span>'+esc(w.n)+'</span><b>'+esc(w.mhz)+'</b></button></div>':'';
   return'<details class="atc-frq"'+(MAN()?" open":"")+'><summary>Frequenzen'+(MAN()?" (zum Rasten antippen)":"")+'</summary>'+extra+'<div class="atc-cols">'+col(o,"Abflug")+(b&&b!==o?col(b,"Ziel"):"")+'</div></details>'}
 function paint(){const e=document.getElementById("atc-card");if(!e)return;const ae=document.activeElement;if(ae&&e.contains(ae)&&/^(INPUT|SELECT)$/.test(ae.tagName))return;e.innerHTML=html()}
