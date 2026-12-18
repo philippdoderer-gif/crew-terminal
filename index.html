@@ -1992,12 +1992,12 @@ const FX={ok:false,live:false,timer:null,since:0,n:0,last:null,busy:false};
 const FXURL="http://localhost:5544/live";
 const fxKm=(a,b)=>{const r=Math.PI/180,d=Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lon-a.lon)*r/2)**2;return 12742*Math.asin(Math.sqrt(d))};
 function fxNear(s){let best=null,bd=9;for(const k in ALLAP){const q=ALLAP[k];if(!q||q.length<4)continue;const d=fxKm(s,{lat:q[2],lon:q[3]});if(d<bd){bd=d;best=k}}return best}
-function fxSync(){const want=!!(S.cur&&S.fxOn);if(want&&!FX.timer){FX.since=Math.max(FX.since,Date.now()-60000);FX.timer=setInterval(fxPoll,1000);fxPoll()}else if(!want&&FX.timer){clearInterval(FX.timer);FX.timer=null;FX.ok=FX.live=false}}
+function fxSync(){const want=!!(S.cur&&S.fxOn);if(want&&!FX.timer){FX.since=Math.max(FX.since,_rn()-60000);FX.timer=setInterval(fxPoll,1000);fxPoll()}else if(!want&&FX.timer){clearInterval(FX.timer);FX.timer=null;FX.ok=FX.live=false}}
 async function fxPoll(){if(FX.busy)return;FX.busy=true;
   try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),2500);
     const r=await fetch(FXURL+"?since="+FX.since,{cache:"no-store",signal:ctl.signal});clearTimeout(to);const j=await r.json();
     FX.ok=true;FX.n=j.n||0;FX.live=j.age>=0&&j.age<5000;
-    (j.s||[]).forEach(d=>{const n=k=>{const v=parseFloat(d[k]);return isNaN(v)?0:v};const t=+d.t||Date.now();if(t<=FX.since)return;FX.since=t;
+    (j.s||[]).forEach(d=>{const n=k=>{const v=parseFloat(d[k]);return isNaN(v)?0:v};const rt=+d.t||_rn();if(rt<=FX.since)return;FX.since=rt;const t=rt+TOFF;
       const x={t,lat:n("lat"),lon:n("long"),alt:n("GPSalt")*3.28084,gs:n("GRspeed")*1.94384,ias:n("IAS")*1.94384,vs:n("VS")*196.85,pit:n("pitch"),bnk:n("bank"),hdg:n("GPStrack")};
       FX.last=x;fxTrack(x)});
   }catch(e){FX.ok=false;FX.live=false}
