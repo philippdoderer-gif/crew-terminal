@@ -1393,7 +1393,8 @@ function lvVBset(){const s=$("lv-svg");if(s)s.setAttribute("viewBox",lvVB(lvBox(
 let LVT=null;function lvSoon(){clearTimeout(LVT);LVT=setTimeout(()=>{LVT=null;lvPaint()},160)}
 function lvDraw(m){const svg=$("lv-svg"),s=lvSVG(LVI);if(!svg||svg.parentNode!==m){m.innerHTML=s;return}
   const b=lvBox();svg.setAttribute("viewBox",lvVB(b));lvBaseUpd(b);const i=s.indexOf('<g id="lv-ov">'),o=$("lv-ov");if(o&&i>=0)o.innerHTML=s.slice(i+14,s.length-10)}
-function lvBaseUpd(b){const g=$("lv-base");if(!g)return;const m=$("lv-map"),T=tileList(b[2],b[3],b[4],b[5],m&&m.clientWidth);
+function lvBaseUpd(b){const g=$("lv-base");if(!g)return;const m=$("lv-map"),pw=m&&m.clientWidth||900,T=tileList(b[2],b[3],b[4],b[5],pw);
+  if(T){const dl=(b[3]-b[2])*1.5,dm=(b[5]-b[4])*1.5,U=tileList(b[2]-dl,b[3]+dl,b[4]-dm,b[5]+dm,pw/2.5);if(U&&U.z<T.z){const seen=new Set(T.list.map(t=>t.u));T.list=U.list.filter(t=>!seen.has(t.u)).concat(T.list)}}
   if(!T){if(g.dataset.k!=="land"){g.innerHTML=lvLand();g.dataset.k="land"}return}
   if(g.dataset.k==="land")g.innerHTML="";g.dataset.k="t";
   const have=new Map();g.querySelectorAll("image").forEach(im=>have.set(im.getAttribute("href"),im));
