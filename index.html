@@ -2285,7 +2285,7 @@ function fxHTML(){const c=S.cur;if(!c)return"";
   return'<div class="ch"><h3>Live-Flugverfolgung</h3><button class="lnk" data-act="fx-off">Ausschalten</button></div><div id="fx-box">'+fxBox()+'</div>'}
 function fxBox(){return '<div id="fx-st">'+fxStat()+'</div><div class="map fxmap" id="fx-mapw">'+fxMap()+'</div>'+tAttr()}
 function fxStat(){const c=S.cur,T=(c&&c.trk)||{ph:"pre"},x=FX.last,B=ALLAP[c.to];
-  let h=!FX.ok?'<p class="note" style="margin:0">Keine Verbindung zur Live-Brücke. Starte auf diesem PC <b>Live-Bruecke-starten.bat</b> und lass das Fenster offen. <a href="https://philippdoderer-gif.github.io/crew-terminal/live/Crew-Terminal-Live-Bruecke.zip">Brücke herunterladen</a></p>'
+  let h=!FX.ok?'<p class="note" style="margin:0">Keine Verbindung zur Live-Brücke. Starte sie mit dem Knopf und lass das PowerShell-Fenster offen.</p><div class="row"><a class="btn sm" href="crewlive://start">Live-Brücke starten</a><a class="btn sec sm" href="https://philippdoderer-gif.github.io/crew-terminal/live/Crew-Terminal-Live-Bruecke.zip">Brücke herunterladen</a></div><p class="small muted" style="margin:0">Der Knopf braucht einmalig <b>Einrichten.bat</b> aus dem Brücken-Ordner. Ohne Einrichtung: <b>Live-Bruecke-starten.bat</b> per Doppelklick.</p>'
    :!FX.live?'<p class="note" style="margin:0">Die Brücke läuft, aber es kommen gerade keine Daten aus MSFS. Trag im FS2EFB-Panel im Simulator die IP-Adresse aus dem Brückenfenster ein (mit :5544).</p>'
    :'<p class="small" style="margin:0 0 4px"><b style="color:var(--ok,#16a34a)">●</b> Live verbunden</p><p class="fxnow">'+esc(fxPhName(T))+'</p>'+(x?'<p class="small muted" style="margin:-6px 0 10px">'+esc(fxWhere(x))+'</p>':'');
   if(T.sc)h+=fxSteps(T);
