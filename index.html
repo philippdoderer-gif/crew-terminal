@@ -2784,8 +2784,10 @@ function sample(x){const z=ctx();if(!z)return;const{a,c,T,o,b,cs}=z;const t=now(
   if(a.taxi&&a.taxi.pts&&a.taxi.pts.length>1&&gnd&&x.gs>3&&(a.st==="hold"||a.st==="twr"||a.st==="tin"||a.st==="end")){const dd=polyD(a.taxi.pts,x);if(dd>70){a.twT=a.twT||t;if(t-a.twT>8000&&!a.viol["tw"+a.st]){viol("tw"+a.st,"Vom zugewiesenen Rollweg abgewichen",3);msg("atc",cs.s+", check your taxi route.",a.fr.t)}}else a.twT=0}
   if(a.dct&&!gnd&&T.ph==="air"&&x.hdg>=0&&t-a.dct.t>60000&&!a.dct.ok){const want=brg(x,{lat:a.dct.lat,lon:a.dct.lon}),off=Math.abs(((x.hdg-want+540)%360)-180);
     if(km(x,{lat:a.dct.lat,lon:a.dct.lon})<8)a.dct.ok=1;else if(off>35){a.dctT=a.dctT||t;if(t-a.dctT>60000&&!a.viol.dct){viol("dct","Direktfreigabe nicht befolgt ("+a.dct.id+")",2);msg("atc",cs.s+", check heading, you are cleared direct "+a.dct.id+".",a.fr&&a.fr.t)}}else a.dctT=0}
+  if(a.vec&&!gnd&&T.ph==="air"&&x.hdg>=0&&t-a.vec.t>30000){const off=Math.abs(((x.hdg-a.vec.v+540)%360)-180);if(off>20){a.vecT=a.vecT||t;if(t-a.vecT>40000&&!a.viol["hdg"+a.vec.v]){viol("hdg"+a.vec.v,"Zugewiesenen Kurs nicht geflogen (heading "+hdS(a.vec.v)+")",2);msg("atc",cs.s+", check heading, fly heading «"+hdS(a.vec.v)+"».",a.fr&&a.fr.t)}}else a.vecT=0}else a.vecT=0;
+  if(a.spdA&&!gnd&&T.ph==="air"&&x.ias>0&&t-a.spdA.t>45000){if(x.ias-a.spdA.v>15){a.spdT2=a.spdT2||t;if(t-a.spdT2>30000&&!a.viol["sp"+a.spdA.v]){viol("sp"+a.spdA.v,"Geschwindigkeitsvorgabe nicht eingehalten ("+a.spdA.v+" kt)",2);msg("atc",cs.s+", check speed, maintain «"+a.spdA.v+"» knots.",a.fr&&a.fr.t)}}else a.spdT2=0}else a.spdT2=0;
   if(t-lastTick<1000||(a.ho&&t-a.ho<3000))return;lastTick=t;
-  if((a.st==="crz"||a.st==="clb")&&!a.dctG&&!a.ci&&!a.pend&&!a.want&&alt>12000&&a.sb&&a.sb.ok&&a.sb.fx&&a.sb.fx.length>4&&(!a.dctW||t-a.dctW>240000)){a.dctW=t;
+  if((a.st==="crz"||a.st==="clb")&&!a.dctG&&!a.vec&&!a.ci&&!a.pend&&!a.want&&alt>12000&&a.sb&&a.sb.ok&&a.sb.fx&&a.sb.fx.length>4&&(!a.dctW||t-a.dctW>240000)){a.dctW=t;
     const F=a.sb.fx.filter(f=>!f[4]&&f[3]!=="DSC"),dd=F.map(f=>km(x,{lat:f[1],lon:f[2]})/1.852),bD=b&&b.rw.length?km(x,b.rw[0])/1.852:0;let i0=0;dd.forEach((d,i)=>{if(d<dd[i0])i0=i});
     const cand=F.map((f,i)=>({f,i,d:dd[i]})).filter(q=>q.i>i0+1&&q.d>60&&q.d<220&&(!bD||km({lat:q.f[1],lon:q.f[2]},b.rw[0])/1.852<bD));
     if(cand.length){const q=cand[cand.length-1];a.dctG=1;a.dct={id:q.f[0],lat:q.f[1],lon:q.f[2],t};const sp=q.f[0].length<=3?"«"+q.f[0]+"»":q.f[0];
@@ -2797,19 +2799,32 @@ function sample(x){const z=ctx();if(!z)return;const{a,c,T,o,b,cs}=z;const t=now(
     handoff(f,"dep",()=>{const z2=ctx();if(!z2)return;const n=Math.min(z2.a.crz,z2.a.us?17000:Math.max(z2.a.ini+4000,15000));lim(n,n>(z2.a.us?18000:5000));z2.a.st="clb";msg("atc",z2.cs.s+", "+f.n+", radar contact, climb "+altTxt(n)+".",f.t,[{k:"alt",v:n>=10000?Math.round(n/100):n,lab:"climb "+altTxt(n)}])})}
   if(a.st==="dep"&&a.ci&&t-a.ciT>45000)autoCi(t);
   if(a.st==="clb"&&a.alt&&a.alt.reach!==undefined&&alt>a.alt.v-4000&&a.alt.v<a.crz&&!a.hf1){a.hf1=1;const f=centerAt(x);handoff({n:f.n,mhz:f.mhz,t:"C"},"ctr",()=>{const z2=ctx();if(!z2)return;lim(z2.a.crz,1);z2.a.st="crz";z2.a.ctrN=f.n;msg("atc",z2.cs.s+", "+f.n+", identified, climb "+flS(z2.a.crz)+".","C",[{k:"alt",v:Math.round(z2.a.crz/100),lab:"climb "+flS(z2.a.crz)}])})}
+  const busy=a.pend||a.ci||(a.want&&(!a.fr||a.fr.mhz!==a.want.mhz));
+  if(a.st==="clb"&&!a.sid&&!a.vecD&&!busy&&o&&alt>o.el+2500&&b&&b.rw.length){a.vecD=t;let tg=b.rw[0];if(a.sb&&a.sb.fx&&a.sb.fx.length){const f=a.sb.fx.find(f=>km(x,{lat:f[1],lon:f[2]})/1.852>15);if(f)tg={lat:f[1],lon:f[2]}}later(()=>vec(brg(x,tg),"radar vectors"),400)}
+  if(a.vec&&a.vecD&&!a.vecA&&(a.st==="clb"||a.st==="ctr"||a.st==="crz")&&!busy&&t-a.vec.t>150000){a.vec=null;later(()=>msg("atc",cs.s+", resume own navigation.",a.fr&&a.fr.t,[{k:"kw",v:"own nav|resum",lab:"resume own navigation"}]),300)}
   if(a.st==="ctr"&&a.ci&&t-a.ciT>45000)autoCi(t);
   if(b&&b.rw.length){const B=b.rw[0],dnm=km(x,B)/1.852,tod=((alt-b.el)/1000)*3+15;
     if(a.st==="crz"){if(!a.cT||t-a.cT>90000){a.cT=t;const f=centerAt(x);if(a.ctrN&&f.n!==a.ctrN&&dnm>tod+40&&!a.desc&&!a.ci){handoff({n:f.n,mhz:f.mhz,t:"C"},"crz",()=>{const z2=ctx();if(!z2)return;z2.a.ctrN=f.n;msg("atc",z2.cs.s+", "+f.n+", identified"+(z2.a.alt?", maintain "+altTxt(z2.a.alt.v):"")+".","C")})}}
       if(dnm<tod&&!a.desc)descend(false)}
     if(a.st==="dsc"&&dnm<45&&!a.hfA){a.hfA=1;const f=station(b,["A"]);handoff(f,"app",()=>{const z2=ctx();if(!z2)return;const v=Math.ceil((b.el+4000)/1000)*1000,q=qnhOf(b.ic);lim(v);z2.a.ta=b.cc==="US"?18000:5000;msg("atc",z2.cs.s+", "+f.n+", descend "+altS(v)+", "+q.txt+", expect ILS approach runway "+rwSay(z2.a.arw)+".",f.t,[{k:"alt",v,lab:"descend "+altS(v)},{k:"q",v:q.v,lab:q.txt}])})}
     if(a.st==="app"&&a.ci&&t-a.ciT>45000)autoCi(t);
-    if(a.st==="app"&&!a.ci&&ar&&km(x,ar)/1.852<18&&!a.clr.app){a.clr.app=now();const v=Math.max(Math.ceil((ar.el+2500)/500)*500,2000);lim(v);a.st="fin";msg("atc",cs.s+", descend "+altS(v)+", cleared "+apName(apT(b,ar))+" approach runway "+rwSay(ar.id)+".",a.fr.t,[{k:"alt",v,lab:"descend "+altS(v)},{k:"rw",v:ar.id,lab:"cleared "+apName(apT(b,ar))+" approach runway "+rwSay(ar.id)}])}
-    if(a.st==="fin"&&ar&&(km(x,ar)/1.852<9||(alt-ar.el<2300&&km(x,ar)/1.852<14))){const f=station(b,["T"]);handoff(f,"ftw",()=>{const z2=ctx();if(!z2)return;const w=windOf(b.ic);z2.a.clr.ld=now();z2.a.st="ldg";msg("atc",z2.cs.s+", "+f.n+", "+w.txt+", runway "+rwSay(ar.id)+", cleared to land.","T",[{k:"rw",v:ar.id,lab:"cleared to land runway "+rwSay(ar.id)}])})}
+    if(ar&&(a.st==="app"||a.st==="fin")&&!busy){const dA=km(x,ar)/1.852,jet=x.ias>170;
+      if(a.st==="app"&&!a.vecA&&dA>20&&dA<42){a.vecA=t;const P=ptBack(ar,10);later(()=>vec(brg(x,P),"vectors for "+apName(apT(b,ar))+" approach runway "+rwSay(ar.id)),400)}
+      else if(jet&&!a.sp1&&dA<30&&x.ias>232&&alt<12000){a.sp1=1;later(()=>spdCmd(220),400)}
+      else if(jet&&!a.sp2&&a.st==="fin"&&dA<14&&x.ias>190){a.sp2=1;later(()=>spdCmd(170,"reduce speed"),400)}}
+    if(a.st==="app"&&!a.ci&&ar&&km(x,ar)/1.852<18&&!a.clr.app){a.clr.app=now();a.vec=null;const v=Math.max(Math.ceil((ar.el+2500)/500)*500,2000);lim(v);a.st="fin";msg("atc",cs.s+", descend "+altS(v)+", cleared "+apName(apT(b,ar))+" approach runway "+rwSay(ar.id)+".",a.fr.t,[{k:"alt",v,lab:"descend "+altS(v)},{k:"rw",v:ar.id,lab:"cleared "+apName(apT(b,ar))+" approach runway "+rwSay(ar.id)}])}
+    if(a.st==="fin"&&ar&&(km(x,ar)/1.852<9||(alt-ar.el<2300&&km(x,ar)/1.852<14))){const f=station(b,["T"]);handoff(f,"ftw",()=>{const z2=ctx();if(!z2)return;const w=windOf(b.ic);z2.a.clr.ld=now();z2.a.spdA=null;z2.a.st="ldg";msg("atc",z2.cs.s+", "+f.n+", "+w.txt+", runway "+rwSay(ar.id)+", cleared to land.","T",[{k:"rw",v:ar.id,lab:"cleared to land runway "+rwSay(ar.id)}])})}
     if(a.st==="ftw"&&a.ci&&t-a.ciT>25000)autoCi(t)}
   if((a.st==="ldg"||a.st==="fin"||a.st==="ftw")&&T.ph==="land"&&x.gs<60&&!a.vac){a.vac=1;const g=station(b,["G","R"]);later(()=>{msg("atc",cs.s+", vacate when able, contact "+g.n+(g.mhz?" «"+g.mhz+"»":"")+".",a.fr.t,g.mhz?[{k:"fr",v:g.mhz,lab:"«"+g.mhz+"»"}]:null);setTimeout(()=>{const z2=ctx();if(!z2)return;g.ic=b.ic;if(MAN()&&g.mhz)z2.a.want=g;else setFr(g);z2.a.st="gin";paint()},400)},2500)}
   if(a.st==="gin"&&ar&&!onRwy(ar,x,25)&&!a.tinReq&&x.gs<25&&!(a.want&&(!a.fr||a.fr.mhz!==a.want.mhz))){a.tinReq=1;arrTaxi()}
   if(T.ph==="park"&&a.st!=="end"&&a.st!=="del"&&a.st!=="push"&&a.clr.ifr&&T.onb){a.st="end";K().saveLocal();paint()}
   if(t-(a.pT||0)>2000){a.pT=t;paint()}}
+// Vektoren und Geschwindigkeit
+const hd10=h=>{h=Math.round(((h%360)+360)%360/10)*10;return h===0?360:h},hdS=h=>String(h).padStart(3,"0");
+function vec(h,why){const z=ctx();if(!z)return;const{a,x,cs}=z;h=hd10(h);const d=x&&x.hdg>=0?((h-x.hdg+540)%360)-180:0;a.vec={v:h,t:now()};
+  msg("atc",cs.s+", "+(Math.abs(d)<8?"fly":"turn "+(d<0?"left":"right"))+" heading «"+hdS(h)+"»"+(why?", "+why:"")+".",a.fr&&a.fr.t,[{k:"hdg",v:String(h),lab:"heading "+hdS(h)}])}
+function spdCmd(v,txt){const z=ctx();if(!z)return;const{a,cs}=z;a.spdA={v,t:now()};msg("atc",cs.s+", "+(txt||"reduce speed")+" «"+v+"» knots.",a.fr&&a.fr.t,[{k:"spd",v:String(v),lab:v+" knots"}])}
+function ptBack(r,nm){const h=(r.hdg+180)*R2;return{lat:r.lat+nm*Math.cos(h)/60,lon:r.lon+nm*Math.sin(h)/(60*Math.cos(r.lat*R2))}}
 function autoCi(t){const a=A();if(a.want&&(!a.fr||a.fr.mhz!==a.want.mhz)){if(!a.wantR||t-a.wantR>60000){a.wantR=t;const z=ctx();msg("atc",z.cs.s+", contact "+a.want.n+" «"+a.want.mhz+"».",a.fr&&a.fr.t)}return}checkin(false)}
 function arrTaxi(){const z=ctx();if(!z)return;const{a,b,x,cs}=z;const sbT=setTimeout(()=>msg("atc",cs.s+", standby.",a.fr&&a.fr.t),2500);route(b,x,"arr").then(r=>{clearTimeout(sbT);a.taxi=r;a.st="tin";const via=r&&r.names.length?" via "+r.names.map(n=>"«"+n+"»").join(", "):"";
   msg("atc",cs.s+", taxi to "+(r&&r.stand?"stand «"+r.stand+"»":"the apron")+via+(r&&r.cross.length?", cross runway "+r.cross.map(rwSay).join(" and "):"")+".",a.fr.t,r&&r.names.length?[{k:"tw",v:r.names,lab:"via "+r.names.join(", ")}]:null)})}
