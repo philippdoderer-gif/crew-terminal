@@ -858,9 +858,10 @@ window.WAP="07FA|Ocean Reef Club|25.325|-80.275|8|M\nAAXX|Aeródromo de Punto Ro
 "use strict";
 /* ---------- Simulierte Zeit (Vorspulen) ---------- */
 const TKEY="xb-career-toff",_RD=Date,_rn=()=>_RD.now();
-let TOFF=0;try{TOFF=Math.max(0,+(localStorage.getItem(TKEY)||0)||0)}catch(e){}
+let TOFF=0,TOFFK=TKEY,TOLD=0;try{TOLD=+(localStorage.getItem(TKEY)||0)||0;localStorage.removeItem(TKEY)}catch(e){}
+function toffLoad(id){TOFFK=TKEY+":"+id;TOFF=0;try{TOFF=Math.max(0,+(localStorage.getItem(TOFFK)||0)||0)}catch(e){}}
 window.Date=class extends _RD{constructor(...a){if(a.length)super(...a);else super(_rn()+TOFF)}static now(){return _rn()+TOFF}};
-function timeJump(ms){TOFF+=Math.max(0,ms);try{localStorage.setItem(TKEY,String(TOFF))}catch(e){}}
+function timeJump(ms){TOFF+=Math.max(0,ms);try{localStorage.setItem(TOFFK,String(TOFF))}catch(e){}}
 const D=window.D||{AP:{},GA:{},RANGE:{},PK:{},AL:[],REG:{}};
 const {AP,GA,RANGE,PK,AL,REG}=D;
 // Nur Airlines mit Airlinern: Cessna 208 raus, reine Caravan-Betreiber ganz raus
@@ -974,11 +975,14 @@ const PKEY="xb-career-profiles";
 let PR={act:"p1",list:[{id:"p1",name:""}]},profAsk="",profNew=false,profAll=false;
 try{const r=JSON.parse(localStorage.getItem(PKEY)||"null");if(r&&Array.isArray(r.list)&&r.list.length)PR=r}catch(e){}
 if(!PR.list.some(p=>p.id===PR.act))PR.act=PR.list[0].id;
+toffLoad(PR.act);
 const pkey=id=>id==="p1"?KEY:KEY+":"+id;
 function savePR(){try{localStorage.setItem(PKEY,JSON.stringify(PR))}catch(e){}}
-function loadProf(id){let o=null;try{o=JSON.parse(localStorage.getItem(pkey(id))||"null")}catch(e){}return o&&o.v===2?migrate(Object.assign(fresh(),o)):fresh()}
+function loadProf(id){toffLoad(id);let o=null;try{o=JSON.parse(localStorage.getItem(pkey(id))||"null")}catch(e){}return o&&o.v===2?migrate(Object.assign(fresh(),o)):fresh()}
 function profMeta(id,st){const p=PR.list.find(x=>x.id===id);if(!p)return;p.name=st.name||"";p.avc=st.avc||0;p.avs=st.avs||0;p.stage=st.name?stage():"";p.xp=st.xp||0;p.at=st.updatedAt||0}
 S=loadProf(PR.act);
+// alte gemeinsame Vorspulzeit: Zeitstempel des aktiven Profils auf echte Zeit zurückholen
+if(TOLD>0){const now=_rn(),fix=v=>{if(Array.isArray(v))return v.map(fix);if(v&&typeof v==="object"){for(const k in v)v[k]=fix(v[k]);return v}return typeof v==="number"&&v>1.7e12&&v<2.3e12&&v>now?Math.max(now,v-TOLD):v};S=fix(S);try{localStorage.setItem(pkey(PR.act),JSON.stringify(S))}catch(e){}}
 function migrate(s){
   if(!s.v3){s.v3=true;s.xp=s.flights.reduce((a,f)=>a+Math.round(f.score*.8),0);s.scSum=s.flights.reduce((a,f)=>a+f.score,0);s.nAll=s.flights.length;
     if(s.emp){s.emp.ct=CT[s.emp.ct]?s.emp.ct:"free";s.emp.last=Date.now()}}
@@ -2472,11 +2476,11 @@ document.addEventListener("click",e=>{
   else if(a==="prof-new"){const id="p"+Date.now().toString(36);PR.list.push({id,name:""});switchProf(id)}
   else if(a==="prof-all"){profAll=true;render()}
   else if(a==="prof-all-no"){profAll=false;render()}
-  else if(a==="prof-all-yes"){PR.list.forEach(p=>{try{localStorage.removeItem(pkey(p.id))}catch(x){}});PR={act:"p1",list:[{id:"p1",name:""}]};savePR();S=fresh();S.updatedAt=Date.now();
+  else if(a==="prof-all-yes"){PR.list.forEach(p=>{try{localStorage.removeItem(pkey(p.id));localStorage.removeItem(TKEY+":"+p.id)}catch(x){}});TOFF=0;PR={act:"p1",list:[{id:"p1",name:""}]};savePR();S=fresh();S.updatedAt=Date.now();
     tab="home";mode="";draft=null;pend=null;confirmReset=false;profAsk="";profAll=false;frg="";saveLocal();if(ref)pushRemote();render()}
   else if(a==="prof-del"){profAsk=b.dataset.id;render()}
   else if(a==="prof-del-no"){profAsk="";render()}
-  else if(a==="prof-del-yes"){const id=b.dataset.id;if(id!==PR.act){PR.list=PR.list.filter(p=>p.id!==id);try{localStorage.removeItem(pkey(id))}catch(x){}savePR()}profAsk="";render()}
+  else if(a==="prof-del-yes"){const id=b.dataset.id;if(id!==PR.act){PR.list=PR.list.filter(p=>p.id!==id);try{localStorage.removeItem(pkey(id))}catch(x){}try{localStorage.removeItem(TKEY+":"+id)}catch(x){}savePR()}profAsk="";render()}
   else if(a==="reset-yes"){S=fresh();confirmReset=false;tab="home";commit()}
 });
 document.addEventListener("input",e=>{
