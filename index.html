@@ -1352,7 +1352,7 @@ function lvBox(){const b=lvBase(),A=lvAsp(),bm0=MERC(b[0]),bm1=MERC(b[1]);let sx
   let cx=(b[2]+b[3])/2+LV.px,cy=(bm0+bm1)/2+LV.py;const top=MERC(76),bot=MERC(-58);
   cx=sx>=360?0:Math.max(-180+sx/2,Math.min(180-sx/2,cx));cy=sy>=top-bot?(top+bot)/2:Math.max(bot+sy/2,Math.min(top-sy/2,cy));
   LV.px=cx-(b[2]+b[3])/2;LV.py=cy-(bm0+bm1)/2;const m0=cy-sy/2,m1=cy+sy/2;return[IMERC(m0),IMERC(m1),cx-sx/2,cx+sx/2,m0,m1]}
-function lvZoom(f,fx,fy){const b0=lvBox(),z0=LV.z;LV.z=Math.max(1,Math.min(S.mapBase==='simple'?24:3000,LV.z*f));if(LV.z===z0)return;
+function lvZoom(f,fx,fy){const b0=lvBox(),z0=LV.z;LV.z=Math.max(1,Math.min(S.mapBase==='simple'?24:1500,LV.z*f));if(LV.z===z0)return;
   if(fx!=null){const fm=b0[5]-(b0[5]-b0[4])*fy,fl=b0[2]+(b0[3]-b0[2])*fx,cm=(b0[4]+b0[5])/2,cl=(b0[2]+b0[3])/2,k=1-z0/LV.z;LV.py+=(fm-cm)*k;LV.px+=(fl-cl)*k}
   if(LV.z===1){LV.px=0;LV.py=0}lvVBset();lvSoon()}
 const PLANE="M0,-12C1,-12 1.6,-10.6 1.6,-9L1.6,-3.2L11,2.2L11,4.4L1.6,1.8L1.3,8L4.4,10.4L4.4,12L0.8,11L0,12.2L-0.8,11L-4.4,12L-4.4,10.4L-1.3,8L-1.6,1.8L-11,4.4L-11,2.2L-1.6,-3.2L-1.6,-9C-1.6,-10.6 -1,-12 0,-12Z";
@@ -1385,7 +1385,7 @@ function lvSVG(items){const [la0,la1,lo0,lo1,m0,m1]=lvBox();if(MLAND==null){MLAN
   const order=items.map((p,i)=>[p,i]).sort((a,b)=>(a[0].k==="a"?0:1)-(b[0].k==="a"?0:1));
   order.forEach(([p,i])=>{const [x,y]=P(p.lat,p.lon),sel=sp&&sp.cs===p.cs,mine=p.k!=="a";
     const fill=sel?"#facc15":mine?"#ef4444":"#d1d5db",sc=u*(sel?.2:mine?.17:.12);
-    s+='<g data-lv="'+i+'" transform="translate('+x.toFixed(1)+','+y.toFixed(1)+') rotate('+Math.round(p.hdg||0)+') scale('+sc.toFixed(3)+')" style="cursor:pointer" filter="url(#lvsh)"><circle r="15" fill="transparent"/><path d="'+PLANE+'" fill="'+fill+'" stroke="'+(mine||sel?"#fff":"#0d1117")+'" stroke-width="'+(mine||sel?1.1:.8)+'" stroke-linejoin="round"/><title>'+esc((p.fn||p.cs)+" "+(p.from||"?")+" → "+(p.to||"?"))+'</title></g>'});
+    s+='<g data-lv="'+i+'" transform="translate('+x.toFixed(1)+','+y.toFixed(1)+') rotate('+Math.round(p.hdg||0)+') scale('+sc.toPrecision(4)+')" style="cursor:pointer"'+(VW>MAPK*2?' filter="url(#lvsh)"':'')+'><circle r="15" fill="transparent"/><path d="'+PLANE+'" fill="'+fill+'" stroke="'+(mine||sel?"#fff":"#0d1117")+'" stroke-width="'+(mine||sel?1.1:.8)+'" stroke-linejoin="round"/><title>'+esc((p.fn||p.cs)+" "+(p.from||"?")+" → "+(p.to||"?"))+'</title></g>'});
   if(sp){const [x,y]=P(sp.lat,sp.lon);s+='<text x="'+(x+u*1.6).toFixed(1)+'" y="'+(y-u*1.2).toFixed(1)+'" font-size="'+(fs*1.1).toFixed(2)+'" fill="#fff" stroke="#0d1117" stroke-width="'+(fs*.3).toFixed(2)+'" paint-order="stroke" font-family="Inter,sans-serif" font-weight="700">'+esc(sp.fn||sp.cs)+'</text>'}
   return s+'</g></svg>'}
 let LVI=[];
@@ -1420,13 +1420,13 @@ function tileList(lo0,lo1,m0,m1,pxW){const bn=mbase();if(bn==="simple")return nu
   return{z,list}}
 const FXC="#22d3ee";
 function fxAnim(){requestAnimationFrame(fxAnim);const x=FX.last;if(!x||!FX.live||x.rt==null)return;const els=document.getElementsByClassName("fxme");if(!els.length)return;
-  const dt=Math.max(0,Math.min(2.5,(_rn()-x.rt)/1000)),d=x.gs>2?x.gs*.5144*dt:0,b=(x.hdg||0)*Math.PI/180,dla=d*Math.cos(b)/111320,dlo=d*Math.sin(b)/(111320*Math.max(.05,Math.cos(x.lat*Math.PI/180)));
+  const dt=Math.max(0,Math.min(1.2,(_rn()-x.rt)/1000)),d=x.gs>5?x.gs*.5144*dt:0,b=(x.hdg||0)*Math.PI/180,dla=d*Math.cos(b)/111320,dlo=d*Math.sin(b)/(111320*Math.max(.05,Math.cos(x.lat*Math.PI/180)));
   const tx=(dlo*MAPK).toFixed(5),ty=(-(MERC(x.lat+dla)-MERC(x.lat))*MAPK).toFixed(5),tr="translate("+tx+" "+ty+")";for(const e of els)if(e.getAttribute("transform")!==tr)e.setAttribute("transform",tr)}
 requestAnimationFrame(fxAnim);
 function fxPos(){return FX.last&&FX.live?FX.last:null}
 function fxAt(){const x=fxPos();if(x)return x;const c=S.cur;if(!c)return null;const P=c.trk&&c.trk.path;if(P&&P.length){const q=P[P.length-1];return{lat:q[0],lon:q[1],alt:q[2],hdg:0,off:true}}const A=ALLAP[c.from];return A&&A.length>3?{lat:A[2],lon:A[3],hdg:0,off:true}:null}
 function fxPathD(P,T,x){const pts=((T&&T.path)||[]).map(q=>[q[0],q[1]]);if(x)pts.push([x.lat,x.lon]);let d="",plo=null;pts.forEach(q=>{const [a,b]=P(q[0],q[1]);d+=(plo==null||Math.abs(q[1]-plo)>180?"M":"L")+a.toFixed(1)+","+b.toFixed(1);plo=q[1]});return d}
-function fxPlane(P,u,x,sc){const [a,b]=P(x.lat,x.lon);return '<circle cx="'+a.toFixed(1)+'" cy="'+b.toFixed(1)+'" r="'+(u*1.9).toFixed(2)+'" fill="'+FXC+'" fill-opacity=".16" stroke="'+FXC+'" stroke-width="1.5" vector-effect="non-scaling-stroke"><animate attributeName="r" values="'+(u*1.2).toFixed(2)+';'+(u*2.4).toFixed(2)+';'+(u*1.2).toFixed(2)+'" dur="2.4s" repeatCount="indefinite"/></circle><g transform="translate('+a.toFixed(1)+','+b.toFixed(1)+') rotate('+Math.round(x.th>=0?x.th:(x.hdg||0))+') scale('+(u*sc).toFixed(3)+')" filter="url(#lvsh)"><path d="'+PLANE+'" fill="'+FXC+'" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></g>'}
+function fxPlane(P,u,x,sc){const [a,b]=P(x.lat,x.lon);return '<circle cx="'+a.toFixed(1)+'" cy="'+b.toFixed(1)+'" r="'+(u*1.9).toFixed(2)+'" fill="'+FXC+'" fill-opacity=".16" stroke="'+FXC+'" stroke-width="1.5" vector-effect="non-scaling-stroke"><animate attributeName="r" values="'+(u*1.2).toFixed(2)+';'+(u*2.4).toFixed(2)+';'+(u*1.2).toFixed(2)+'" dur="2.4s" repeatCount="indefinite"/></circle><g transform="translate('+a.toFixed(1)+','+b.toFixed(1)+') rotate('+Math.round(x.th>=0?x.th:(x.hdg||0))+') scale('+(u*sc).toPrecision(4)+')"><path d="'+PLANE+'" fill="'+FXC+'" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></g>'}
 function lvMe(P,u,fs,lab){const x=fxAt(),T=S.cur&&S.cur.trk;if(!x)return"";
   let s='<path d="'+fxPathD(P,T,x.off?null:x)+'" stroke="'+FXC+'" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
   if(x)s+='<g data-lv="me" class="fxme" style="cursor:pointer"><circle cx="'+P(x.lat,x.lon)[0].toFixed(1)+'" cy="'+P(x.lat,x.lon)[1].toFixed(1)+'" r="'+(u*2).toFixed(2)+'" fill="transparent"/>'+fxPlane(P,u,x,.24)+lab(P(x.lat,x.lon)[0]+u*1.2,P(x.lat,x.lon)[1]-u*1.3,"Du · "+(S.cur.fn||icao(S.cur.from)+"–"+icao(S.cur.to))+(x.off?" · wartet auf Live-Daten":""),FXC,700)+'</g>';
