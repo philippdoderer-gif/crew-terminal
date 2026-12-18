@@ -1468,7 +1468,7 @@ function aiFlightsOf(a,n,now){const res=[];const hubs=a.hubs.filter(h=>ALLAP[h])
       const [from,to,f,km,min]=hit,A=ALLAP[from],B=ALLAP[to],[lat,lon,hdg]=gcPt(A[2],A[3],B[2],B[3],Math.max(0,Math.min(1,f)));
       const nr=fnOf(a,from,to,km,d),ac=acFor(a,km,hsh(a.id+[from,to].sort().join("")+i),null,from,to)||a.fleet[0],seats=(ACT[ac]||["",0])[1],rr=seeded(hsh(a.id+i+d+to)+7);
       const tp=/ATR|Dash|Cessna/.test(ac),crz=tp?Math.min(km<300?16000:24000,24000):km<300?20000:km<600?27000:km<1200?34000:km<3000?36000:38000,clb=Math.max(.06,Math.min(.35,(crz/2000)/min)),alt=Math.round(Math.min(1,Math.min(f,1-f)/clb)*crz/100)*100;
-      res.push({ai:true,al:a.id,fn:(a.fc||a.id)+" "+nr,cg:a.r==="CG",cs:(ALICAO[a.id]||a.id)+nr,from:icao(from),to:icao(to),lat,lon,hdg,alt,gs:Math.round(tp?(alt>12000?250+rr()*40:180+rr()*40):alt>20000?420+rr()*60:alt>8000?300+rr()*60:180+rr()*40),ac,crew:i,km:Math.round(km),t0:Math.round(now-f*min*60000),dur:min*60000,pax:seats?Math.round(seats*(.65+rr()*.33)):0});break}}
+      res.push({ai:true,vs:f<clb&&alt<crz?1800:f>1-clb&&alt<crz?-1500:0,al:a.id,fn:(a.fc||a.id)+" "+nr,cg:a.r==="CG",cs:(ALICAO[a.id]||a.id)+nr,from:icao(from),to:icao(to),lat,lon,hdg,alt,gs:Math.round(tp?(alt>12000?250+rr()*40:180+rr()*40):alt>20000?420+rr()*60:alt>8000?300+rr()*60:180+rr()*40),ac,crew:i,km:Math.round(km),t0:Math.round(now-f*min*60000),dur:min*60000,pax:seats?Math.round(seats*(.65+rr()*.33)):0});break}}
   return res}
 let LV={own:true,z:1,px:0,py:0,reg:"me",vat:false,mine:true,all:true,sel:null,vdata:null,vat_at:0,verr:"",busy:false};
 const LREG={me:"Um mich",EU:"Europa",NA:"Nordamerika",AS:"Asien",ME:"Naher Osten",OC:"Ozeanien",LA:"Lateinamerika",W:"Welt"};
@@ -2194,6 +2194,10 @@ function fxWhere(x){if(!x)return"";const on=x.og===1||(x.og<0&&x.gs<40&&x.alt<(S
   const nm=q.a.c+" "+q.a.n;if(on||q.d<3)return(on?"In ":"Über ")+nm;return num(Math.round(q.d))+" km "+DIR8[Math.round(fxBrg(q.a,x)/45)%8]+" von "+nm}
 function fxNear(s){let best=null,bd=9;for(const k in ALLAP){const q=ALLAP[k];if(!q||q.length<4)continue;const d=fxKm(s,{lat:q[2],lon:q[3]});if(d<bd){bd=d;best=k}}return best}
 function fxSync(){fxSane();const want=!!(S.cur&&S.fxOn);if(want&&!FX.timer){FX.since=Math.max(FX.since,_rn()-60000);FX.timer=setInterval(fxPoll,500);fxPoll()}else if(!want&&FX.timer){clearInterval(FX.timer);FX.timer=null;FX.ok=FX.live=false}}
+let AIN={t:0,l:[]};
+function aiNear(x,rkm){const now=Date.now();if(now-AIN.t<10000&&AIN.x&&fxKm(AIN.x,x)<20)return AIN.l;const my=S.emp&&alOf(S.emp.al),out=[];
+  AL.forEach(a=>{aiFlightsOf(a,my&&a.id===my.id?12:stars(a)+1,now).forEach(p=>{if(p.alt<1500||fxKm(x,p)>rkm)return;out.push({id:"ai:"+p.cs,cs:p.cs,name:p.ac,lat:p.lat,lon:p.lon,alt:p.alt,vs:p.vs||0,gs:p.gs,hdg:p.hdg,air:true,ai:true})})});
+  AIN={t:now,x:{lat:x.lat,lon:x.lon},l:out};return out}
 async function fxPoll(){if(FX.busy)return;FX.busy=true;
   try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),2500);
     const r=await fetch(FXURL+"?since="+FX.since,{cache:"no-store",signal:ctl.signal});clearTimeout(to);const j=await r.json();
@@ -2204,7 +2208,8 @@ async function fxPoll(){if(FX.busy)return;FX.busy=true;
         og:o("onGround"),eng:o("enginesRunning"),pb:o("parkingBrake"),agl:d.AGLalt!=null?n("AGLalt")*3.28084:-1,th:d.MAGNhead!=null?(n("MAGNhead")+n("magVar")+360)%360:-1,ps:o("paused"),sl:o("slew"),sr:o("simRate"),rp:o("replay"),g:o("gForce"),fuel:o("fuelKg"),balt:d.BAROalt!=null&&d.BAROalt!==""?n("BAROalt")*3.28084:-1};
       x.rlat=x.lat;x.rlon=x.lon;const cv=fxCalOf(x);if(cv){x.lat+=cv[0];x.lon+=cv[1]}FX.last=x;fxTrack(x);if(window.ATC)try{ATC.sample(x)}catch(er){console.warn(er)}});
     if(Array.isArray(j.tr)){const f=(d,k)=>{const v=parseFloat(d[k]);return isNaN(v)?0:v};FX.tr=j.tr.map(d=>({id:String(d.id||""),cs:String(d.callsign||""),name:String(d.name||""),lat:f(d,"lat"),lon:f(d,"long"),alt:f(d,"alt")*3.28084,vs:f(d,"vspeed")*196.85,gs:f(d,"speed")*1.94384,hdg:f(d,"heading"),air:/^(1|true)$/i.test(String(d.airborne))})).filter(r=>r.id&&(r.lat||r.lon));
-      if(window.ATC&&ATC.traffic&&FX.last)try{ATC.traffic(FX.tr,FX.last)}catch(er){console.warn(er)}}
+}
+    if(window.ATC&&ATC.traffic&&FX.last&&FX.live)try{ATC.traffic((FX.tr||[]).concat(S.atcSet&&S.atcSet.noai?[]:aiNear(FX.last,250)),FX.last)}catch(er){console.warn(er)}
   }catch(e){FX.ok=false;FX.live=false}
   FX.busy=false;fxPaint();lvMeOnly()}
 function fxTouch(b){const g=b[b.length-1].alt;let i=b.length-1;while(i>0&&b[i-1].alt<=g+15)i--;
@@ -2498,7 +2503,7 @@ tick();
 render();
 initSync();
 setInterval(()=>{if(!S.name)return;const before=JSON.stringify([S.offers.length,S.apps.map(a=>a.res),S.week&&S.week.k]);tick();if(JSON.stringify([S.offers.length,S.apps.map(a=>a.res),S.week&&S.week.k])!==before||toast)commit()},60000);
-window.__ct={sbURL,legOf,routesFrom,fam,AL,get S(){return S},set S(v){S=v},tick,rating,rankName,wxUpdate,go,commit,fxTrack,FX,ALLAP,fxWhere,wapNear,flightId,icao,city,WX,saveLocal,fxKm};
+window.__ct={sbURL,legOf,routesFrom,fam,AL,aiNear,get S(){return S},set S(v){S=v},tick,rating,rankName,wxUpdate,go,commit,fxTrack,FX,ALLAP,fxWhere,wapNear,flightId,icao,city,WX,saveLocal,fxKm};
 }
 
 </script>
@@ -2836,7 +2841,7 @@ function html(){const s=S(),c=s.cur;if(!c)return"";const a=c.atc,set=s.atcSet||{
   '<ol class="atc-log" aria-live="polite">'+L.map(m=>'<li class="'+(m[1]==="atc"||m[1]==="tatc"?"a":"p")+(m[1][0]==="t"?" o":"")+'"><span>'+tm(m[0])+'</span><b>'+(m[1]==="atc"||m[1]==="tatc"?"ATC":m[1]==="tpil"?esc(m[4]||"Verkehr"):"Du")+'</b><p>'+esc(m[2])+'</p></li>').join("")+'</ol>'+
   frqHTML(c,a)+(V.length?'<p class="note" style="margin:8px 0">Abzüge durch ATC: <b>'+esc(V.map(v=>v[0]+" (−"+v[1]+")").join(", "))+'</b></p>':'')+
   '<details class="atc-set"><summary>Einstellungen und SimBrief</summary><div class="row"><label class="f" style="flex:1 1 160px">SimBrief-Benutzername<input type="text" id="o-sbu" value="'+esc(set.sb||"")+'" autocomplete="off"></label><button class="btn sec sm" data-atc="sb" style="align-self:end">Plan laden</button></div>'+
-  '<label class="chk"><input type="checkbox" id="o-atcau"'+(set.auto?" checked":"")+'> Frequenzen automatisch wechseln (einfacher)</label><label class="chk"><input type="checkbox" id="o-atcpv"'+(set.npv?"":" checked")+'> Meine Funksprüche (Knöpfe) vorlesen</label><label class="chk"><input type="checkbox" id="o-atctf"'+(set.notf?"":" checked")+'> Anderen Verkehr mithören (braucht die neue Live-Brücke)</label><label class="chk"><input type="checkbox" id="o-atcm"'+(set.mute?" checked":"")+'> Stimme aus</label><label class="chk"><input type="checkbox" id="o-atcfx"'+(set.fx?" checked":"")+'> Funkklicken</label><label class="chk"><input type="checkbox" id="o-atc1"'+(set.one?" checked":"")+'> Immer dieselbe Stimme</label>'+
+  '<label class="chk"><input type="checkbox" id="o-atcau"'+(set.auto?" checked":"")+'> Frequenzen automatisch wechseln (einfacher)</label><label class="chk"><input type="checkbox" id="o-atcpv"'+(set.npv?"":" checked")+'> Meine Funksprüche (Knöpfe) vorlesen</label><label class="chk"><input type="checkbox" id="o-atctf"'+(set.notf?"":" checked")+'> Anderen Verkehr mithören (braucht die neue Live-Brücke)</label><label class="chk"><input type="checkbox" id="o-atcai"'+(set.noai?"":" checked")+'> Auch die Piloten der App mitfunken lassen (nur in der Luft)</label><label class="chk"><input type="checkbox" id="o-atcm"'+(set.mute?" checked":"")+'> Stimme aus</label><label class="chk"><input type="checkbox" id="o-atcfx"'+(set.fx?" checked":"")+'> Funkklicken</label><label class="chk"><input type="checkbox" id="o-atc1"'+(set.one?" checked":"")+'> Immer dieselbe Stimme</label>'+
   '<label class="f">Sprechtempo<input type="range" id="o-atcr" min="0.8" max="1.4" step="0.05" value="'+(set.rate||1.08)+'"></label>'+
   '<div class="row"><button class="lnk" data-atc="say">Letzte Meldung wiederholen</button><button class="lnk" data-atc="reset">ATC für diesen Flug neu starten</button></div>'+
   '<p class="small muted" style="margin:6px 0 0">Daten: Pisten und Frequenzen von OurAirports, Rollwege © OpenStreetMap-Mitwirkende.</p></details>'}
@@ -2868,7 +2873,7 @@ let spDown=false;
 document.addEventListener("keydown",e=>{if(e.code!=="Space"||e.repeat||spDown)return;const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName)&&t.dataset.atc!=="ptt")return;const a=A();if(!a||!a.on||!document.getElementById("atc-card"))return;e.preventDefault();spDown=true;recStart()});
 document.addEventListener("keyup",e=>{if(e.code!=="Space"||!spDown)return;spDown=false;e.preventDefault();recStop()});
 document.addEventListener("change",e=>{const t=e.target;if(!t||!t.id||!/^o-(atc|sbu)/.test(t.id))return;ensure();const st=S().atcSet;
-  if(t.id==="o-atcau"){st.auto=t.checked;paint()}else if(t.id==="o-atcm"){st.mute=t.checked;if(t.checked)try{speechSynthesis.cancel()}catch(x){}}else if(t.id==="o-atcfx")st.fx=t.checked;else if(t.id==="o-atcpv")st.npv=!t.checked;else if(t.id==="o-atc1")st.one=t.checked;else if(t.id==="o-atctf")st.notf=!t.checked;else if(t.id==="o-atcr")st.rate=+t.value;else if(t.id==="o-sbu")st.sb=t.value.trim();K().saveLocal()});
+  if(t.id==="o-atcau"){st.auto=t.checked;paint()}else if(t.id==="o-atcm"){st.mute=t.checked;if(t.checked)try{speechSynthesis.cancel()}catch(x){}}else if(t.id==="o-atcfx")st.fx=t.checked;else if(t.id==="o-atcpv")st.npv=!t.checked;else if(t.id==="o-atc1")st.one=t.checked;else if(t.id==="o-atctf")st.notf=!t.checked;else if(t.id==="o-atcai")st.noai=!t.checked;else if(t.id==="o-atcr")st.rate=+t.value;else if(t.id==="o-sbu")st.sb=t.value.trim();K().saveLocal()});
 function routeD(P){const a=A();if(!a||!a.on||!a.taxi||!a.taxi.pts||a.st==="end")return"";const d=a.taxi.pts.map((q,i)=>{const p=P(q[0],q[1]);return(i?"L":"M")+p[0].toFixed(5)+" "+p[1].toFixed(5)}).join("");return'<path d="'+d+'" stroke="#facc15" stroke-width="3" stroke-dasharray="7 5" fill="none" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity=".95"/>'}
 function parts(){const a=A();if(!a||!a.on)return[];return Object.values(a.viol||{}).map(v=>["ATC: "+v[0],-v[1]])}
 /* ---------- Anderer Verkehr (FS2EFB-Traffic über die Brücke) ---------- */
@@ -2898,7 +2903,7 @@ function traffic(L,x){const z=ctx();if(!z||!x||!Array.isArray(L))return;const{a,
   const ap=(fr.ic&&atd(fr.ic))||(o&&b?(km(apC(o)||x,x)<km(apC(b)||x,x)?o:b):(o||b));const c0=apC(ap);const stn=fr.n||"";
   const kAtc=fr.t,cands=[];
   for(const k in TF){const s=TF[k],r=s.r,cs=s.cs,P="O"+s.v,dAp=c0?km(c0,r):999,el=(ap&&ap.el)||0,agl=r.alt-el;
-    if(t-s.first<4000)continue;
+    if(t-s.first<4000)continue;if(r.ai&&!/[APC]/.test(fr.t))continue;
     if((fr.t==="G"||fr.t==="R")&&ap&&!r.air&&dAp<4){
       const onR=ap.rw.some(w=>onRwy(w,r,25));
       if(!s.done.tx&&!s.landed&&r.gs>3&&r.gs<30&&s.stopWas>15000&&!onR){const w=bestRwy(ap);if(w)cands.push([1,s,"tx",[["tpil",stn+", "+cs.s+", request taxi.",P,cs.d],["tatc",cs.s+", taxi to holding point runway "+rwSay(w.id)+".",kAtc],["tpil","Taxi to holding point runway "+rwSay(w.id)+", "+cs.s+".",P,cs.d]]])}
@@ -2908,7 +2913,7 @@ function traffic(L,x){const z=ctx();if(!z||!x||!Array.isArray(L))return;const{a,
         if(w){const wd=windOf(ap.ic).txt;cands.push([0,s,"to",[["tpil",stn+", "+cs.s+", ready for departure runway "+rwSay(w.id)+".",P,cs.d],["tatc",cs.s+", runway "+rwSay(w.id)+", "+wd+", cleared for takeoff.",kAtc],["tpil","Cleared for takeoff runway "+rwSay(w.id)+", "+cs.s+".",P,cs.d]]])}}
       if(r.air&&!s.done.ld&&dAp<20&&agl<3500&&agl>200&&r.vs<-200){const w=bestRwy(ap);if(w){const wd=windOf(ap.ic).txt;cands.push([0,s,"ld",[["tpil",stn+", "+cs.s+", established runway "+rwSay(w.id)+".",P,cs.d],["tatc",cs.s+", runway "+rwSay(w.id)+", "+wd+", cleared to land.",kAtc],["tpil","Cleared to land runway "+rwSay(w.id)+", "+cs.s+".",P,cs.d]]])}}
       if(r.air&&s.done.to&&!s.done.ho&&agl>1500&&r.vs>300&&dAp<25)cands.push([2,s,"ho",[["tatc",cs.s+", contact departure, goodbye.",kAtc],["tpil","Contact departure, "+cs.s+", good day.",P,cs.d]]])}
-    if(/[APC]/.test(fr.t)&&r.air){const rad=fr.t==="C"?220:90;if(km(x,r)>rad||agl<1200)continue;
+    if(/[APC]/.test(fr.t)&&r.air){const rad=fr.t==="C"?220:90;if(km(x,r)>rad||agl<1200||(fr.t!=="C"&&r.alt>19500)||(fr.t==="C"&&r.alt<9500))continue;
       const climb=r.vs>400,desc=r.vs<-400,cur=tfAlt(r.alt);
       if(!s.done.ci){let tgt=null,txtP,txtA,rb=null;
         if(climb){tgt=Math.min(38000,Math.max(cur+3000,Math.ceil((cur+4000)/2000)*2000));if(fr.t!=="C"&&tgt>16000)tgt=Math.max(cur+2000,Math.min(tgt,Math.ceil((cur+2000)/1000)*1000));txtP=stn+", "+cs.s+", passing "+altTxt(cur)+", climbing.";txtA=cs.s+", "+(fr.t==="C"?"radar contact":"identified")+", climb "+altTxt(tgt)+".";rb="Climb "+altTxt(tgt)+", "+cs.s+"."}
