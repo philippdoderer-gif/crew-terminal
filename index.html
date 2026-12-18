@@ -1370,17 +1370,18 @@ function lvSVG(items){const [la0,la1,lo0,lo1,m0,m1]=lvBox();if(MLAND==null){MLAN
 let LVI=[];
 const FXC="#22d3ee";
 function fxPos(){return FX.last&&FX.live?FX.last:null}
+function fxAt(){const x=fxPos();if(x)return x;const c=S.cur;if(!c)return null;const P=c.trk&&c.trk.path;if(P&&P.length){const q=P[P.length-1];return{lat:q[0],lon:q[1],alt:q[2],hdg:0,off:true}}const A=ALLAP[c.from];return A&&A.length>3?{lat:A[2],lon:A[3],hdg:0,off:true}:null}
 function fxPathD(P,T,x){const pts=((T&&T.path)||[]).map(q=>[q[0],q[1]]);if(x)pts.push([x.lat,x.lon]);let d="",plo=null;pts.forEach(q=>{const [a,b]=P(q[0],q[1]);d+=(plo==null||Math.abs(q[1]-plo)>180?"M":"L")+a.toFixed(1)+","+b.toFixed(1);plo=q[1]});return d}
 function fxPlane(P,u,x,sc){const [a,b]=P(x.lat,x.lon);return '<circle cx="'+a.toFixed(1)+'" cy="'+b.toFixed(1)+'" r="'+(u*1.9).toFixed(2)+'" fill="'+FXC+'" fill-opacity=".16" stroke="'+FXC+'" stroke-width="1.5" vector-effect="non-scaling-stroke"><animate attributeName="r" values="'+(u*1.2).toFixed(2)+';'+(u*2.4).toFixed(2)+';'+(u*1.2).toFixed(2)+'" dur="2.4s" repeatCount="indefinite"/></circle><g transform="translate('+a.toFixed(1)+','+b.toFixed(1)+') rotate('+Math.round(x.hdg||0)+') scale('+(u*sc).toFixed(3)+')" filter="url(#lvsh)"><path d="'+PLANE+'" fill="'+FXC+'" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></g>'}
-function lvMe(P,u,fs,lab){const x=fxPos(),T=S.cur&&S.cur.trk;if(!x&&!(T&&T.path&&T.path.length))return"";
-  let s='<path d="'+fxPathD(P,T,x)+'" stroke="'+FXC+'" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
-  if(x)s+='<g data-lv="me" style="cursor:pointer"><circle cx="'+P(x.lat,x.lon)[0].toFixed(1)+'" cy="'+P(x.lat,x.lon)[1].toFixed(1)+'" r="'+(u*2).toFixed(2)+'" fill="transparent"/>'+fxPlane(P,u,x,.24)+lab(P(x.lat,x.lon)[0]+u*1.2,P(x.lat,x.lon)[1]-u*1.3,"Du · "+(S.cur.fn||icao(S.cur.from)+"–"+icao(S.cur.to)),FXC,700)+'</g>';
+function lvMe(P,u,fs,lab){const x=fxAt(),T=S.cur&&S.cur.trk;if(!x)return"";
+  let s='<path d="'+fxPathD(P,T,x.off?null:x)+'" stroke="'+FXC+'" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
+  if(x)s+='<g data-lv="me" style="cursor:pointer"><circle cx="'+P(x.lat,x.lon)[0].toFixed(1)+'" cy="'+P(x.lat,x.lon)[1].toFixed(1)+'" r="'+(u*2).toFixed(2)+'" fill="transparent"/>'+fxPlane(P,u,x,.24)+lab(P(x.lat,x.lon)[0]+u*1.2,P(x.lat,x.lon)[1]-u*1.3,"Du · "+(S.cur.fn||icao(S.cur.from)+"–"+icao(S.cur.to))+(x.off?" · wartet auf Live-Daten":""),FXC,700)+'</g>';
   return s}
 function lvMeOnly(){if(tab!=="live"||LVD)return;const g=$("lv-me");if(!g)return;const [la0,la1,lo0,lo1,m0,m1]=lvBox(),VW=(lo1-lo0)*MAPK,u=VW/160,fs=u*1.75,P=(la,lo)=>[(lo+180)*MAPK,(90-MERC(la))*MAPK];
   const lab=(x,y,t,cl,w)=>'<text x="'+(x+u*1.1).toFixed(1)+'" y="'+(y+fs*.35).toFixed(1)+'" font-size="'+fs.toFixed(2)+'" fill="'+cl+'" stroke="#0d1117" stroke-width="'+(fs*.28).toFixed(2)+'" paint-order="stroke" font-family="Inter,sans-serif" font-weight="'+(w||600)+'">'+esc(t)+'</text>';
-  if(LV.follow&&fxPos()&&lvFollow()){lvPaint();return}
+  if(LV.follow&&fxAt()&&lvFollow()){lvPaint();return}
   g.innerHTML=lvMe(P,u,fs,lab);if(LV.sel&&LV.sel.me){const i=$("lv-info");if(i)i.innerHTML=lvInfo()}}
-function lvFollow(){const x=fxPos();if(!x)return false;const b=lvBase(),[la0,la1,lo0,lo1]=lvBox(),mx=(lo1-lo0)*.2,my=(la1-la0)*.2;
+function lvFollow(){const x=fxAt();if(!x)return false;const b=lvBase(),[la0,la1,lo0,lo1]=lvBox(),mx=(lo1-lo0)*.2,my=(la1-la0)*.2;
   if(x.lon>lo0+mx&&x.lon<lo1-mx&&x.lat>la0+my&&x.lat<la1-my&&LV.fdone)return false;
   LV.px=x.lon-(b[2]+b[3])/2;LV.py=MERC(x.lat)-(MERC(b[0])+MERC(b[1]))/2;LV.fdone=true;return true}
 function lvMeInfo(){const x=fxPos(),c=S.cur,T=(c&&c.trk)||{},tm=t=>t?new Date(t).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}):"–",A=c&&ALLAP[c.from],B=c&&ALLAP[c.to];
@@ -1409,8 +1410,8 @@ function lvFolBtn(){return '<button class="btn sm lvfol'+(LV.follow?'':' sec')+'
 function liveHTML(){if(!S.name)return startHTML();setTimeout(()=>lvPaint(),30);
   const tg=(k,n,cl)=>'<label class="chk sm"><input type="checkbox" data-lvt="'+k+'"'+(LV[k]?" checked":"")+'> <i class="lvd" style="background:'+cl+'"></i>'+n+'</label>';
   return '<div class="card flush"><div class="ch"><h3>Live-Karte</h3><span class="small muted" id="lv-n">lädt …</span></div>'+
-  '<div class="row" style="padding:0 16px;margin:8px 0"><label class="f" style="flex:0 1 200px">Ausschnitt<select id="lv-reg">'+Object.keys(LREG).map(k=>'<option value="'+k+'"'+(LV.reg===k?" selected":"")+'>'+LREG[k]+'</option>').join("")+'</select></label>'+(S.cur&&S.fxOn?'<span class="chk sm"><i class="lvd" style="background:'+FXC+'"></i>Mein Flug (live)</span>':'')+(S.own?tg("own","Meine Airline","#ef4444"):"")+(S.emp?tg("mine","Kollegen deiner Airline","#e3342f"):"")+tg("all","Piloten anderer Airlines","#f1f2f4")+'</div>'+
-  '<div class="lvwrap"><div class="map live" id="lv-map"></div><div class="lvz"><button class="btn sec sm" data-lvz="in" aria-label="Hineinzoomen">+</button><button class="btn sec sm" data-lvz="out" aria-label="Herauszoomen">−</button><button class="btn sec sm" data-lvz="reset" aria-label="Ansicht zurücksetzen">⟲</button></div>'+(S.cur&&S.fxOn?lvFolBtn():'')+'</div>'+(S.cur&&!S.fxOn?'<p class="small" style="margin:6px 16px 0">Deinen eigenen Flug siehst du hier live, sobald du unter <b>Aktueller Flug</b> die Live-Verbindung einschaltest.</p>':'')+'<p class="small muted" style="margin:6px 16px 0">Zoomen mit Mausrad, Touchpad (zwei Finger), Doppelklick oder + und −. Ziehen zum Verschieben, Flugzeug antippen für Details.</p><p class="small muted" id="lv-err" style="margin:6px 16px"></p></div>'+
+  '<div class="row" style="padding:0 16px;margin:8px 0"><label class="f" style="flex:0 1 200px">Ausschnitt<select id="lv-reg">'+Object.keys(LREG).map(k=>'<option value="'+k+'"'+(LV.reg===k?" selected":"")+'>'+LREG[k]+'</option>').join("")+'</select></label>'+(S.cur?'<span class="chk sm"><i class="lvd" style="background:'+FXC+'"></i>Mein Flug</span>':'')+(S.own?tg("own","Meine Airline","#ef4444"):"")+(S.emp?tg("mine","Kollegen deiner Airline","#e3342f"):"")+tg("all","Piloten anderer Airlines","#f1f2f4")+'</div>'+
+  '<div class="lvwrap"><div class="map live" id="lv-map"></div><div class="lvz"><button class="btn sec sm" data-lvz="in" aria-label="Hineinzoomen">+</button><button class="btn sec sm" data-lvz="out" aria-label="Herauszoomen">−</button><button class="btn sec sm" data-lvz="reset" aria-label="Ansicht zurücksetzen">⟲</button></div>'+(S.cur?lvFolBtn():'')+'</div>'+(S.cur&&!S.fxOn?'<p class="small" style="margin:6px 16px 0">Deinen eigenen Flug siehst du hier live, sobald du unter <b>Aktueller Flug</b> die Live-Verbindung einschaltest.</p>':'')+'<p class="small muted" style="margin:6px 16px 0">Zoomen mit Mausrad, Touchpad (zwei Finger), Doppelklick oder + und −. Ziehen zum Verschieben, Flugzeug antippen für Details.</p><p class="small muted" id="lv-err" style="margin:6px 16px"></p></div>'+
   '<div class="grid g2"><div class="card"><h3>Ausgewählt</h3><div id="lv-info">'+lvInfo()+'</div></div>'+(S.emp?rankList():'<div class="card"><h3>KI-Kollegen</h3><p class="muted" style="margin:0">Sobald du bei einer Airline unterschreibst, siehst du hier deine Kollegen und eure Rangliste.</p></div>')+'</div>'+
   '<p class="small muted">Jede Airline hat ihre eigenen KI-Piloten. Sie fliegen in Echtzeit auf den echten Strecken ihrer Airline und steigen im Rang auf wie du.</p>'}
 setInterval(()=>{if(tab==="live"&&!LVD)lvPaint()},5000);
@@ -2016,9 +2017,9 @@ function fxTrack(x){const c=S.cur;if(!c)return;const T=c.trk||(c.trk={ph:"pre",b
   if(ch){T.b=b.slice(-90);saveLocal()}}
 const FXPH={pre:"Am Gate",taxi:"Rollen",air:"In der Luft",land:"Gelandet, rollt zum Gate",park:"Abgestellt"};
 function fxHTML(){const c=S.cur;if(!c)return"";
-  if(!S.fxOn)return'<div class="ch"><h3>Live-Verbindung</h3></div><p class="small muted" style="margin:0 0 10px">Mit FS2EFB im Simulator und der Live-Brücke auf deinem PC erkennt die App Start, Landung, Zeiten und Landerate selbst.</p><div class="row"><button class="btn sec sm" data-act="fx-on">Live-Verbindung einschalten</button></div>';
-  return'<div class="ch"><h3>Live-Verbindung</h3><button class="lnk" data-act="fx-off">Ausschalten</button></div><div id="fx-box">'+fxBox()+'</div>'}
-function fxBox(){const c=S.cur,need=!!(FX.last||(c.trk&&c.trk.path&&c.trk.path.length));return '<div id="fx-st">'+fxStat()+'</div>'+(need?'<div class="map fxmap" id="fx-mapw">'+fxMap()+'</div>':'')}
+  if(!S.fxOn)return'<div class="ch"><h3>Live-Flugverfolgung</h3></div><p class="small muted" style="margin:0 0 10px">Mit FS2EFB im Simulator und der Live-Brücke auf deinem PC erkennt die App Start, Landung, Zeiten und Landerate selbst.</p><div class="row"><button class="btn sec sm" data-act="fx-on">Live-Verbindung einschalten</button></div><div class="map fxmap">'+fxMap()+'</div>';
+  return'<div class="ch"><h3>Live-Flugverfolgung</h3><button class="lnk" data-act="fx-off">Ausschalten</button></div><div id="fx-box">'+fxBox()+'</div>'}
+function fxBox(){return '<div id="fx-st">'+fxStat()+'</div><div class="map fxmap" id="fx-mapw">'+fxMap()+'</div>'}
 function fxStat(){const c=S.cur,T=(c&&c.trk)||{ph:"pre"},x=FX.last,B=ALLAP[c.to];
   let h=!FX.ok?'<p class="note" style="margin:0">Keine Verbindung zur Live-Brücke. Starte auf diesem PC <b>Live-Bruecke-starten.bat</b> und lass das Fenster offen. <a href="https://philippdoderer-gif.github.io/crew-terminal/live/Crew-Terminal-Live-Bruecke.zip">Brücke herunterladen</a></p>'
    :!FX.live?'<p class="note" style="margin:0">Die Brücke läuft, aber es kommen gerade keine Daten aus MSFS. Trag im FS2EFB-Panel im Simulator die IP-Adresse aus dem Brückenfenster ein (mit :5544).</p>'
@@ -2032,7 +2033,7 @@ function fxStat(){const c=S.cur,T=(c&&c.trk)||{ph:"pre"},x=FX.last,B=ALLAP[c.to]
 function fxMapBox(){const c=S.cur,A=ALLAP[c.from],B=ALLAP[c.to],T=c.trk||{},x=fxPos();if(!A||!B)return null;
   const pts=[[A[2],A[3]],[B[2],B[3]]].concat(((T.path)||[]).map(q=>[q[0],q[1]]));if(x)pts.push([x.lat,x.lon]);
   let lo0=Math.min(...pts.map(q=>q[1])),lo1=Math.max(...pts.map(q=>q[1])),m0=Math.min(...pts.map(q=>MERC(q[0]))),m1=Math.max(...pts.map(q=>MERC(q[0])));
-  if(lo1-lo0>180)return[-180,180,MERC(-58),MERC(76)];const pw=Math.max(1.2,(lo1-lo0)*.12),ph=Math.max(.8,(m1-m0)*.15);lo0-=pw;lo1+=pw;m0-=ph;m1+=ph;
+  if(lo1-lo0>180)return[-180,180,MERC(-58),MERC(76)];const pw=Math.max(1.2,(lo1-lo0)*.18),ph=Math.max(.8,(m1-m0)*.15);lo0-=pw;lo1+=pw;m0-=ph;m1+=ph;
   const A2=.45;if((m1-m0)/(lo1-lo0)<A2){const c2=(m0+m1)/2,h=(lo1-lo0)*A2;m0=c2-h/2;m1=c2+h/2}else{const c2=(lo0+lo1)/2,w=(m1-m0)/A2;lo0=c2-w/2;lo1=c2+w/2}
   return[lo0,lo1,m0,m1]}
 function fxMap(){const c=S.cur,A=ALLAP[c.from],B=ALLAP[c.to],bx=fxMapBox();if(!bx)return"";if(MLAND==null){MLAND=mercPath(window.MAP_LAND);MBORD=mercPath(window.MAP_BORDERS)}
@@ -2042,10 +2043,9 @@ function fxMap(){const c=S.cur,A=ALLAP[c.from],B=ALLAP[c.to],bx=fxMapBox();if(!b
   s+='<path d="'+gcPath(A[2],A[3],B[2],B[3],P)+'" stroke="#9ca3af" stroke-width="1.6" stroke-dasharray="6 5" fill="none" vector-effect="non-scaling-stroke"/>';
   [[A,c.from],[B,c.to]].forEach(([q,k])=>{const [x,y]=P(q[2],q[3]);s+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(u*.7).toFixed(2)+'" fill="#fff" stroke="#0d1117" stroke-width="'+(u*.2).toFixed(2)+'"/>'+lab(x,y,icao(k))});
   return s+'<g id="fx-dyn">'+fxDyn(P,u)+'</g></svg>'}
-function fxDyn(P,u){const x=fxPos(),T=S.cur&&S.cur.trk;return '<path d="'+fxPathD(P,T,x)+'" stroke="'+FXC+'" stroke-width="2.8" fill="none" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'+(x?fxPlane(P,u,x,.3):"")}
+function fxDyn(P,u){const x=fxAt(),T=S.cur&&S.cur.trk;return '<path d="'+fxPathD(P,T,x&&!x.off?x:null)+'" stroke="'+FXC+'" stroke-width="2.8" fill="none" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'+(x?fxPlane(P,u,x,.3):"")}
 function fxPaint(){const e=$("fx-box");if(!e)return;const st=$("fx-st"),sv=$("fx-svg");
   if(!st){e.innerHTML=fxBox();return}st.innerHTML=fxStat();
-  const need=!!(FX.last||(S.cur.trk&&S.cur.trk.path&&S.cur.trk.path.length));if(!need){const w=$("fx-mapw");if(w)w.remove();return}
   const bx=fxMapBox();if(sv&&bx){const o=sv.dataset.bx.split(",").map(Number),x=fxPos();if(!x||(x.lon>o[0]&&x.lon<o[1]&&MERC(x.lat)>o[2]&&MERC(x.lat)<o[3])){const VW=(o[1]-o[0])*MAPK;$("fx-dyn").innerHTML=fxDyn((la,lo)=>[(lo+180)*MAPK,(90-MERC(la))*MAPK],VW/160);return}}
   const w=$("fx-mapw");if(w)w.innerHTML=fxMap();else e.insertAdjacentHTML("beforeend",'<div class="map fxmap" id="fx-mapw">'+fxMap()+'</div>')}
 function fxFill(){const c=S.cur,T=c&&c.trk;if(!T)return;if(S.noTlp){S.noTlp=false;commit()}
