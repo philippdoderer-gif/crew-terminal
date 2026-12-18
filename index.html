@@ -223,10 +223,10 @@ td b{font-weight:700}
 .atc-btns .atc-ptt{min-height:48px;touch-action:none;user-select:none;-webkit-user-select:none}
 .atc-btns .atc-ptt.on{background:var(--neg,#dc2626);border-color:var(--neg,#dc2626);color:#fff}
 .atc-log{list-style:none;padding:0;margin:4px 0 0;max-height:320px;overflow:auto;border-top:1px solid var(--line)}
-.atc-log li{display:grid;grid-template-columns:44px 34px 1fr;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.atc-log li{display:grid;grid-template-columns:44px 58px 1fr;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
 .atc-log li span{color:var(--mute);font-variant-numeric:tabular-nums;font-size:12px;padding-top:2px}
 .atc-log li b{font-size:12px;padding-top:2px}.atc-log li.a b{color:var(--pri)}.atc-log li p{margin:0}
-.atc-log li.p p{color:var(--mute)}
+.atc-log li.p p{color:var(--mute)}.atc-log li.o{opacity:.62}.atc-log li.o b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .atc-frq{margin:0 0 10px}.atc-frq summary{cursor:pointer;font-weight:600;font-size:14px;margin-bottom:6px}
 .atc-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .atc-cols h4{margin:4px 0 6px;font-size:13px;color:var(--mute);font-weight:600}
@@ -1560,7 +1560,7 @@ function fxAt(){const x=fxPos();if(x)return x;const c=S.cur;if(!c)return null;co
 function fxPathD(P,T,x){const pts=((T&&T.path)||[]).map(q=>q&&[q[0],q[1]]),lq=pts[pts.length-1];if(x&&lq&&T&&(T.ph==="taxi"||T.ph==="air"||T.ph==="land")&&fxKm({lat:lq[0],lon:lq[1]},x)<30)pts.push([x.lat,x.lon]);let d="",plo=null;pts.forEach(q=>{if(!q){plo=null;return}const [a,b]=P(q[0],q[1]);d+=(plo==null||Math.abs(q[1]-plo)>180?"M":"L")+a.toFixed(5)+","+b.toFixed(5);plo=q[1]});return d}
 function fxPlane(P,u,x,sc){const [a,b]=P(x.lat,x.lon);return '<circle cx="'+a.toFixed(5)+'" cy="'+b.toFixed(5)+'" r="'+(u*1.9).toFixed(2)+'" fill="'+FXC+'" fill-opacity=".16" stroke="'+FXC+'" stroke-width="1.5" vector-effect="non-scaling-stroke"><animate attributeName="r" values="'+(u*1.2).toFixed(2)+';'+(u*2.4).toFixed(2)+';'+(u*1.2).toFixed(2)+'" dur="2.4s" repeatCount="indefinite"/></circle><g transform="translate('+a.toFixed(5)+','+b.toFixed(5)+') rotate('+Math.round(x.th>=0?x.th:(x.hdg||0))+') scale('+(u*sc).toPrecision(4)+')"><path d="'+PLANE+'" fill="'+FXC+'" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></g>'}
 function lvMe(P,u,fs,lab){const x=fxAt(),T=S.cur&&S.cur.trk;if(!x)return"";
-  let s='<path d="'+fxPathD(P,T,x.off?null:x)+'" stroke="'+FXC+'" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
+  let s=(FX.live&&FX.tr||[]).map(r=>{const [a,b]=P(r.lat,r.lon);return '<g transform="translate('+a.toFixed(5)+','+b.toFixed(5)+') rotate('+Math.round(r.hdg||0)+') scale('+(u*.15).toPrecision(4)+')" opacity=".85"><path d="'+PLANE+'" fill="'+(r.air?"#c9d1d9":"#8b949e")+'" stroke="#0d1117" stroke-width="1"/></g>'+(r.cs&&(r.air||r.gs>3)?lab(a+u*.6,b-u*.6,r.cs+(r.air?" · "+Math.round(r.alt/100)*100+" ft":""),"#9da7b3",500):"")}).join("")+'<path d="'+fxPathD(P,T,x.off?null:x)+'" stroke="'+FXC+'" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
   if(x)s+='<g data-lv="me" class="fxme" style="cursor:pointer"><circle cx="'+P(x.lat,x.lon)[0].toFixed(5)+'" cy="'+P(x.lat,x.lon)[1].toFixed(5)+'" r="'+(u*2).toFixed(2)+'" fill="transparent"/>'+fxPlane(P,u,x,.24)+lab(P(x.lat,x.lon)[0]+u*1.2,P(x.lat,x.lon)[1]-u*1.3,"Du · "+(S.cur.fn||icao(S.cur.from)+"–"+icao(S.cur.to))+(x.off?" · wartet auf Live-Daten":""),FXC,700)+'</g>';
   return s}
 function lvMeOnly(){if(tab!=="live"||LVD)return;const g=$("lv-me");if(!g)return;const [la0,la1,lo0,lo1,m0,m1]=lvBox(),VW=(lo1-lo0)*MAPK,u=VW/160,fs=u*1.75,P=(la,lo)=>[(lo+180)*MAPK,(90-MERC(la))*MAPK];
@@ -2203,6 +2203,8 @@ async function fxPoll(){if(FX.busy)return;FX.busy=true;
       const x={t,rt,lat:n("lat"),lon:n("long"),alt:n("GPSalt")*3.28084,gs:n("GRspeed")*1.94384,ias:n("IAS")*1.94384,vs:n("VS")*196.85,pit:n("pitch"),bnk:n("bank"),hdg:n("GPStrack"),
         og:o("onGround"),eng:o("enginesRunning"),pb:o("parkingBrake"),agl:d.AGLalt!=null?n("AGLalt")*3.28084:-1,th:d.MAGNhead!=null?(n("MAGNhead")+n("magVar")+360)%360:-1,ps:o("paused"),sl:o("slew"),sr:o("simRate"),rp:o("replay"),g:o("gForce"),fuel:o("fuelKg"),balt:d.BAROalt!=null&&d.BAROalt!==""?n("BAROalt")*3.28084:-1};
       x.rlat=x.lat;x.rlon=x.lon;const cv=fxCalOf(x);if(cv){x.lat+=cv[0];x.lon+=cv[1]}FX.last=x;fxTrack(x);if(window.ATC)try{ATC.sample(x)}catch(er){console.warn(er)}});
+    if(Array.isArray(j.tr)){const f=(d,k)=>{const v=parseFloat(d[k]);return isNaN(v)?0:v};FX.tr=j.tr.map(d=>({id:String(d.id||""),cs:String(d.callsign||""),name:String(d.name||""),lat:f(d,"lat"),lon:f(d,"long"),alt:f(d,"alt")*3.28084,vs:f(d,"vspeed")*196.85,gs:f(d,"speed")*1.94384,hdg:f(d,"heading"),air:/^(1|true)$/i.test(String(d.airborne))})).filter(r=>r.id&&(r.lat||r.lon));
+      if(window.ATC&&ATC.traffic&&FX.last)try{ATC.traffic(FX.tr,FX.last)}catch(er){console.warn(er)}}
   }catch(e){FX.ok=false;FX.live=false}
   FX.busy=false;fxPaint();lvMeOnly()}
 function fxTouch(b){const g=b[b.length-1].alt;let i=b.length-1;while(i>0&&b[i-1].alt<=g+15)i--;
@@ -2587,9 +2589,9 @@ let AC=null;
 function click(){if(!(S().atcSet||{}).fx)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate*.09,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*.18*(1-i/n);const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type="bandpass";f.frequency.value=1800;s.connect(f).connect(AC.destination);s.start()}catch(e){}}
 const Q=[];let talking=false;
 function say(txt,kind){const st=S().atcSet||{};if(st.mute||!("speechSynthesis" in window))return;Q.push([txt,kind]);if(!talking)nextSay()}
-function nextSay(){const it=Q.shift();if(!it){talking=false;return}talking=true;click();const u=new SpeechSynthesisUtterance(spk(it[0]));const v=voices(),st=S().atcSet||{};
-  const pref=v.filter(z=>/en-GB/i.test(z.lang)).concat(v.filter(z=>/en-US/i.test(z.lang)),v);if(pref.length){const PV=v.filter(z=>/en-US/i.test(z.lang)).concat(v);const i=({D:0,G:1,R:1,T:2,A:3,P:3,C:4}[it[1]]||0)%pref.length;u.voice=it[1]==="PIL"?PV[st.one?0:Math.min(1,PV.length-1)]:pref[st.one?0:i];u.lang=u.voice.lang}else u.lang="en-GB";
-  u.rate=st.rate||1.08;u.pitch=it[1]==="PIL"?.9:1;u.volume=st.vol!=null?st.vol:1;let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(wd);if(it[1]!=="PIL")click();setTimeout(nextSay,350)};
+function nextSay(){const it=Q.shift();if(!it){talking=false;return}talking=true;if(it[2])try{it[2]()}catch(e){}click();const u=new SpeechSynthesisUtterance(spk(it[0]));const v=voices(),st=S().atcSet||{};
+  const pref=v.filter(z=>/en-GB/i.test(z.lang)).concat(v.filter(z=>/en-US/i.test(z.lang)),v);if(pref.length){const PV=v.filter(z=>/en-US/i.test(z.lang)).concat(v);const i=({D:0,G:1,R:1,T:2,A:3,P:3,C:4}[it[1]]||0)%pref.length;u.voice=it[1]==="PIL"?PV[st.one?0:Math.min(1,PV.length-1)]:/^O\d/.test(it[1])?v[st.one?0:(+it[1].slice(1)+2)%v.length]:pref[st.one?0:i];u.lang=u.voice.lang}else u.lang="en-GB";
+  const ov=/^O\d/.test(it[1])?+it[1].slice(1):-1;u.rate=(st.rate||1.08)*(ov>=0?.94+(ov%4)*.05:1);u.pitch=it[1]==="PIL"?.9:ov>=0?.78+(ov%5)*.09:1;u.volume=st.vol!=null?st.vol:1;let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(wd);if(it[1]!=="PIL"&&!/^O\d/.test(it[1]))click();setTimeout(nextSay,350)};
   const wd=setTimeout(()=>{try{speechSynthesis.cancel()}catch(e){}fin()},3000+u.text.length*95);u.onend=u.onerror=fin;
   try{if(speechSynthesis.paused)speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){fin()}}
 
@@ -2819,7 +2821,7 @@ function nextBtn(a){const z=ctx();const ex=z?z.cs.d:"";
   return null}
 function html(){const s=S(),c=s.cur;if(!c)return"";const a=c.atc,set=s.atcSet||{};
   if(!a||!a.on)return'<div class="ch"><h3>ATC</h3></div><p class="small muted" style="margin:0 0 10px">Fluglotsen mit echten Frequenzen, Pisten nach Live-Wind, Rollwegen aus OpenStreetMap und Freigaben auf Englisch. Du antwortest per Mikrofon oder mit Knöpfen. Mit Live-Daten prüft die App, ob du die Anweisungen befolgst.</p>'+(s.fxOn?'':'<p class="note" style="margin:0 0 10px">Schalte zuerst die Live-Flugverfolgung ein. Ohne Live-Daten weiß ATC nicht, wo du bist.</p>')+'<div class="row"><button class="btn sec sm" data-atc="on">ATC einschalten</button></div>';
-  const nb=nextBtn(a),fr=a.fr||{},L=a.msgs.slice(-10).reverse(),tm=t=>new Date(t).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+  const nb=nextBtn(a),fr=a.fr||{},L=a.msgs.slice(-14).reverse(),tm=t=>new Date(t).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
   const pad=[["Squawk",a.clr.ifr?a.sq:"–"],["Piste",a.drw||"–"],["Freigegeben",a.alt?disp(altTxt(a.alt.v)).replace("flight level ","FL").replace(" feet"," ft"):"–"],["SID",a.sid||"–"],["Reiseflughöhe",a.crz?"FL"+Math.round(a.crz/100):"–"]].concat(a.arw&&a.clr.ifr?[["Landepiste",a.arw]]:[]);
   const V=Object.values(a.viol||{});
   return'<div class="ch"><h3>ATC</h3><button class="lnk" data-atc="off">Ausschalten</button></div>'+
@@ -2831,10 +2833,10 @@ function html(){const s=S(),c=s.cur;if(!c)return"";const a=c.atc,set=s.atcSet||{
   '<p class="small muted" id="atc-live" style="margin:0 0 6px;min-height:1.2em">'+(recOn?esc(LIVE||"…"):"")+'</p>'+
   (nb?'<p class="small muted" style="margin:0 0 8px">Sag zum Beispiel: '+esc(nb[2])+'</p>':'')+
   (NOTE?'<p class="note" style="margin:0 0 8px">'+esc(NOTE)+'</p>':'')+
-  '<ol class="atc-log" aria-live="polite">'+L.map(m=>'<li class="'+(m[1]==="atc"?"a":"p")+'"><span>'+tm(m[0])+'</span><b>'+(m[1]==="atc"?"ATC":"Du")+'</b><p>'+esc(m[2])+'</p></li>').join("")+'</ol>'+
+  '<ol class="atc-log" aria-live="polite">'+L.map(m=>'<li class="'+(m[1]==="atc"||m[1]==="tatc"?"a":"p")+(m[1][0]==="t"?" o":"")+'"><span>'+tm(m[0])+'</span><b>'+(m[1]==="atc"||m[1]==="tatc"?"ATC":m[1]==="tpil"?esc(m[4]||"Verkehr"):"Du")+'</b><p>'+esc(m[2])+'</p></li>').join("")+'</ol>'+
   frqHTML(c,a)+(V.length?'<p class="note" style="margin:8px 0">Abzüge durch ATC: <b>'+esc(V.map(v=>v[0]+" (−"+v[1]+")").join(", "))+'</b></p>':'')+
   '<details class="atc-set"><summary>Einstellungen und SimBrief</summary><div class="row"><label class="f" style="flex:1 1 160px">SimBrief-Benutzername<input type="text" id="o-sbu" value="'+esc(set.sb||"")+'" autocomplete="off"></label><button class="btn sec sm" data-atc="sb" style="align-self:end">Plan laden</button></div>'+
-  '<label class="chk"><input type="checkbox" id="o-atcau"'+(set.auto?" checked":"")+'> Frequenzen automatisch wechseln (einfacher)</label><label class="chk"><input type="checkbox" id="o-atcpv"'+(set.npv?"":" checked")+'> Meine Funksprüche (Knöpfe) vorlesen</label><label class="chk"><input type="checkbox" id="o-atcm"'+(set.mute?" checked":"")+'> Stimme aus</label><label class="chk"><input type="checkbox" id="o-atcfx"'+(set.fx?" checked":"")+'> Funkklicken</label><label class="chk"><input type="checkbox" id="o-atc1"'+(set.one?" checked":"")+'> Immer dieselbe Stimme</label>'+
+  '<label class="chk"><input type="checkbox" id="o-atcau"'+(set.auto?" checked":"")+'> Frequenzen automatisch wechseln (einfacher)</label><label class="chk"><input type="checkbox" id="o-atcpv"'+(set.npv?"":" checked")+'> Meine Funksprüche (Knöpfe) vorlesen</label><label class="chk"><input type="checkbox" id="o-atctf"'+(set.notf?"":" checked")+'> Anderen Verkehr mithören (braucht die neue Live-Brücke)</label><label class="chk"><input type="checkbox" id="o-atcm"'+(set.mute?" checked":"")+'> Stimme aus</label><label class="chk"><input type="checkbox" id="o-atcfx"'+(set.fx?" checked":"")+'> Funkklicken</label><label class="chk"><input type="checkbox" id="o-atc1"'+(set.one?" checked":"")+'> Immer dieselbe Stimme</label>'+
   '<label class="f">Sprechtempo<input type="range" id="o-atcr" min="0.8" max="1.4" step="0.05" value="'+(set.rate||1.08)+'"></label>'+
   '<div class="row"><button class="lnk" data-atc="say">Letzte Meldung wiederholen</button><button class="lnk" data-atc="reset">ATC für diesen Flug neu starten</button></div>'+
   '<p class="small muted" style="margin:6px 0 0">Daten: Pisten und Frequenzen von OurAirports, Rollwege © OpenStreetMap-Mitwirkende.</p></details>'}
@@ -2866,10 +2868,59 @@ let spDown=false;
 document.addEventListener("keydown",e=>{if(e.code!=="Space"||e.repeat||spDown)return;const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName)&&t.dataset.atc!=="ptt")return;const a=A();if(!a||!a.on||!document.getElementById("atc-card"))return;e.preventDefault();spDown=true;recStart()});
 document.addEventListener("keyup",e=>{if(e.code!=="Space"||!spDown)return;spDown=false;e.preventDefault();recStop()});
 document.addEventListener("change",e=>{const t=e.target;if(!t||!t.id||!/^o-(atc|sbu)/.test(t.id))return;ensure();const st=S().atcSet;
-  if(t.id==="o-atcau"){st.auto=t.checked;paint()}else if(t.id==="o-atcm"){st.mute=t.checked;if(t.checked)try{speechSynthesis.cancel()}catch(x){}}else if(t.id==="o-atcfx")st.fx=t.checked;else if(t.id==="o-atcpv")st.npv=!t.checked;else if(t.id==="o-atc1")st.one=t.checked;else if(t.id==="o-atcr")st.rate=+t.value;else if(t.id==="o-sbu")st.sb=t.value.trim();K().saveLocal()});
+  if(t.id==="o-atcau"){st.auto=t.checked;paint()}else if(t.id==="o-atcm"){st.mute=t.checked;if(t.checked)try{speechSynthesis.cancel()}catch(x){}}else if(t.id==="o-atcfx")st.fx=t.checked;else if(t.id==="o-atcpv")st.npv=!t.checked;else if(t.id==="o-atc1")st.one=t.checked;else if(t.id==="o-atctf")st.notf=!t.checked;else if(t.id==="o-atcr")st.rate=+t.value;else if(t.id==="o-sbu")st.sb=t.value.trim();K().saveLocal()});
 function routeD(P){const a=A();if(!a||!a.on||!a.taxi||!a.taxi.pts||a.st==="end")return"";const d=a.taxi.pts.map((q,i)=>{const p=P(q[0],q[1]);return(i?"L":"M")+p[0].toFixed(5)+" "+p[1].toFixed(5)}).join("");return'<path d="'+d+'" stroke="#facc15" stroke-width="3" stroke-dasharray="7 5" fill="none" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity=".95"/>'}
 function parts(){const a=A();if(!a||!a.on)return[];return Object.values(a.viol||{}).map(v=>["ATC: "+v[0],-v[1]])}
-window.ATC={html,paint,sample,routeD,parts,_norm:norm,_check:checkItems,_atd:atd,_station:station,_center:centerAt,_route:route,_graph:graph,_cs:csOf,_spk:spk,_act:act,_heard:heard,_bestRwy:bestRwy};
+/* ---------- Anderer Verkehr (FS2EFB-Traffic über die Brücke) ---------- */
+const TF={};let TFt=0,TFbusy=0,TFn=0;
+function tfHash(s){let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))|0;return Math.abs(h)}
+function tfCs(r){const raw=String(r.cs||"").trim().toUpperCase();let c=raw.replace(/[^A-Z0-9]/g,"");
+  let m=c.match(/^([A-Z]{3})(\d{1,4}[A-Z]{0,2})$/);
+  if(m&&TEL[m[1]]){const tel=TEL[m[1]];return{d:m[1]+m[2],s:tc(tel)+" «"+m[2]+"»"}}
+  m=raw.match(/^([A-Z][A-Z ]{3,}?)\s+(\d{1,4}[A-Z]{0,2})$/);if(m)return{d:c,s:tc(m[1].trim())+" «"+m[2]+"»"};
+  if(!c)c=String(r.id||"").replace(/[^A-Z0-9]/gi,"").slice(-4).toUpperCase()||"TFC";
+  return{d:c,s:"«"+c.slice(0,6)+"»"}}
+function apC(o){if(!o||!o.rw.length)return null;let la=0,lo=0;o.rw.forEach(r=>{la+=r.lat;lo+=r.lon});return{lat:la/o.rw.length,lon:lo/o.rw.length}}
+function tfFree(a){const t=now(),L=a.msgs[a.msgs.length-1];return !talking&&!Q.length&&!a.pend&&!a.want&&t-TFbusy>14000&&(!L||t-L[0]>7000)&&!(typeof recOn!=="undefined"&&recOn)}
+function tfLog(a,who,txt,kind,cs){a.msgs.push([now(),who,disp(txt),kind||"",cs||""]);if(a.msgs.length>80)a.msgs.splice(0,a.msgs.length-80);paint()}
+function tfRun(a,ex){TFbusy=now();const st=S().atcSet||{};
+  ex.forEach(([who,txt,kind,cs])=>{const lg=()=>{const a2=A();if(a2)tfLog(a2,who,txt,kind,cs)};
+    if(st.mute||!("speechSynthesis" in window))lg();else{Q.push([txt,kind,lg]);if(!talking)nextSay()}})}
+function tfAlt(ft){return Math.round(ft/100)*100}
+function traffic(L,x){const z=ctx();if(!z||!x||!Array.isArray(L))return;const{a,o,b}=z;const st=S().atcSet||{};if(st.notf)return;const t=now();
+  if(t-TFt<2000)return;TFt=t;
+  L.forEach(r=>{if(!r||!r.id)return;if(km(x,r)<.06&&Math.abs((x.alt||0)-r.alt)<150)return;let s=TF[r.id];if(!s)s=TF[r.id]={first:t,done:{},stop:0,cs:tfCs(r),v:tfHash(r.id)%8};
+    s.r=r;s.t=t;if(r.gs<2){if(!s.stop)s.stop=t}else if(r.gs>4)s.stopWas=s.stop?t-s.stop:0,s.stop=0;
+    if(r.air)s.wasAir=1;if(!r.air&&s.wasAir&&r.gs>20)s.landed=1});
+  for(const k in TF)if(t-TF[k].t>60000)delete TF[k];
+  const fr=a.fr;if(!fr||!fr.t||!/[GRTAPC]/.test(fr.t)||(MAN()&&!fr.mhz))return;
+  if(!tfFree(a))return;
+  const ap=(fr.ic&&atd(fr.ic))||(o&&b?(km(apC(o)||x,x)<km(apC(b)||x,x)?o:b):(o||b));const c0=apC(ap);const stn=fr.n||"";
+  const kAtc=fr.t,cands=[];
+  for(const k in TF){const s=TF[k],r=s.r,cs=s.cs,P="O"+s.v,dAp=c0?km(c0,r):999,el=(ap&&ap.el)||0,agl=r.alt-el;
+    if(t-s.first<4000)continue;
+    if((fr.t==="G"||fr.t==="R")&&ap&&!r.air&&dAp<4){
+      const onR=ap.rw.some(w=>onRwy(w,r,25));
+      if(!s.done.tx&&!s.landed&&r.gs>3&&r.gs<30&&s.stopWas>15000&&!onR){const w=bestRwy(ap);if(w)cands.push([1,s,"tx",[["tpil",stn+", "+cs.s+", request taxi.",P,cs.d],["tatc",cs.s+", taxi to holding point runway "+rwSay(w.id)+".",kAtc],["tpil","Taxi to holding point runway "+rwSay(w.id)+", "+cs.s+".",P,cs.d]]])}
+      if(!s.done.ti&&s.landed&&r.gs>3&&r.gs<30&&!onR)cands.push([1,s,"ti",[["tpil",stn+", "+cs.s+", runway vacated.",P,cs.d],["tatc",cs.s+", taxi to your stand.",kAtc],["tpil","Taxi to stand, "+cs.s+".",P,cs.d]]])}
+    if(fr.t==="T"&&ap){
+      if(!r.air&&dAp<6&&!s.done.to&&r.gs<25){const hd=w=>Math.abs(((w.hdg-r.hdg+540)%360)-180),on=ap.rw.filter(w=>onRwy(w,r,30)),bw=bestRwy(ap),w=on.includes(bw)?bw:on.sort((p,q)=>hd(p)-hd(q))[0];
+        if(w){const wd=windOf(ap.ic).txt;cands.push([0,s,"to",[["tpil",stn+", "+cs.s+", ready for departure runway "+rwSay(w.id)+".",P,cs.d],["tatc",cs.s+", runway "+rwSay(w.id)+", "+wd+", cleared for takeoff.",kAtc],["tpil","Cleared for takeoff runway "+rwSay(w.id)+", "+cs.s+".",P,cs.d]]])}}
+      if(r.air&&!s.done.ld&&dAp<20&&agl<3500&&agl>200&&r.vs<-200){const w=bestRwy(ap);if(w){const wd=windOf(ap.ic).txt;cands.push([0,s,"ld",[["tpil",stn+", "+cs.s+", established runway "+rwSay(w.id)+".",P,cs.d],["tatc",cs.s+", runway "+rwSay(w.id)+", "+wd+", cleared to land.",kAtc],["tpil","Cleared to land runway "+rwSay(w.id)+", "+cs.s+".",P,cs.d]]])}}
+      if(r.air&&s.done.to&&!s.done.ho&&agl>1500&&r.vs>300&&dAp<25)cands.push([2,s,"ho",[["tatc",cs.s+", contact departure, goodbye.",kAtc],["tpil","Contact departure, "+cs.s+", good day.",P,cs.d]]])}
+    if(/[APC]/.test(fr.t)&&r.air){const rad=fr.t==="C"?220:90;if(km(x,r)>rad||agl<1200)continue;
+      const climb=r.vs>400,desc=r.vs<-400,cur=tfAlt(r.alt);
+      if(!s.done.ci){let tgt=null,txtP,txtA,rb=null;
+        if(climb){tgt=Math.min(38000,Math.max(cur+3000,Math.ceil((cur+4000)/2000)*2000));if(fr.t!=="C"&&tgt>16000)tgt=Math.max(cur+2000,Math.min(tgt,Math.ceil((cur+2000)/1000)*1000));txtP=stn+", "+cs.s+", passing "+altTxt(cur)+", climbing.";txtA=cs.s+", "+(fr.t==="C"?"radar contact":"identified")+", climb "+altTxt(tgt)+".";rb="Climb "+altTxt(tgt)+", "+cs.s+"."}
+        else if(desc){tgt=Math.max(fr.t==="C"?10000:3000,Math.floor((cur-4000)/1000)*1000);txtP=stn+", "+cs.s+", passing "+altTxt(cur)+", descending.";txtA=cs.s+", "+(fr.t==="C"?"radar contact":"identified")+", descend "+altTxt(tgt)+".";rb="Descend "+altTxt(tgt)+", "+cs.s+"."}
+        else{txtP=stn+", "+cs.s+", "+altTxt(cur)+".";txtA=cs.s+", "+(fr.t==="C"?"radar contact":"identified")+"."}
+        const ex=[["tpil",txtP,P,cs.d],["tatc",txtA,kAtc]];if(rb)ex.push(["tpil",rb,P,cs.d]);cands.push([3,s,"ci",ex,tgt]);continue}
+      if(s.tgt&&!s.done["st"+s.tgt]&&Math.abs(r.alt-s.tgt)<1500){const up=s.tgt>(s.prevT||0)&&climb,dn=desc&&s.tgt<(s.prevT||1e6);
+        if(up&&s.tgt<36000){const nt=Math.min(38000,s.tgt+(fr.t==="C"?6000:4000));cands.push([2,s,"st"+s.tgt,[["tatc",cs.s+", climb "+altTxt(nt)+".",kAtc],["tpil","Climb "+altTxt(nt)+", "+cs.s+".",P,cs.d]],nt])}
+        else if(dn&&s.tgt>(fr.t==="C"?11000:3500)){const nt=Math.max(fr.t==="C"?10000:3000,s.tgt-(fr.t==="C"?8000:3000));cands.push([2,s,"st"+s.tgt,[["tatc",cs.s+", descend "+altTxt(nt)+".",kAtc],["tpil","Descend "+altTxt(nt)+", "+cs.s+".",P,cs.d]],nt])}}}}
+  if(!cands.length)return;cands.sort((p,q)=>p[0]-q[0]);const[,s,key,ex,nt]=cands[0];s.done[key]=1;if(nt){s.prevT=s.tgt||(key==="ci"?(s.r.vs>0?0:1e6):s.prevT);s.tgt=nt}TFn++;tfRun(a,ex)}
+
+window.ATC={html,paint,sample,traffic,_tf:()=>TF,routeD,parts,_norm:norm,_check:checkItems,_atd:atd,_station:station,_center:centerAt,_route:route,_graph:graph,_cs:csOf,_spk:spk,_act:act,_heard:heard,_bestRwy:bestRwy};
 })();
 
 </script>

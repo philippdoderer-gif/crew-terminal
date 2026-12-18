@@ -5,7 +5,8 @@ $Port = 5544
 $ErrorActionPreference = 'Continue'
 $latest = $null; $lastAt = [DateTime]::MinValue; $count = 0
 $ring = New-Object System.Collections.Generic.List[object]
-$config = '{"webPort":5544,"tcpPort":49002,"transportMode":"UDP_SERVER","dataFrequency":4,"trafficRange":0,"trafficFrequency":0,"nmea":{"GPGGA":false,"GPRMC":false,"LXWP0":false,"XGPS":false,"XATT":false,"XTRAFFIC_GND":false,"XTRAFFIC_AIR":false,"GDL90_GND":false,"GDL90_AIR":false,"PFLAA_GND":false,"PFLAA_AIR":false}}'
+$traffic = @{}; $tcount = 0
+$config = '{"webPort":5544,"tcpPort":49002,"transportMode":"UDP_SERVER","dataFrequency":4,"trafficRange":60,"trafficFrequency":4,"nmea":{"GPGGA":false,"GPRMC":false,"LXWP0":false,"XGPS":false,"XATT":false,"XTRAFFIC_GND":false,"XTRAFFIC_AIR":false,"GDL90_GND":false,"GDL90_AIR":false,"PFLAA_GND":false,"PFLAA_AIR":false}}'
 
 function Send($stream, [int]$code, [string]$status, [string]$type, [string]$body) {
   $b = [Text.Encoding]::UTF8.GetBytes($body)
@@ -50,7 +51,10 @@ while ($true) {
       if ($query -match '(^|&)since=(\d+)') { $since = [long]$Matches[2] }
       $age = if ($latest) { [int]([DateTime]::UtcNow - $lastAt).TotalMilliseconds } else { -1 }
       $sel = @($ring | Where-Object { $_.t -gt $since } | Select-Object -Last 400 | ForEach-Object { $_.j })
-      $body = '{"ok":true,"n":' + $count + ',"age":' + $age + ',"s":[' + ($sel -join ',') + ']}'
+      $nowMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+      foreach ($k in @($traffic.Keys)) { if ($nowMs - $traffic[$k].t -gt 30000) { $traffic.Remove($k) } }
+      $tr = @($traffic.Values | ForEach-Object { $_.j })
+      $body = '{"ok":true,"n":' + $count + ',"age":' + $age + ',"s":[' + ($sel -join ',') + '],"tr":[' + ($tr -join ',') + ']}'
       Send $stream 200 'OK' 'application/json' $body; continue
     }
     if ($query) {
@@ -63,6 +67,11 @@ while ($true) {
         $ring.Add([pscustomobject]@{ t = $kv['t']; j = $latest }); if ($ring.Count -gt 2400) { $ring.RemoveRange(0, $ring.Count - 2400) }
         if ($count -eq 1) { Write-Host "  Erste Daten vom Simulator empfangen. Verbindung steht." -ForegroundColor Green }
         if ($count % 300 -eq 0) { Write-Host ("  {0} Datenpakete empfangen" -f $count) -ForegroundColor DarkGray }
+      }
+      elseif ($kv.Contains('traffic') -and $kv.Contains('id')) {
+        $kv['t'] = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+        $traffic[[string]$kv['id']] = [pscustomobject]@{ t = $kv['t']; j = ($kv | ConvertTo-Json -Compress) }
+        $tcount++; if ($tcount -eq 1) { Write-Host "  Verkehr aus dem Simulator kommt an." -ForegroundColor Green }
       }
       Send $stream 200 'OK' 'application/json' $config; continue
     }
