@@ -1338,7 +1338,16 @@ function parseMetar(raw){
   if(o.gust>=40||o.wind>=35)red.push("Wind "+o.wind+(o.gust?" G"+o.gust:"")+" kt");else if(o.gust>=28||o.wind>=22)yel.push("Wind "+o.wind+(o.gust?" G"+o.gust:"")+" kt");
   o.wx.forEach(n=>{if(/Gewitter|gefrierend|Hagel/.test(n)||(n==="Schnee"&&/ \+(SH)?SN/.test(m)))red.push(n);else yel.push(n)});
   o.st=red.length?"red":yel.length?"yel":"ok";o.why=red.concat(yel);return o}
+// Wetter zu einer früheren Uhrzeit von heute (Sim-Uhrzeit), Archiv: Iowa Environmental Mesonet
+function wxT(){if(!S.wxAt)return null;const d=new Date(),k=d.toDateString();if(S.wxDay!==k){S.wxAt="";return null}const [h,m]=S.wxAt.split(":").map(Number);d.setHours(h,m,0,0);return d.getTime()<Date.now()-5*60000?d.getTime():null}
+async function wxFetchHist(ids,t){const a=new Date(t-3*3600000),b=new Date(t+60000);
+  const P=(k,d)=>"&year"+k+"="+d.getUTCFullYear()+"&month"+k+"="+(d.getUTCMonth()+1)+"&day"+k+"="+d.getUTCDate()+"&hour"+k+"="+d.getUTCHours()+"&minute"+k+"="+d.getUTCMinutes();
+  const u="https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?"+ids.map(x=>"station="+x).join("&")+"&data=metar&tz=Etc%2FUTC&format=onlycomma&latlon=no&missing=M&direct=no&report_type=3&report_type=4"+P(1,a)+P(2,b);
+  const r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);const best={};
+  (await r.text()).split("\n").slice(1).forEach(l=>{const i=l.indexOf(","),j=l.indexOf(",",i+1);if(i<0||j<0)return;const id=l.slice(0,i),v=Date.parse(l.slice(i+1,j).replace(" ","T")+"Z"),m=l.slice(j+1).trim();if(!m||m==="M"||!(v<=t+60000))return;if(!best[id]||best[id].v<v)best[id]={v,m}});
+  ids.forEach(id=>{const x=best[id];if(x)WX[id]=Object.assign(parseMetar(x.m),{id,at:x.v,hist:1});else delete WX[id]})}
 async function wxFetch(ids){ids=[...new Set(ids.filter(x=>x&&/^[A-Z0-9]{4}$/.test(x)))];if(!ids.length)return;
+  {const t=wxT();if(t)return wxFetchHist(ids,t)}
   const r=await fetch("https://metar.vatsim.net/"+ids.join(",")+"?format=json");if(!r.ok)throw new Error("HTTP "+r.status);
   const j=await r.json();(Array.isArray(j)?j:[]).forEach(x=>{if(x&&x.id&&x.metar)WX[x.id]=Object.assign(parseMetar(x.metar),{id:x.id,at:Date.now()})})}
 function altCands(c){const big=c.src==="airline"||c.src==="own"||c.src==="ticket"||c.src==="check";
@@ -1350,12 +1359,13 @@ async function wxUpdate(force){const c=S.cur;if(!c||wxBusy)return;if(!force&&Dat
     if(d&&d.st==="red"&&S.cur===c){if(!c.wxBad){c.wxBad=Date.now();toast="Wetterwarnung für "+icao(c.to)+": "+d.why.join(", ")+". Plane einen Ausweichflughafen ein."}
       if(!c.alts||!c.alts.length){const cs=altCands(c);await wxFetch(cs.map(x=>icao(x[0])));c.alts=cs.filter(x=>{const w=WX[icao(x[0])];return w&&w.st!=="red"}).slice(0,3).map(x=>x[0])}
       saveLocal()}
-  }catch(e){wxErr="Live-Wetter gerade nicht erreichbar."}
+  }catch(e){wxErr=wxT()?"Wetter von früher gerade nicht erreichbar. Versuch es gleich noch einmal oder geh zurück zu Live.":"Live-Wetter gerade nicht erreichbar."}
   wxLast=Date.now();wxBusy=false;wxPaint()}
 function wxRow(k,lab){const w=WX[icao(k)];const cls=w?(w.st==="red"?"neg":w.st==="yel"?"warnc":""):"";
   return '<div class="wxr"><div><small>'+lab+'</small><b>'+esc(icao(k)+" · "+city(k))+'</b></div><div class="'+cls+'"><b>'+(w?(w.st==="red"?"Unter Minima":w.st==="yel"?"Grenzwertig":"Gut"):"…")+'</b>'+(w&&w.why.length?'<small>'+esc(w.why.join(", "))+'</small>':'')+'</div>'+(w?'<code>'+esc(w.raw)+'</code>':'')+'</div>'}
 function wxHTML(){const c=S.cur;if(!c)return"";
-  const bad=c.wxBad&&c.alts;return '<div class="card" id="wx-card"><div class="ch"><h3>Live-Wetter</h3><span class="small muted">'+(wxLast?"echte METARs · aktualisiert "+new Date(wxLast).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" · alle 5 Min.":"wird geladen …")+'</span></div>'+
+  const bad=c.wxBad&&c.alts;return '<div class="card" id="wx-card"><div class="ch"><h3>'+(wxT()?"Wetter von "+esc(S.wxAt)+" Uhr":"Live-Wetter")+'</h3><span class="small muted">'+(wxT()?"echte METARs aus dem Archiv":wxLast?"echte METARs · aktualisiert "+new Date(wxLast).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" · alle 5 Min.":"wird geladen …")+'</span></div>'+
+  '<div class="row" style="margin:0 0 8px;align-items:flex-end"><label class="f" style="flex:0 1 190px;margin:0">Uhrzeit im Sim (heute)<input type="time" id="wx-at" value="'+esc(wxT()?S.wxAt:"")+'"></label>'+(wxT()?'<button class="btn sec sm" data-act="wx-live">Zurück zu Live</button>':'<span class="small muted">leer = aktuelles Wetter</span>')+'</div>'+
   (wxErr?'<p class="small muted" style="margin:0">'+esc(wxErr)+'</p>':'')+
   wxRow(c.from,"Abflug")+(c.via?wxRow(c.via,"Wendepunkt"):"")+wxRow(c.to,"Ziel")+
   (c.wxBad?'<p class="note" style="margin:8px 0 0"><b>Wetterwarnung am Ziel.</b> Tanke Reserve und plane einen Ausweichflughafen. Musst du ausweichen, wähle ihn unten im Flugbericht.</p>'+
@@ -2477,6 +2487,7 @@ document.addEventListener("click",e=>{
   else if(a==="prof-save"){const nm=($("pf-name").value||"").trim();if(nm)S.name=nm;readProf(S);toast="Profil gespeichert.";commit()}
   else if(a==="prof-go"){switchProf(b.dataset.id);toast="Profil gewechselt.";render()}
   else if(a==="prof-new"){const id="p"+Date.now().toString(36);PR.list.push({id,name:""});switchProf(id)}
+  else if(a==="wx-live"){S.wxAt="";Object.keys(WX).forEach(k=>delete WX[k]);saveLocal();wxUpdate(true);render()}
   else if(a==="prof-all"){profAll=true;render()}
   else if(a==="prof-all-no"){profAll=false;render()}
   else if(a==="prof-all-yes"){PR.list.forEach(p=>{try{localStorage.removeItem(pkey(p.id));localStorage.removeItem(TKEY+":"+p.id)}catch(x){}});TOFF=0;PR={act:"p1",list:[{id:"p1",name:""}]};savePR();S=fresh();S.updatedAt=Date.now();
@@ -2507,6 +2518,7 @@ frg=S.worked.length?"":S.pref||"";
 if(S.cur)setTimeout(()=>wxUpdate(true),300);
 if(S.name&&!S.jobs.length)genJobs();
 try{LOGO0=document.querySelector(".logo").innerHTML}catch(e){}
+document.addEventListener("change",e=>{if(e.target.id!=="wx-at")return;const v=e.target.value;S.wxAt=/^\d\d:\d\d$/.test(v)?v:"";S.wxDay=new Date().toDateString();if(S.wxAt&&!wxT()){S.wxAt="";toast="Die Uhrzeit muss heute vor jetzt liegen. Für die aktuelle Zeit lass das Feld leer."}Object.keys(WX).forEach(k=>delete WX[k]);saveLocal();wxUpdate(true);render()});
 document.addEventListener("change",e=>{if(e.target.id==="lg-imp"&&e.target.files)lgImport(e.target.files);if(e.target.id==="th-prev"){PREV=e.target.value;render()}});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act=prev-x],[data-act=prev-n]");if(!b)return;if(b.dataset.act==="prev-x")PREV="";else{const L=AL.slice().sort((x,y)=>x.n.localeCompare(y.n,"de")),i=L.findIndex(a=>a.id===PREV);PREV=L[(i+1)%L.length].id}render()});
 document.addEventListener("change",e=>{const f=e.target;if(f.id!=="lg-file"||!f.files||!f.files[0])return;const file=f.files[0],k=f.dataset.k,rd=new FileReader();
