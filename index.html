@@ -2935,8 +2935,10 @@ document.addEventListener("click",e=>{const fb=e.target.closest&&e.target.closes
   NOTE="";act(k,false)});
 document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest('[data-atc="ptt"]');if(!b)return;e.preventDefault();recStart();const up=()=>{document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",up);recStop()};document.addEventListener("pointerup",up);document.addEventListener("pointercancel",up)});
 let spDown=false;
-document.addEventListener("keydown",e=>{if(e.code!=="Space"||e.repeat||spDown)return;const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName)&&t.dataset.atc!=="ptt")return;const a=A();if(!a||!a.on||!document.getElementById("atc-card"))return;e.preventDefault();spDown=true;recStart()});
-document.addEventListener("keyup",e=>{if(e.code!=="Space"||!spDown)return;spDown=false;e.preventDefault();recStop()});
+// Leertaste = Sprechtaste, solange ATC an ist: Seite scrollt nicht, auch nicht beim Halten (Wiederholungen)
+const spOK=e=>{const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return false;const a=A();return !!(a&&a.on&&document.getElementById("atc-card"))};
+document.addEventListener("keydown",e=>{if(e.code!=="Space"||!spOK(e))return;e.preventDefault();if(e.repeat||spDown)return;spDown=true;recStart()},true);
+document.addEventListener("keyup",e=>{if(e.code!=="Space")return;if(spDown){spDown=false;e.preventDefault();recStop()}else if(spOK(e))e.preventDefault()},true);
 document.addEventListener("change",e=>{const t=e.target;if(!t||!t.id||!/^o-(atc|sbu)/.test(t.id))return;ensure();const st=S().atcSet;
   if(t.id==="o-atcau"){st.auto=t.checked;paint()}else if(t.id==="o-atcm"){st.mute=t.checked;if(t.checked)try{speechSynthesis.cancel()}catch(x){}}else if(t.id==="o-atcfx")st.fx=t.checked;else if(t.id==="o-atcpv")st.npv=!t.checked;else if(t.id==="o-atc1")st.one=t.checked;else if(t.id==="o-atctf")st.notf=!t.checked;else if(t.id==="o-atcai")st.noai=!t.checked;else if(t.id==="o-atcr")st.rate=+t.value;else if(t.id==="o-atcap")st.apT=t.value;else if(t.id==="o-sbu")st.sb=t.value.trim();K().saveLocal()});
 function routeD(P){const a=A();if(!a||!a.on||!a.taxi||!a.taxi.pts||a.st==="end")return"";const d=a.taxi.pts.map((q,i)=>{const p=P(q[0],q[1]);return(i?"L":"M")+p[0].toFixed(5)+" "+p[1].toFixed(5)}).join("");return'<path d="'+d+'" stroke="#facc15" stroke-width="3" stroke-dasharray="7 5" fill="none" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity=".95"/>'}
