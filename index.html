@@ -1387,10 +1387,16 @@ function lvSVG(items){const [la0,la1,lo0,lo1,m0,m1]=lvBox();if(MLAND==null){MLAN
   if(sp){const [x,y]=P(sp.lat,sp.lon);s+='<text x="'+(x+u*1.6).toFixed(1)+'" y="'+(y-u*1.2).toFixed(1)+'" font-size="'+(fs*1.1).toFixed(2)+'" fill="#fff" stroke="#0d1117" stroke-width="'+(fs*.3).toFixed(2)+'" paint-order="stroke" font-family="Inter,sans-serif" font-weight="700">'+esc(sp.fn||sp.cs)+'</text>'}
   return s+'</svg>'}
 let LVI=[];
-const TILE="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",TATTR='<div class="mattr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a></div>';
-function tilesSVG(lo0,lo1,m0,m1,pxW){if(S.mapBase==="simple")return"";const dl=lo1-lo0;let z=Math.round(Math.log2(360*(pxW||900)/(dl*256)));z=Math.max(2,Math.min(19,z));const n=2**z,sz=360/n,r=(window.devicePixelRatio||1)>1.2?"@2x":"";
+const ESRI="https://server.arcgisonline.com/ArcGIS/rest/services/",TB={
+  dark:{n:"Dunkel",mz:16,u:(z,x,y)=>ESRI+"Canvas/World_Dark_Gray_Base/MapServer/tile/"+z+"/"+y+"/"+x,a:"© Esri, HERE, Garmin, © OpenStreetMap-Mitwirkende"},
+  sat:{n:"Satellit",mz:19,u:(z,x,y)=>ESRI+"World_Imagery/MapServer/tile/"+z+"/"+y+"/"+x,a:"© Esri, Maxar, Earthstar Geographics"},
+  osm:{n:"Straßenkarte",mz:19,u:(z,x,y)=>"https://tile.openstreetmap.org/"+z+"/"+x+"/"+y+".png",a:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende'}};
+const MBN={auto:"Automatisch",dark:"Dunkel",sat:"Satellit",osm:"Straßenkarte",simple:"Einfach"};
+const mbase=()=>MBN[S.mapBase]?S.mapBase:"auto";
+function tAttr(){const b=mbase();return b==="simple"?"":'<div class="mattr">Karte: '+(b==="auto"?TB.dark.a+" · "+TB.sat.a:TB[b].a)+'</div>'}
+function tilesSVG(lo0,lo1,m0,m1,pxW){const bn=mbase();if(bn==="simple")return"";const dl=lo1-lo0;let z=Math.round(Math.log2(360*(pxW||900)/(dl*256)));const B=TB[bn==="auto"?(z>=12?"sat":"dark"):bn];z=Math.max(2,Math.min(B.mz,z));const n=2**z,sz=360/n;
   const x0=Math.floor((lo0+180)/sz),x1=Math.floor((lo1+180)/sz),y0=Math.max(0,Math.floor((180-m1)/sz)),y1=Math.min(n-1,Math.floor((180-m0)/sz));if((x1-x0+1)*(y1-y0+1)>120)return"";
-  let s='<g class="tiles">';for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){const wx=((tx%n)+n)%n,u=TILE.replace("{s}","abcd"[(wx+ty)%4]).replace("{z}",z).replace("{x}",wx).replace("{y}",ty).replace("{r}",r),k=sz*MAPK;
+  let s='<g class="tiles">';for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){const wx=((tx%n)+n)%n,u=B.u(z,wx,ty),k=sz*MAPK;
     s+='<image href="'+u+'" x="'+(tx*k).toFixed(4)+'" y="'+((ty*sz-90)*MAPK).toFixed(4)+'" width="'+(k*1.003).toFixed(5)+'" height="'+(k*1.003).toFixed(5)+'" preserveAspectRatio="none"/>'}
   return s+'</g>'}
 const FXC="#22d3ee";
@@ -1435,8 +1441,8 @@ function lvFolBtn(){return '<button class="btn sm lvfol'+(LV.follow?'':' sec')+'
 function liveHTML(){if(!S.name)return startHTML();setTimeout(()=>lvPaint(),30);
   const tg=(k,n,cl)=>'<label class="chk sm"><input type="checkbox" data-lvt="'+k+'"'+(LV[k]?" checked":"")+'> <i class="lvd" style="background:'+cl+'"></i>'+n+'</label>';
   return '<div class="card flush"><div class="ch"><h3>Live-Karte</h3><span class="small muted" id="lv-n">lädt …</span></div>'+
-  '<div class="row" style="padding:0 16px;margin:8px 0"><label class="f" style="flex:0 1 200px">Ausschnitt<select id="lv-reg">'+Object.keys(LREG).map(k=>'<option value="'+k+'"'+(LV.reg===k?" selected":"")+'>'+LREG[k]+'</option>').join("")+'</select></label>'+(S.cur?'<span class="chk sm"><i class="lvd" style="background:'+FXC+'"></i>Mein Flug</span>':'')+(S.own?tg("own","Meine Airline","#ef4444"):"")+(S.emp?tg("mine","Kollegen deiner Airline","#e3342f"):"")+tg("all","Piloten anderer Airlines","#f1f2f4")+'<label class="f" style="flex:0 1 170px">Karte<select id="map-base"><option value="detail"'+(S.mapBase!=="simple"?" selected":"")+'>Detailkarte</option><option value="simple"'+(S.mapBase==="simple"?" selected":"")+'>Einfach</option></select></label></div>'+
-  '<div class="lvwrap"><div class="map live" id="lv-map"></div>'+(S.mapBase==="simple"?"":TATTR)+'<div class="lvz"><button class="btn sec sm" data-lvz="in" aria-label="Hineinzoomen">+</button><button class="btn sec sm" data-lvz="out" aria-label="Herauszoomen">−</button><button class="btn sec sm" data-lvz="reset" aria-label="Ansicht zurücksetzen">⟲</button></div>'+(S.cur?lvFolBtn():'')+'</div>'+(S.cur&&!S.fxOn?'<p class="small" style="margin:6px 16px 0">Deinen eigenen Flug siehst du hier live, sobald du unter <b>Aktueller Flug</b> die Live-Verbindung einschaltest.</p>':'')+'<p class="small muted" style="margin:6px 16px 0">Zoomen mit Mausrad, Touchpad (zwei Finger), Doppelklick oder + und −. Ziehen zum Verschieben, Flugzeug antippen für Details.</p><p class="small muted" id="lv-err" style="margin:6px 16px"></p></div>'+
+  '<div class="row" style="padding:0 16px;margin:8px 0"><label class="f" style="flex:0 1 200px">Ausschnitt<select id="lv-reg">'+Object.keys(LREG).map(k=>'<option value="'+k+'"'+(LV.reg===k?" selected":"")+'>'+LREG[k]+'</option>').join("")+'</select></label>'+(S.cur?'<span class="chk sm"><i class="lvd" style="background:'+FXC+'"></i>Mein Flug</span>':'')+(S.own?tg("own","Meine Airline","#ef4444"):"")+(S.emp?tg("mine","Kollegen deiner Airline","#e3342f"):"")+tg("all","Piloten anderer Airlines","#f1f2f4")+'<label class="f" style="flex:0 1 170px">Karte<select id="map-base">'+Object.keys(MBN).map(k=>'<option value="'+k+'"'+(mbase()===k?" selected":"")+'>'+MBN[k]+'</option>').join("")+'</select></label></div>'+
+  '<div class="lvwrap"><div class="map live" id="lv-map"></div>'+tAttr()+'<div class="lvz"><button class="btn sec sm" data-lvz="in" aria-label="Hineinzoomen">+</button><button class="btn sec sm" data-lvz="out" aria-label="Herauszoomen">−</button><button class="btn sec sm" data-lvz="reset" aria-label="Ansicht zurücksetzen">⟲</button></div>'+(S.cur?lvFolBtn():'')+'</div>'+(S.cur&&!S.fxOn?'<p class="small" style="margin:6px 16px 0">Deinen eigenen Flug siehst du hier live, sobald du unter <b>Aktueller Flug</b> die Live-Verbindung einschaltest.</p>':'')+'<p class="small muted" style="margin:6px 16px 0">Zoomen mit Mausrad, Touchpad (zwei Finger), Doppelklick oder + und −. Ziehen zum Verschieben, Flugzeug antippen für Details.</p><p class="small muted" id="lv-err" style="margin:6px 16px"></p></div>'+
   '<div class="grid g2"><div class="card"><h3>Ausgewählt</h3><div id="lv-info">'+lvInfo()+'</div></div>'+(S.emp?rankList():'<div class="card"><h3>KI-Kollegen</h3><p class="muted" style="margin:0">Sobald du bei einer Airline unterschreibst, siehst du hier deine Kollegen und eure Rangliste.</p></div>')+'</div>'+
   '<p class="small muted">Jede Airline hat ihre eigenen KI-Piloten. Sie fliegen in Echtzeit auf den echten Strecken ihrer Airline und steigen im Rang auf wie du.</p>'}
 setInterval(()=>{if(tab==="live"&&!LVD)lvPaint()},5000);
@@ -2082,7 +2088,7 @@ const FXPH={pre:"Am Gate",taxi:"Rollen",air:"In der Luft",land:"Gelandet, rollt 
 function fxHTML(){const c=S.cur;if(!c)return"";
   if(!S.fxOn)return'<div class="ch"><h3>Live-Flugverfolgung</h3></div><p class="small muted" style="margin:0 0 10px">Mit FS2EFB im Simulator und der Live-Brücke auf deinem PC erkennt die App Start, Landung, Zeiten und Landerate selbst.</p><div class="row"><button class="btn sec sm" data-act="fx-on">Live-Verbindung einschalten</button></div><div class="map fxmap">'+fxMap()+'</div>';
   return'<div class="ch"><h3>Live-Flugverfolgung</h3><button class="lnk" data-act="fx-off">Ausschalten</button></div><div id="fx-box">'+fxBox()+'</div>'}
-function fxBox(){return '<div id="fx-st">'+fxStat()+'</div><div class="map fxmap" id="fx-mapw">'+fxMap()+'</div>'+(S.mapBase==="simple"?"":TATTR)}
+function fxBox(){return '<div id="fx-st">'+fxStat()+'</div><div class="map fxmap" id="fx-mapw">'+fxMap()+'</div>'+tAttr()}
 function fxStat(){const c=S.cur,T=(c&&c.trk)||{ph:"pre"},x=FX.last,B=ALLAP[c.to];
   let h=!FX.ok?'<p class="note" style="margin:0">Keine Verbindung zur Live-Brücke. Starte auf diesem PC <b>Live-Bruecke-starten.bat</b> und lass das Fenster offen. <a href="https://philippdoderer-gif.github.io/crew-terminal/live/Crew-Terminal-Live-Bruecke.zip">Brücke herunterladen</a></p>'
    :!FX.live?'<p class="note" style="margin:0">Die Brücke läuft, aber es kommen gerade keine Daten aus MSFS. Trag im FS2EFB-Panel im Simulator die IP-Adresse aus dem Brückenfenster ein (mit :5544).</p>'
@@ -2098,7 +2104,7 @@ function fxStat(){const c=S.cur,T=(c&&c.trk)||{ph:"pre"},x=FX.last,B=ALLAP[c.to]
   return h}
 function fxGnd(){const x=fxPos(),T=S.cur&&S.cur.trk;return !!(x&&(x.og===1||(x.og<0&&T&&T.ph!=="air")))}
 function fxMapBox(){const c=S.cur,A=ALLAP[c.from],B=ALLAP[c.to],T=c.trk||{},x=fxPos();if(!A||!B)return null;
-  if(x&&fxGnd()&&S.mapBase!=="simple"){const w=.03,cm=MERC(x.lat);return[x.lon-w,x.lon+w,cm-w*.45,cm+w*.45,1]}
+  if(x&&fxGnd()&&mbase()!=="simple"){const w=.03,cm=MERC(x.lat);return[x.lon-w,x.lon+w,cm-w*.45,cm+w*.45,1]}
   const pts=[[A[2],A[3]],[B[2],B[3]]].concat(((T.path)||[]).map(q=>[q[0],q[1]]));if(x)pts.push([x.lat,x.lon]);
   let lo0=Math.min(...pts.map(q=>q[1])),lo1=Math.max(...pts.map(q=>q[1])),m0=Math.min(...pts.map(q=>MERC(q[0]))),m1=Math.max(...pts.map(q=>MERC(q[0])));
   if(lo1-lo0>180)return[-180,180,MERC(-58),MERC(76)];const pw=Math.max(1.2,(lo1-lo0)*.18),ph=Math.max(.8,(m1-m0)*.15);lo0-=pw;lo1+=pw;m0-=ph;m1+=ph;
