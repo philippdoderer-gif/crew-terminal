@@ -206,6 +206,8 @@ td b{font-weight:700}
 .lvd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid #6b7280}
 .otab select{min-width:150px;width:100%}.otab td:nth-child(3) select{min-width:70px}
 .lvwrap{position:relative}
+.lvcal{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 16px 0;font-size:14px}
+.map.live.cal svg{cursor:crosshair}
 .mattr{font-size:10px;color:#8b949e;text-align:right;padding:2px 6px}
 .mattr a{color:#8b949e}
 .lvwrap .mattr{position:absolute;right:0;bottom:0;background:rgba(13,17,23,.7);z-index:2}
@@ -1432,7 +1434,7 @@ function lvMe(P,u,fs,lab){const x=fxAt(),T=S.cur&&S.cur.trk;if(!x)return"";
 function lvMeOnly(){if(tab!=="live"||LVD)return;const g=$("lv-me");if(!g)return;const [la0,la1,lo0,lo1,m0,m1]=lvBox(),VW=(lo1-lo0)*MAPK,u=VW/160,fs=u*1.75,P=(la,lo)=>[(lo+180)*MAPK,(90-MERC(la))*MAPK];
   const lab=(x,y,t,cl,w)=>'<text x="'+(x+u*1.1).toFixed(1)+'" y="'+(y+fs*.35).toFixed(1)+'" font-size="'+fs.toFixed(2)+'" fill="'+cl+'" stroke="#0d1117" stroke-width="'+(fs*.28).toFixed(2)+'" paint-order="stroke" font-family="Inter,sans-serif" font-weight="'+(w||600)+'">'+esc(t)+'</text>';
   if(LV.follow&&fxAt()&&lvFollow()){lvPaint();return}
-  g.innerHTML=lvMe(P,u,fs,lab);if(LV.sel&&LV.sel.me){const i=$("lv-info");if(i)i.innerHTML=lvInfo()}}
+  g.innerHTML=lvMe(P,u,fs,lab);{const c=$("lv-cal");if(c&&c.querySelector("[disabled]"))c.outerHTML=lvCalBtn()}if(LV.sel&&LV.sel.me){const i=$("lv-info");if(i)i.innerHTML=lvInfo()}}
 function lvFollow(){const x=fxAt();if(!x)return false;const b=lvBase(),[la0,la1,lo0,lo1]=lvBox(),mx=(lo1-lo0)*.2,my=(la1-la0)*.2;
   if(x.lon>lo0+mx&&x.lon<lo1-mx&&x.lat>la0+my&&x.lat<la1-my&&LV.fdone)return false;
   LV.px=x.lon-(b[2]+b[3])/2;LV.py=MERC(x.lat)-(MERC(b[0])+MERC(b[1]))/2;LV.fdone=true;return true}
@@ -1458,12 +1460,19 @@ function lvCount(){const c={m:0,a:0,o:0};LVI.forEach(p=>c[p.k]=(c[p.k]||0)+1);re
 function rankList(){const a=S.emp&&alOf(S.emp.al);if(!a)return"";const crew=aiCrew(a).concat([{name:S.name+" (du)",xp:S.xp,rank:rankName(),me:true}]).sort((x,y)=>y.xp-x.xp);
   const pos=crew.findIndex(x=>x.me)+1;
   return '<div class="card flush"><div class="ch"><h3>Crew-Rangliste '+esc(a.n)+'</h3><span class="small muted">Platz '+pos+' von '+crew.length+' · KI-Kollegen fliegen in Echtzeit weiter</span></div><table class="stack"><tbody>'+crew.map((x,i)=>'<tr'+(x.me?' class="me"':'')+'><td data-l="Platz">'+(i+1)+'</td><td data-l="Pilot">'+esc(x.name)+'</td><td data-l="Rang">'+esc(x.rank)+'</td><td data-l="XP" class="r">'+num(x.xp)+'</td></tr>').join("")+'</tbody></table></div>'}
+function fxCalOf(x){const C=S.fxCal;if(!C)return null;const q=wapNear(x,30);return q&&C[q.a.c]?C[q.a.c]:null}
+function lvCalBtn(){const x=fxPos(),q=x&&wapNear(x,30),has=q&&S.fxCal&&S.fxCal[q.a.c];return '<div class="lvcal" id="lv-cal">'+(LV.cal?'<span>Tippe auf die Stelle, an der dein Flugzeug im Sim wirklich steht.</span><button class="btn sm sec" data-lvc="x">Abbrechen</button>':'<button class="btn sm sec" data-lvc="on"'+(x?'':' disabled title="Erst mit Live-Daten möglich"')+'>Position korrigieren</button>'+(has?'<button class="btn sm sec" data-lvc="reset">Korrektur für '+esc(q.a.c)+' löschen</button>':''))+'</div>'}
+function lvCalAt(e){const svg=$("lv-svg"),x=FX.last;if(!svg||!x)return;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const w=pt.matrixTransform(svg.getScreenCTM().inverse()),lon=w.x/MAPK-180,lat=IMERC(90-w.y/MAPK);
+  const q=wapNear(x,30);if(!q){toast="Kein Flughafen in der Nähe. Die Korrektur gilt jeweils für einen Flughafen.";LV.cal=false;render();return}
+  if(fxKm({lat:x.rlat,lon:x.rlon},{lat,lon})>2){const n=$("lv-n");if(n)n.textContent="Das ist mehr als 2 km entfernt. Zoom näher an dein Flugzeug heran und tippe dann genau auf die Stelle.";return}
+  const C=S.fxCal||(S.fxCal={});C[q.a.c]=[lat-x.rlat,lon-x.rlon];x.lat=lat;x.lon=lon;LV.cal=false;saveLocal();
+  const d=Math.round(fxKm({lat:x.rlat,lon:x.rlon},{lat,lon})*1000);const c=$("lv-cal");if(c)c.outerHTML=lvCalBtn();lvPaint();const n=$("lv-n");if(n)n.textContent="Position für "+q.a.c+" um "+d+" m korrigiert."}
 function lvFolBtn(){return '<button class="btn sm lvfol'+(LV.follow?'':' sec')+'" id="lv-fol" data-lvf="1" aria-pressed="'+(!!LV.follow)+'"><i class="lvd" style="background:'+FXC+'"></i>'+(LV.follow?'Folgt meinem Flug':'Meinem Flug folgen')+'</button>'}
 function liveHTML(){if(!S.name)return startHTML();setTimeout(()=>lvPaint(),30);
   const tg=(k,n,cl)=>'<label class="chk sm"><input type="checkbox" data-lvt="'+k+'"'+(LV[k]?" checked":"")+'> <i class="lvd" style="background:'+cl+'"></i>'+n+'</label>';
   return '<div class="card flush"><div class="ch"><h3>Live-Karte</h3><span class="small muted" id="lv-n">lädt …</span></div>'+
   '<div class="row" style="padding:0 16px;margin:8px 0"><label class="f" style="flex:0 1 200px">Ausschnitt<select id="lv-reg">'+Object.keys(LREG).map(k=>'<option value="'+k+'"'+(LV.reg===k?" selected":"")+'>'+LREG[k]+'</option>').join("")+'</select></label>'+(S.cur?'<span class="chk sm"><i class="lvd" style="background:'+FXC+'"></i>Mein Flug</span>':'')+(S.own?tg("own","Meine Airline","#ef4444"):"")+(S.emp?tg("mine","Kollegen deiner Airline","#e3342f"):"")+tg("all","Piloten anderer Airlines","#f1f2f4")+'<label class="f" style="flex:0 1 170px">Karte<select id="map-base">'+Object.keys(MBN).map(k=>'<option value="'+k+'"'+(mbase()===k?" selected":"")+'>'+MBN[k]+'</option>').join("")+'</select></label></div>'+
-  '<div class="lvwrap"><div class="map live" id="lv-map"></div>'+tAttr()+'<div class="lvz"><button class="btn sec sm" data-lvz="in" aria-label="Hineinzoomen">+</button><button class="btn sec sm" data-lvz="out" aria-label="Herauszoomen">−</button><button class="btn sec sm" data-lvz="reset" aria-label="Ansicht zurücksetzen">⟲</button></div>'+(S.cur?lvFolBtn():'')+'</div>'+(S.cur&&!S.fxOn?'<p class="small" style="margin:6px 16px 0">Deinen eigenen Flug siehst du hier live, sobald du unter <b>Aktueller Flug</b> die Live-Verbindung einschaltest.</p>':'')+'<p class="small muted" style="margin:6px 16px 0">Zoomen mit Mausrad, Touchpad (zwei Finger), Doppelklick oder + und −. Ziehen zum Verschieben, Flugzeug antippen für Details.</p><p class="small muted" id="lv-err" style="margin:6px 16px"></p></div>'+
+  '<div class="lvwrap"><div class="map live" id="lv-map"></div>'+tAttr()+'<div class="lvz"><button class="btn sec sm" data-lvz="in" aria-label="Hineinzoomen">+</button><button class="btn sec sm" data-lvz="out" aria-label="Herauszoomen">−</button><button class="btn sec sm" data-lvz="reset" aria-label="Ansicht zurücksetzen">⟲</button></div>'+(S.cur?lvFolBtn():'')+'</div>'+(S.cur&&S.fxOn?lvCalBtn():'')+(S.cur&&!S.fxOn?'<p class="small" style="margin:6px 16px 0">Deinen eigenen Flug siehst du hier live, sobald du unter <b>Aktueller Flug</b> die Live-Verbindung einschaltest.</p>':'')+'<p class="small muted" style="margin:6px 16px 0">Zoomen mit Mausrad, Touchpad (zwei Finger), Doppelklick oder + und −. Ziehen zum Verschieben, Flugzeug antippen für Details.</p><p class="small muted" id="lv-err" style="margin:6px 16px"></p></div>'+
   '<div class="grid g2"><div class="card"><h3>Ausgewählt</h3><div id="lv-info">'+lvInfo()+'</div></div>'+(S.emp?rankList():'<div class="card"><h3>KI-Kollegen</h3><p class="muted" style="margin:0">Sobald du bei einer Airline unterschreibst, siehst du hier deine Kollegen und eure Rangliste.</p></div>')+'</div>'+
   '<p class="small muted">Jede Airline hat ihre eigenen KI-Piloten. Sie fliegen in Echtzeit auf den echten Strecken ihrer Airline und steigen im Rang auf wie du.</p>'}
 setInterval(()=>{if(tab==="live"&&!LVD)lvPaint()},5000);
@@ -2063,7 +2072,7 @@ async function fxPoll(){if(FX.busy)return;FX.busy=true;
       const o=k=>{const v=parseFloat(d[k]);return isNaN(v)?-1:v};
       const x={t,rt,lat:n("lat"),lon:n("long"),alt:n("GPSalt")*3.28084,gs:n("GRspeed")*1.94384,ias:n("IAS")*1.94384,vs:n("VS")*196.85,pit:n("pitch"),bnk:n("bank"),hdg:n("GPStrack"),
         og:o("onGround"),eng:o("enginesRunning"),pb:o("parkingBrake"),agl:d.AGLalt!=null?n("AGLalt")*3.28084:-1,th:d.MAGNhead!=null?(n("MAGNhead")+n("magVar")+360)%360:-1,ps:o("paused"),sl:o("slew"),sr:o("simRate"),rp:o("replay"),g:o("gForce"),fuel:o("fuelKg")};
-      FX.last=x;fxTrack(x)});
+      x.rlat=x.lat;x.rlon=x.lon;const cv=fxCalOf(x);if(cv){x.lat+=cv[0];x.lon+=cv[1]}FX.last=x;fxTrack(x)});
   }catch(e){FX.ok=false;FX.live=false}
   FX.busy=false;fxPaint();lvMeOnly()}
 function fxTouch(b){const g=b[b.length-1].alt;let i=b.length-1;while(i>0&&b[i-1].alt<=g+15)i--;
@@ -2219,6 +2228,8 @@ function alertMsg(t){toast=t;render()}
 
 document.addEventListener("click",e=>{
   if(LVD&&LVD.drag)return;
+  if(LV.cal&&e.target.closest("#lv-map")&&!e.target.closest("button")){lvCalAt(e);return}
+  const lvc=e.target.closest("[data-lvc]");if(lvc){const k=lvc.dataset.lvc;if(k==="on"){LV.cal=true;LV.follow=false}else if(k==="x")LV.cal=false;else if(k==="reset"){const x=FX.last,q=x&&wapNear(x,30);if(q&&S.fxCal){delete S.fxCal[q.a.c];if(x.rlat!=null){x.lat=x.rlat;x.lon=x.rlon}saveLocal()}}const c=$("lv-cal");if(c)c.outerHTML=lvCalBtn();const m=$("lv-map");if(m)m.classList.toggle("cal",!!LV.cal);lvPaint();return}
   const lvz=e.target.closest("[data-lvz]");if(lvz){const k=lvz.dataset.lvz;if(k==="reset"){LV.z=1;LV.px=0;LV.py=0;lvPaint()}else lvZoom(k==="in"?1.6:1/1.6,.5,.5);return}
   const lvg=e.target.closest("[data-lv]");if(lvg){LV.sel=lvg.dataset.lv==="me"?{me:true,cs:"__me"}:LVI[+lvg.dataset.lv]||null;lvPaint();return}
   const lvf=e.target.closest("[data-lvf]");if(lvf){LV.follow=!LV.follow;LV.fdone=false;if(LV.follow){if(LV.z<4)LV.z=6;LV.sel={me:true,cs:"__me"}}const m=$("main");$("lv-fol")&&($("lv-fol").outerHTML=lvFolBtn());lvPaint();return}
