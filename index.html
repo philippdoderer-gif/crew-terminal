@@ -1058,6 +1058,9 @@ function reqs(a){const q=SREQ[stars(a)],tr=famsOf(a).filter(f=>TRS[f]);
   return[{t:"ATPL",ok:!!S.lic.atpl},{t:"gültiges Medical Klasse 1",ok:medOk()},{t:num(q.h)+" h Flugzeit",ok:S.min>=q.h*60},{t:"Rang "+RANKS[q.r].n,ok:rankIdx()>=q.r},{t:"Rating "+q.q,ok:rating()>=q.q},
    {t:"Lizenz für "+(tr.length?tr.map(f=>TRS[f].n).join(" / "):"Cessna 208"),ok:trOk(a),lic:1}]}
 const reqOk=a=>reqs(a).every(r=>r.ok);
+// Erste Stelle nach der Ausbildung: die Abschlussnote zählt. Ab 92 kommen auch 3★-Airlines (ohne Stunden/Rang), unter 80 trotzdem 1★-Angebote. Nie besser als 3★.
+const firstJob=()=>!S.emp&&!(S.worked||[]).length;
+function gradOk(a){if(!firstJob())return false;const st=stars(a),r=rating();const skip=st===3&&r>=92?/^(\S+ h Flugzeit|Rang )/:st===1&&r<80?/^Rating /:null;return !!skip&&reqs(a).every(q=>q.ok||skip.test(q.t))}
 const famsOf=a=>[...new Set(a.fleet.map(fam))];
 const trCost=k=>k!=="BIZ"&&!S.tr.some(t=>t!=="BIZ")&&!(S.trPend||[]).some(t=>t.k!=="BIZ")?0:TRS[k].c;
 const trOk=a=>famsOf(a).some(f=>S.tr.includes(f));
@@ -1209,15 +1212,15 @@ function marketTick(){
   const hrs=S.min/60,maxO=Math.min(10,4+Math.floor(hrs/300)+Math.min(2,S.worked.length));
   const [lo,hi]=offerSpan(),add=rnd(lo,hi)+Math.min(3,Math.floor(hrs/400)),want=Math.min(Math.max(S.offers.length+add,!S.emp?3:0),maxO);
   S.offHist=(S.offHist||[]).filter(x=>now-x[1]<21*DAY);
-  const base=AL.filter(a=>reqOk(a)&&(!S.emp||S.emp.al!==a.id)&&!S.offers.some(o=>o.al===a.id));
+  const base=AL.filter(a=>(reqOk(a)||gradOk(a))&&(!S.emp||S.emp.al!==a.id)&&!S.offers.some(o=>o.al===a.id));
   let cand=base.filter(a=>!S.pref||S.worked.length||a.r===S.pref);
   if(cand.length<2&&!S.emp)cand=base;
   const recent=new Set(S.offHist.map(x=>x[0])),fresh=cand.filter(a=>!recent.has(a.id));if(fresh.length>=Math.max(2,want-S.offers.length))cand=fresh;
   const used={};S.offers.forEach(o=>{const a=alOf(o.al);if(a)used[a.r+stars(a)]=(used[a.r+stars(a)]||0)+1});
   while(S.offers.length<want&&cand.length){
     const w=cand.map(a=>1/(1+2*(used[a.r+stars(a)]||0)));let t=Math.random()*w.reduce((x,y)=>x+y,0),i=0;while(i<w.length-1&&(t-=w[i])>0)i++;
-    const a=cand.splice(i,1)[0];used[a.r+stars(a)]=(used[a.r+stars(a)]||0)+1;
-    S.offers.push({al:a.id,ts:now,exp:now+WEEK+rnd(0,4)*DAY,src:"market"});S.offHist.push([a.id,now])}
+    const a=cand.splice(i,1)[0];if(!reqOk(a)&&S.offers.some(q=>q.gr))continue;used[a.r+stars(a)]=(used[a.r+stars(a)]||0)+1;
+    S.offers.push({al:a.id,ts:now,exp:now+WEEK+rnd(0,4)*DAY,src:"market",gr:reqOk(a)?0:1});S.offHist.push([a.id,now])}
   S.offEmpty=!base.length;
   S.offGen=now}
 function decideAt(ts,n){n=n||3;const d=new Date(ts);let k=0;for(let i=0;i<30&&k<n;i++){d.setDate(d.getDate()+1);const wd=d.getDay();if(wd>0&&wd<6)k++}d.setHours(7,20,0,0);return d.getTime()}
@@ -2152,7 +2155,7 @@ function airlinesHTML(){
   if(alSeg==="off"){
     const [lo,hi]=offerSpan();
     h+='<div class="card flush"><div class="ch"><h3>Angebote</h3><span class="small muted">Rating '+rating().toFixed(1)+': alle 2 Tage '+lo+' bis '+hi+' neue Angebote, nur von Airlines, deren Anforderungen du erfüllst · gültig 7 Tage</span></div>'+
-    (S.offers.length?S.offers.map(o=>{const a=alOf(o.al);if(!a)return '';return '<div class="al"><div><h4>'+lgI(a.id)+esc(a.n)+'<span>'+(o.src==="app"?"Zusage":"Angebot")+' · '+starHTML(a)+'</span></h4><p>'+esc(payTxt(a))+' · Basis '+esc(a.hubs.map(icao).join(", "))+' · '+(a.real?num(a.nroutes)+' echte Strecken':'typische Strecken')+' · gültig bis '+dt(o.exp)+'</p></div><button class="btn sm" data-act="offer" data-id="'+a.id+'"'+(S.cur||lockLeft()?" disabled":"")+'>Vertrag ansehen</button></div>'}).join(""):
+    (S.offers.length?S.offers.map(o=>{const a=alOf(o.al);if(!a)return '';return '<div class="al"><div><h4>'+lgI(a.id)+esc(a.n)+'<span>'+(o.src==="app"?"Zusage":"Angebot")+' · '+starHTML(a)+(o.gr?' · dank Abschlussnote':'')+'</span></h4><p>'+esc(payTxt(a))+' · Basis '+esc(a.hubs.map(icao).join(", "))+' · '+(a.real?num(a.nroutes)+' echte Strecken':'typische Strecken')+' · gültig bis '+dt(o.exp)+'</p></div><button class="btn sm" data-act="offer" data-id="'+a.id+'"'+(S.cur||lockLeft()?" disabled":"")+'>Vertrag ansehen</button></div>'}).join(""):
     '<div class="empty">'+(!S.lic.atpl?'Noch keine ATPL.':!S.tr.some(t=>t!=="BIZ")?'Wähle zuerst unter Ausbildung deine Musterberechtigung.':S.offLock>Date.now()?'Nach deinem letzten Wechsel kommen neue Angebote ab '+dtt(S.offLock)+'.':(S.offEmpty?'Mit deinen Musterberechtigungen, Stunden und deinem Rating passt gerade keine Airline. Hol dir unter Ausbildung eine weitere Musterberechtigung oder sammle Stunden mit Tickets und Jobs. ':'')+'Neue Angebote kommen einmal am Tag, nächstes Mal ab '+dtt(S.offGen+DAY)+'.')+'</div>')+'</div>'}
   else if(alSeg==="app"){
     h+='<div class="card flush"><div class="ch"><h3>Bewerbungen</h3><span class="small muted">Antwort nach 3 bis 7 Werktagen, danach Prüfungsflug</span></div>'+
